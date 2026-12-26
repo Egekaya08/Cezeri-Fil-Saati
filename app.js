@@ -16,14 +16,50 @@
   const LETTERS = ['A', 'B', 'C', 'D'];
   const PEER_PREFIX = 'cezeri-filsaati-v1-';
   const SETTINGS_STORAGE_KEY = 'cezeri_filsaati_settings_v1';
+  const LEADERBOARD_STORAGE_KEY = 'cezeri_filsaati_masters_v1';
+  const KIOSK_TIMEOUT_SEC = 45;
 
   const MODE_LABELS = {
     duel: '2 Kişilik Düello',
+    bot: "Bot'a Karşı",
     solo: 'Solo (Süreli)',
     online: 'Çevrimiçi',
     split: '2 Bölmeli (Mobil)',
     sim: 'A/B Simüle Et'
   };
+
+  const BOT_CONFIG = {
+    cirak: { label: 'Çırak Bot', accuracy: 0.55, delayMs: 1150 },
+    kalfa: { label: 'Kalfa Bot', accuracy: 0.72, delayMs: 850 },
+    ustat: { label: 'Üstat Bot', accuracy: 0.85, delayMs: 620 }
+  };
+
+  const MECH_SIM_STEPS = [
+    {
+      title: 'Delikli Kâse (Tarcehar) Suya Batar',
+      desc: 'Filin karnındaki su haznesinde yüzen delikli bakır kâse, 30 dakika boyunca altındaki küçük delikten su dolarak ağırlaşır ve dibe batar.'
+    },
+    {
+      title: 'İp Şamandırayı ve Çarkı Çeker',
+      desc: 'Batan kâseye bağlı zincir ve ip, üst kuledeki makara ve dişli çarkı çekerek yarım saatlik mekanik tetiklemeyi başlatır.'
+    },
+    {
+      title: 'Üstteki Anka Kuşu Döner',
+      desc: 'Kule tepesindeki pirinç kuş ekseni etrafında dönerek yarım saatin dolduğunu görsel olarak ilan eder ve üstteki bilye kanalını açar.'
+    },
+    {
+      title: 'Bilye Ejderhanın Ağzından Düşer',
+      desc: 'Serbest kalan pirinç bilye, iki başlı ejderhanın ağzından aşağı yuvarlanarak ejderha kollarını aşağı eğdirir ve alttaki kâseye düşer.'
+    },
+    {
+      title: 'Kâtip Çubuğu Dakikayı İşaretler',
+      desc: 'İp gerilimi ve dişli dönüşüyle kâtip figürü elindeki kalemle dairesel kadranda geçen dakikaları hassas biçimde gösterir.'
+    },
+    {
+      title: 'Fil Bakıcısı (Mahout) Gong\'a Vurur',
+      desc: 'Bilyenin ağırlığı fil bakıcısının kolunu harekete geçirir; tokmak gong\'a vurur, ses yankılanır ve kâse tekrar boşalarak yeni yarım saat başlar.'
+    }
+  ];
 
   const BUILD_STAGE_NAMES = [
     'Hint Fili',
@@ -550,8 +586,37 @@
       theme: 'parchment',
       font: 'manuscript',
       soundEnabled: true,
-      volume: 0.8
+      volume: 0.8,
+      eduHints: true,
+      kioskMode: false
     },
+    filters: {
+      diff: 'all',
+      cat: 'all'
+    },
+    bot: {
+      level: 'kalfa',
+      timerId: null,
+      thinking: false
+    },
+    jokers: {
+      A: { shield: true, hint: true },
+      B: { shield: true, hint: true },
+      armedShield: false,
+      eliminatedIndices: []
+    },
+    missedQuestions: [],
+    mechSim: {
+      active: false,
+      step: 0,
+      timerId: null
+    },
+    kiosk: {
+      idleSec: 0,
+      timerId: null
+    },
+    lastSoloElapsedMs: 0,
+    soloScoreSaved: false,
     autoSimTimer: null,
     victoryTimerId: null,
     gearRotation: 0,
@@ -629,6 +694,15 @@
     settingsVolumeSlider: document.getElementById('settingsVolumeSlider'),
     settingsVolumeValue: document.getElementById('settingsVolumeValue'),
     settingsTestSoundBtn: document.getElementById('settingsTestSoundBtn'),
+    settingsEduHintsToggle: document.getElementById('settingsEduHintsToggle'),
+    settingsKioskToggle: document.getElementById('settingsKioskToggle'),
+    clearLeaderboardBtn: document.getElementById('clearLeaderboardBtn'),
+    kioskToast: document.getElementById('kioskToast'),
+
+    // Ana Menü Liderlik & Filtreler
+    homeLeaderboardBox: document.getElementById('homeLeaderboardBox'),
+    homeLeaderboardList: document.getElementById('homeLeaderboardList'),
+    filterPoolCount: document.getElementById('filterPoolCount'),
 
     // SVG & İnşa
     clockStage: document.querySelector('.clock-stage'),
@@ -651,6 +725,9 @@
     birdHalo: document.getElementById('birdHalo'),
     tarceharBowl: document.getElementById('tarceharBowl'),
     mahoutFigure: document.getElementById('mahoutFigure'),
+    simFloatRope: document.getElementById('simFloatRope'),
+    simMarble: document.getElementById('simMarble'),
+    simGongWave: document.getElementById('simGongWave'),
 
     // Solo Şeridi
     soloPanel: document.getElementById('soloPanel'),
@@ -674,7 +751,11 @@
     onlineCopyCodeBtn: document.getElementById('onlineCopyCodeBtn'),
     onlineCopyLinkBtn: document.getElementById('onlineCopyLinkBtn'),
     onlineDisconnectBtn: document.getElementById('onlineDisconnectBtn'),
+    onlineQrWrap: document.getElementById('onlineQrWrap'),
+    onlineQrSvg: document.getElementById('onlineQrSvg'),
     onlineHintText: document.getElementById('onlineHintText'),
+    botPanel: document.getElementById('botPanel'),
+    botStatusLabel: document.getElementById('botStatusLabel'),
     onlineWaitGate: document.getElementById('onlineWaitGate'),
     onlineWaitTitle: document.getElementById('onlineWaitTitle'),
     onlineWaitDesc: document.getElementById('onlineWaitDesc'),
@@ -715,6 +796,10 @@
     questionNumberTag: document.getElementById('questionNumberTag'),
     questionCategoryTag: document.getElementById('questionCategoryTag'),
     inlineStatusNote: document.getElementById('inlineStatusNote'),
+    jokerBar: document.getElementById('jokerBar'),
+    jokerShieldBtn: document.getElementById('jokerShieldBtn'),
+    jokerHintBtn: document.getElementById('jokerHintBtn'),
+    soloNoteBanner: document.getElementById('soloNoteBanner'),
     questionText: document.getElementById('questionText'),
     optionsList: document.getElementById('optionsList'),
     feedbackBox: document.getElementById('feedbackBox'),
@@ -725,6 +810,14 @@
     postGameCard: document.getElementById('postGameCard'),
     postGameTitle: document.getElementById('postGameTitle'),
     postGameDesc: document.getElementById('postGameDesc'),
+    mechSimPanel: document.getElementById('mechSimPanel'),
+    mechSimStepBadge: document.getElementById('mechSimStepBadge'),
+    mechSimStepTitle: document.getElementById('mechSimStepTitle'),
+    mechSimStepDesc: document.getElementById('mechSimStepDesc'),
+    mechSimPrevBtn: document.getElementById('mechSimPrevBtn'),
+    mechSimAutoBtn: document.getElementById('mechSimAutoBtn'),
+    mechSimNextBtn: document.getElementById('mechSimNextBtn'),
+    mechSimStartBtn: document.getElementById('mechSimStartBtn'),
     postGameReplayBtn: document.getElementById('postGameReplayBtn'),
     postGameHomeBtn: document.getElementById('postGameHomeBtn'),
 
@@ -767,6 +860,13 @@
     soloFinalRemaining: document.getElementById('soloFinalRemaining'),
     soloFinalRecord: document.getElementById('soloFinalRecord'),
     soloFinalBest: document.getElementById('soloFinalBest'),
+    soloLeaderboardForm: document.getElementById('soloLeaderboardForm'),
+    soloPlayerNameInput: document.getElementById('soloPlayerNameInput'),
+    soloSaveScoreBtn: document.getElementById('soloSaveScoreBtn'),
+    soloSaveStatus: document.getElementById('soloSaveStatus'),
+    missedSummaryDetails: document.getElementById('missedSummaryDetails'),
+    missedSummaryTitle: document.getElementById('missedSummaryTitle'),
+    missedSummaryList: document.getElementById('missedSummaryList'),
     playAgainBtn: document.getElementById('playAgainBtn'),
     victoryHomeBtn: document.getElementById('victoryHomeBtn'),
     inspectBoardBtn: document.getElementById('inspectBoardBtn')
@@ -1069,6 +1169,9 @@
     if (uiState.mode === 'online' && uiState.online.role) {
       dom.playerNameA.textContent = uiState.online.role === 'A' ? 'Oyuncu A (Sen)' : 'Oyuncu A';
       dom.playerNameB.textContent = uiState.online.role === 'B' ? 'Oyuncu B (Sen)' : 'Oyuncu B';
+    } else if (uiState.mode === 'bot') {
+      dom.playerNameA.textContent = 'Oyuncu A (Sen)';
+      dom.playerNameB.textContent = `Cezeri'nin Çırağı (${BOT_CONFIG[uiState.bot.level]?.label || 'Bot'})`;
     } else {
       dom.playerNameA.textContent = 'Oyuncu A';
       dom.playerNameB.textContent = 'Oyuncu B';
@@ -1129,10 +1232,13 @@
         dom.postGameCard.classList.remove('is-hidden');
         dom.postGameTitle.textContent = isSoloOver
           ? (uiState.solo.won ? 'Fil Saati Tamamlandı!' : 'Süre Doldu')
-          : `Oyuncu ${uiState.durum.winner} Kazandı!`;
+          : (uiState.mode === 'bot' && uiState.durum.winner === 'B'
+            ? "Cezeri'nin Çırağı Kazandı!"
+            : `Oyuncu ${uiState.durum.winner} Kazandı!`);
         dom.postGameDesc.textContent = isSoloOver
           ? `İnşa edilen parça: ${uiState.buildLevel} / ${BUILD_MAX}.`
           : `Final konum: ${formatSigned(uiState.durum.pos)} · Fil Saati: ${uiState.buildLevel}/${BUILD_MAX} parça.`;
+        dom.mechSimStartBtn?.classList.toggle('is-hidden', uiState.buildLevel < BUILD_MAX);
       }
       return;
     }
@@ -1152,15 +1258,21 @@
     const { status, activePlayer, blocked, questionIndex } = uiState.durum;
     if (uiState.mode !== 'solo' && status === STATUS_PLAYING && blocked[activePlayer]) {
       const nextPlayer = Rakip(activePlayer);
-      const isMyTurn = uiState.mode !== 'online' || uiState.online.role === activePlayer;
+      const isBotTurn = uiState.mode === 'bot' && activePlayer === 'B';
+      const isMyTurn = !isBotTurn && (uiState.mode !== 'online' || uiState.online.role === activePlayer);
       dom.blockedTurnBox.classList.remove('is-hidden');
       dom.questionContentWrap.classList.add('is-hidden');
-      dom.blockedTurnTitle.textContent = `Oyuncu ${activePlayer} bu turda kilitli`;
+      dom.blockedTurnTitle.textContent = isBotTurn
+        ? "Cezeri'nin Çırağı bu turda kilitli"
+        : `Oyuncu ${activePlayer} bu turda kilitli`;
       dom.blockedTurnDesc.textContent = isMyTurn
         ? `Kilidi açtığınızda sıra ${oyuncuDative(nextPlayer)} geçer.`
-        : `Rakibin kilidi açması bekleniyor...`;
+        : isBotTurn
+          ? 'Bot kilidini açıyor...'
+          : `Rakibin kilidi açması bekleniyor...`;
       dom.resolveBlockBtn.disabled = !isMyTurn;
       dom.resolveBlockBtn.textContent = isMyTurn ? `Kilidi Aç → Oyuncu ${nextPlayer}` : 'Bekleniyor...';
+      if (isBotTurn) scheduleBotTurn();
       return;
     }
 
@@ -1174,6 +1286,10 @@
       dom.inlineStatusNote.textContent = activePlayer === uiState.online.role
         ? 'Sıra Sende'
         : `Rakip (Oyuncu ${activePlayer}) yanıtlıyor...`;
+    } else if (uiState.mode === 'bot') {
+      dom.inlineStatusNote.textContent = activePlayer === 'B'
+        ? "Cezeri'nin Çırağı düşünüyor..."
+        : (uiState.inlineStatus || 'Sıra Sende (Oyuncu A)');
     } else if (uiState.mode === 'solo') {
       dom.inlineStatusNote.textContent = uiState.buildLevel < BUILD_MAX
         ? `Sıradaki: ${BUILD_STAGE_NAMES[uiState.buildLevel]}`
@@ -1186,21 +1302,28 @@
 
     const disableInput = (uiState.mode === 'solo' && (!uiState.solo.running || uiState.solo.finished))
       || (uiState.mode !== 'solo' && status === STATUS_FINISHED)
-      || (uiState.mode === 'online' && uiState.online.role !== activePlayer);
+      || (uiState.mode === 'online' && uiState.online.role !== activePlayer)
+      || (uiState.mode === 'bot' && activePlayer === 'B');
 
     dom.optionsList.innerHTML = '';
     q.options.forEach((optText, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'option-btn';
-      btn.disabled = disableInput;
+      const isEliminated = uiState.jokers.eliminatedIndices.includes(idx);
+      btn.className = `option-btn${isEliminated ? ' is-eliminated' : ''}`;
+      btn.disabled = disableInput || isEliminated;
       btn.innerHTML = `<span class="option-letter">${LETTERS[idx]}</span><span>${escapeHtml(optText)}</span>`;
       btn.addEventListener('click', () => handleUserOptionClick(idx));
       dom.optionsList.appendChild(btn);
     });
 
+    renderJokerBar();
     dom.feedbackBox.classList.add('is-hidden');
     dom.feedbackBox.classList.remove('feedback-correct', 'feedback-wrong');
+
+    if (uiState.mode === 'bot' && status === STATUS_PLAYING && activePlayer === 'B') {
+      scheduleBotTurn();
+    }
   }
 
   /* ==========================================================================
@@ -1280,6 +1403,7 @@
       handleSoloAnswer(idx);
       return;
     }
+    if (uiState.mode === 'bot' && uiState.durum.activePlayer === 'B') return;
     if (uiState.mode === 'online') {
       if (uiState.online.status !== 'connected' || uiState.durum.activePlayer !== uiState.online.role) return;
       if (uiState.online.role === 'B') {
@@ -1293,7 +1417,7 @@
       broadcastOnlineSync();
       return;
     }
-    processPlayerAction(idx, false);
+    processPlayerAction(idx, !uiState.settings.eduHints);
   }
 
   function handleResolveBlockClick() {
@@ -1356,12 +1480,20 @@
 
   function startSoloRun() {
     stopSoloTimer();
+    stopMechSim();
     closeVictoryModal();
 
     uiState.buildLevel = 0;
     uiState.turnNumber = 1;
     uiState.durum = createInitialDurum();
-    const pool = uiState.allQuestions.length ? uiState.allQuestions : FALLBACK_QUESTIONS;
+    uiState.missedQuestions = [];
+    uiState.soloScoreSaved = false;
+    resetJokers();
+    if (dom.soloNoteBanner) {
+      dom.soloNoteBanner.classList.add('is-hidden');
+      dom.soloNoteBanner.textContent = '';
+    }
+    const pool = getFilteredQuestionPool();
     uiState.questions = shuffleArray(pool);
 
     uiState.solo.remainingMs = uiState.solo.durationSec * 1000;
@@ -1396,6 +1528,10 @@
     if (!q) return;
 
     const dogruId = q.dogruId !== undefined ? q.dogruId : q.correctIndex;
+    const shieldUsed = uiState.jokers.armedShield === true;
+    uiState.jokers.armedShield = false;
+    uiState.jokers.eliminatedIndices = [];
+
     if (secenekId === dogruId) {
       playMechanicalSound('correct');
       uiState.solo.correctCount += 1;
@@ -1404,18 +1540,36 @@
       triggerTempClass(dom.clockStage, 'is-pulsing-up', 420);
       renderBuildProgress(uiState.buildLevel);
 
+      if (uiState.settings.eduHints && dom.soloNoteBanner) {
+        dom.soloNoteBanner.className = 'solo-note-banner is-good';
+        dom.soloNoteBanner.textContent = `Cezeri'nin Notu: ${q.explanation}`;
+      }
+
       if (uiState.buildLevel >= BUILD_MAX) {
         finishSoloRun(true);
         return;
       }
     } else {
-      playMechanicalSound('wrong');
       uiState.solo.wrongCount += 1;
-      uiState.solo.remainingMs = Math.max(0, uiState.solo.remainingMs - 5000);
-      triggerTempClass(dom.soloTimerBox, 'is-urgent', 500);
-      if (uiState.solo.remainingMs <= 0) {
-        finishSoloRun(false);
-        return;
+      recordMissedQuestion(q, 'Solo', secenekId);
+      if (shieldUsed) {
+        playMechanicalSound('unlock');
+        if (dom.soloNoteBanner) {
+          dom.soloNoteBanner.className = 'solo-note-banner is-good';
+          dom.soloNoteBanner.textContent = `⚙ Denge Çarkı korudu! −5 sn cezası iptal edildi. Doğru: "${q.options[dogruId]}".`;
+        }
+      } else {
+        playMechanicalSound('wrong');
+        uiState.solo.remainingMs = Math.max(0, uiState.solo.remainingMs - 5000);
+        triggerTempClass(dom.soloTimerBox, 'is-urgent', 500);
+        if (uiState.settings.eduHints && dom.soloNoteBanner) {
+          dom.soloNoteBanner.className = 'solo-note-banner is-bad';
+          dom.soloNoteBanner.textContent = `Cezeri'nin Notu (Doğru: ${q.options[dogruId]}): ${q.explanation}`;
+        }
+        if (uiState.solo.remainingMs <= 0) {
+          finishSoloRun(false);
+          return;
+        }
       }
     }
 
@@ -1433,6 +1587,7 @@
     uiState.solo.won = won;
 
     const elapsedMs = Math.max(0, uiState.solo.durationSec * 1000 - uiState.solo.remainingMs);
+    uiState.lastSoloElapsedMs = elapsedMs;
     if (won) {
       playMechanicalSound('win');
       saveSoloBestIfBetter(elapsedMs);
@@ -1467,6 +1622,15 @@
     dom.soloFinalRemaining.textContent = formatTimeMs(uiState.solo.remainingMs);
     dom.soloFinalRecord.textContent = `${uiState.solo.correctCount} / ${uiState.solo.wrongCount}`;
     dom.soloFinalBest.textContent = loadSoloBestText();
+    if (dom.soloLeaderboardForm) {
+      dom.soloLeaderboardForm.classList.toggle('is-hidden', !won || uiState.soloScoreSaved);
+      if (dom.soloPlayerNameInput) dom.soloPlayerNameInput.value = '';
+    }
+    if (dom.soloSaveStatus) {
+      dom.soloSaveStatus.classList.add('is-hidden');
+      dom.soloSaveStatus.textContent = '';
+    }
+    renderMissedSummary();
     dom.victoryModal.classList.remove('is-hidden');
   }
 
@@ -1509,6 +1673,9 @@
 
     const dogruId = answeredQuestion.dogruId !== undefined ? answeredQuestion.dogruId : answeredQuestion.correctIndex;
     const isCorrect = secenekId === dogruId;
+    const shieldUsed = uiState.jokers.armedShield === true;
+    uiState.jokers.armedShield = false;
+    uiState.jokers.eliminatedIndices = [];
 
     dom.optionsList.querySelectorAll('.option-btn').forEach((btn, idx) => {
       btn.disabled = true;
@@ -1548,29 +1715,49 @@
         good: true
       };
 
+      const actorLabel = (uiState.mode === 'bot' && oyuncu === 'B') ? "Cezeri'nin Çırağı" : `Oyuncu ${oyuncu}`;
+      uiState.inlineStatus = `✓ ${actorLabel} bildi (${formatSigned(durum.pos)})`;
       dom.feedbackBox.classList.remove('is-hidden', 'feedback-wrong');
       dom.feedbackBox.classList.add('feedback-correct');
-      dom.feedbackTitle.textContent = `Doğru — Oyuncu ${oyuncu}`;
+      dom.feedbackTitle.textContent = `Doğru — ${actorLabel}`;
       dom.feedbackImpact.textContent = `Konum: ${formatSigned(durum.pos)} · Parça ${uiState.buildLevel}/${BUILD_MAX}`;
       dom.feedbackExplanation.textContent = answeredQuestion.explanation;
     } else {
-      playMechanicalSound('wrong');
       uiState.stats[oyuncu].wrong += 1;
-      uiState.stats[oyuncu].locks += 1;
+      const actorLabel = (uiState.mode === 'bot' && oyuncu === 'B') ? "Cezeri'nin Çırağı" : `Oyuncu ${oyuncu}`;
+      recordMissedQuestion(answeredQuestion, actorLabel, secenekId);
 
-      showDeltaChip(oyuncu === 'A' ? dom.deltaFlashA : dom.deltaFlashB, 'Sabit (0)', 'is-hold');
-      triggerTempClass(oyuncu === 'A' ? dom.cardA : dom.cardB, 'is-block-triggered', 560);
-      uiState.splitFeedback = {
-        player: oyuncu,
-        text: '✕ Yanlış · Sonraki Tur Kilitli',
-        good: false
-      };
+      if (shieldUsed) {
+        // Denge Çarkı jokeri: yanlış cevapta kilitlenmeyi iptal eder
+        durum.blocked[oyuncu] = false;
+        playMechanicalSound('unlock');
+        showDeltaChip(oyuncu === 'A' ? dom.deltaFlashA : dom.deltaFlashB, '⚙ Korumalı', 'is-hold');
+        uiState.inlineStatus = `⚙ Denge Çarkı ${actorLabel} kilitlenmesini önledi`;
+        uiState.splitFeedback = { player: oyuncu, text: '⚙ Denge Çarkı · Kilit İptal', good: true };
+        dom.feedbackBox.classList.remove('is-hidden', 'feedback-correct');
+        dom.feedbackBox.classList.add('feedback-wrong');
+        dom.feedbackTitle.textContent = `Yanlış — Denge Çarkı Kilidi Önledi`;
+        dom.feedbackImpact.textContent = `Konum sabit (${formatSigned(durum.pos)})`;
+        dom.feedbackExplanation.textContent = `Doğru: "${answeredQuestion.options[dogruId]}". ${answeredQuestion.explanation}`;
+      } else {
+        playMechanicalSound('wrong');
+        uiState.stats[oyuncu].locks += 1;
 
-      dom.feedbackBox.classList.remove('is-hidden', 'feedback-correct');
-      dom.feedbackBox.classList.add('feedback-wrong');
-      dom.feedbackTitle.textContent = `Yanlış — Oyuncu ${oyuncu} Kilitlendi`;
-      dom.feedbackImpact.textContent = `Konum sabit (${formatSigned(durum.pos)})`;
-      dom.feedbackExplanation.textContent = `Doğru: "${answeredQuestion.options[dogruId]}". ${answeredQuestion.explanation}`;
+        showDeltaChip(oyuncu === 'A' ? dom.deltaFlashA : dom.deltaFlashB, 'Sabit (0)', 'is-hold');
+        triggerTempClass(oyuncu === 'A' ? dom.cardA : dom.cardB, 'is-block-triggered', 560);
+        uiState.inlineStatus = `✕ ${actorLabel} kilitlendi (${formatSigned(durum.pos)})`;
+        uiState.splitFeedback = {
+          player: oyuncu,
+          text: '✕ Yanlış · Sonraki Tur Kilitli',
+          good: false
+        };
+
+        dom.feedbackBox.classList.remove('is-hidden', 'feedback-correct');
+        dom.feedbackBox.classList.add('feedback-wrong');
+        dom.feedbackTitle.textContent = `Yanlış — ${actorLabel} Kilitlendi`;
+        dom.feedbackImpact.textContent = `Konum sabit (${formatSigned(durum.pos)})`;
+        dom.feedbackExplanation.textContent = `Doğru: "${answeredQuestion.options[dogruId]}". ${answeredQuestion.explanation}`;
+      }
     }
 
     renderBuildProgress(newlyBuilt);
@@ -1643,10 +1830,12 @@
     const { winner, pos } = uiState.durum;
     const isA = winner === 'A';
 
-    dom.victoryEyebrow.textContent = 'DÜELLO TAMAMLANDI';
+    dom.victoryEyebrow.textContent = uiState.mode === 'bot' ? "BOT DÜELLOSU TAMAMLANDI" : 'DÜELLO TAMAMLANDI';
     dom.victoryCrest.textContent = isA ? '✦' : '❖';
     dom.victoryCrest.className = `victory-crest ${isA ? '' : 'winner-b'}`;
-    dom.victoryTitle.textContent = `Oyuncu ${winner} Kazandı!`;
+    dom.victoryTitle.textContent = (uiState.mode === 'bot' && !isA)
+      ? "Cezeri'nin Çırağı Kazandı!"
+      : `Oyuncu ${winner} Kazandı!`;
     dom.victoryTitle.className = `victory-title ${isA ? '' : 'winner-b'}`;
     dom.victorySubtitle.textContent = `Son konum: ${formatSigned(pos)} · Fil Saati: ${uiState.buildLevel}/${BUILD_MAX} parça`;
 
@@ -1670,6 +1859,7 @@
     dom.finalAccuracyB.textContent = calcAccuracy(uiState.stats.B);
     dom.finalLocksB.textContent = `${uiState.stats.B.locks} kez`;
 
+    renderMissedSummary();
     dom.victoryModal.classList.remove('is-hidden');
   }
 
@@ -1702,6 +1892,19 @@
     dom.onlineActiveBar.classList.add('is-hidden');
     dom.onlineRoomCodeText.textContent = '—';
     dom.onlineRoleText.textContent = '—';
+    dom.onlineQrWrap?.classList.add('is-hidden');
+  }
+
+  function renderOnlineQr() {
+    if (!dom.onlineQrWrap || !dom.onlineQrSvg) return;
+    const showQr = Boolean(uiState.online.roomCode)
+      && (uiState.online.status === 'waiting' || uiState.online.status === 'connected')
+      && window.CezeriQR;
+    dom.onlineQrWrap.classList.toggle('is-hidden', !showQr);
+    if (!showQr) return;
+    const baseHref = window.location.href.split('?')[0].split('#')[0];
+    const url = `${baseHref}?oda=${encodeURIComponent(uiState.online.roomCode)}`;
+    window.CezeriQR.renderQRToSvg(dom.onlineQrSvg, url);
   }
 
   function stopOnlineHeartbeat() {
@@ -1732,6 +1935,7 @@
         ? 'Oyuncu B (Katılan)'
         : '—';
 
+    renderOnlineQr();
     renderPlayerCards();
     renderActiveStage();
   }
@@ -1981,6 +2185,8 @@
         if (['manuscript', 'normal'].includes(parsed.font)) uiState.settings.font = parsed.font;
         if (typeof parsed.soundEnabled === 'boolean') uiState.settings.soundEnabled = parsed.soundEnabled;
         if (typeof parsed.volume === 'number' && parsed.volume >= 0 && parsed.volume <= 1) uiState.settings.volume = parsed.volume;
+        if (typeof parsed.eduHints === 'boolean') uiState.settings.eduHints = parsed.eduHints;
+        if (typeof parsed.kioskMode === 'boolean') uiState.settings.kioskMode = parsed.kioskMode;
       }
     } catch (_) {}
     applySettings();
@@ -2006,6 +2212,11 @@
     dom.settingsVolumeSlider.value = String(pct);
     dom.settingsVolumeSlider.disabled = !soundEnabled;
     dom.settingsVolumeValue.textContent = soundEnabled ? `%${pct}` : 'Kapalı';
+    if (dom.settingsEduHintsToggle) dom.settingsEduHintsToggle.checked = uiState.settings.eduHints;
+    if (dom.settingsKioskToggle) dom.settingsKioskToggle.checked = uiState.settings.kioskMode;
+
+    if (uiState.settings.kioskMode) startKioskWatcher();
+    else stopKioskWatcher();
   }
 
   function openSettingsModal() {
@@ -2024,6 +2235,7 @@
      ========================================================================== */
   const MODE_TO_ROUTE = {
     duel: '#/oyun/duello',
+    bot: '#/oyun/bot',
     solo: '#/oyun/solo',
     online: '#/oyun/online',
     split: '#/oyun/mobil-bolmeli',
@@ -2107,12 +2319,16 @@
 
   function showStartScreen(viewName = 'home', opts = {}) {
     stopAutoSim();
+    stopBotTurn();
     stopSoloTimer();
+    stopMechSim();
     closeVictoryModal();
     if (uiState.online.status !== 'idle') disconnectOnline(true);
     document.body.classList.remove('is-split-active');
     dom.startScreen.classList.add('is-visible');
     dom.appShell.classList.add('is-hidden');
+    renderHomeLeaderboard();
+    updateFilterUI();
     switchStartView(viewName, Boolean(opts.skipHistory));
   }
 
@@ -2135,13 +2351,16 @@
     if (newMode === 'split' && !isMobileViewport()) newMode = 'duel';
 
     stopAutoSim();
+    stopBotTurn();
     stopSoloTimer();
+    stopMechSim();
     uiState.mode = newMode;
     dom.activeModePill.textContent = MODE_LABELS[newMode] || 'Düello';
 
     const isSplit = newMode === 'split';
     const isSolo = newMode === 'solo';
     const isOnline = newMode === 'online';
+    const isBot = newMode === 'bot';
     const isSim = newMode === 'sim';
 
     document.body.classList.toggle('is-split-active', isSplit);
@@ -2151,11 +2370,16 @@
 
     dom.soloPanel.classList.toggle('is-hidden', !isSolo);
     dom.onlinePanel.classList.toggle('is-hidden', !isOnline);
+    dom.botPanel?.classList.toggle('is-hidden', !isBot);
     dom.simPanel.classList.toggle('is-hidden', !isSim);
     dom.playersStrip.classList.toggle('is-hidden', isSolo);
 
     dom.zoneHeaderTopText.textContent = isSolo ? 'HEDEF: 6/6 PARÇA (KUŞ)' : 'OYUNCU A · +5 (KUŞ)';
-    dom.zoneHeaderBottomText.textContent = isSolo ? 'BAŞLANGIÇ: 0/6 (FİL)' : 'OYUNCU B · −5 (FİL)';
+    dom.zoneHeaderBottomText.textContent = isSolo
+      ? 'BAŞLANGIÇ: 0/6 (FİL)'
+      : isBot
+        ? 'BOT (ÇIRAK) · −5 (FİL)'
+        : 'OYUNCU B · −5 (FİL)';
 
     if (!isOnline && uiState.online.status !== 'idle') disconnectOnline(true);
     else if (isOnline && uiState.online.status === 'idle') resetOnlineLobbyDom();
@@ -2218,6 +2442,8 @@
 
   function resetMatchStateOnly() {
     stopAutoSim();
+    stopBotTurn();
+    stopMechSim();
     closeVictoryModal();
     uiState.durum = createInitialDurum();
     uiState.awaitingContinue = false;
@@ -2227,8 +2453,14 @@
     uiState.gearRotation = 0;
     uiState.inlineStatus = '';
     uiState.splitFeedback = null;
+    uiState.missedQuestions = [];
+    resetJokers();
+    if (dom.soloNoteBanner) {
+      dom.soloNoteBanner.classList.add('is-hidden');
+      dom.soloNoteBanner.textContent = '';
+    }
     uiState.stats = { A: { correct: 0, wrong: 0, locks: 0 }, B: { correct: 0, wrong: 0, locks: 0 } };
-    const pool = uiState.allQuestions.length ? uiState.allQuestions : FALLBACK_QUESTIONS;
+    const pool = getFilteredQuestionPool();
     uiState.questions = shuffleArray(pool);
 
     clearDeltaChips();
@@ -2249,9 +2481,379 @@
     resetMatchStateOnly();
   }
 
+  /* ==========================================================================
+     ZORLUK / KATEGORİ FİLTRESİ, JOKERLER, BOT AI, MEKANİZMA SİMÜLATÖRÜ,
+     KAÇIRILAN SORULAR, GÜNÜN USTALARI VE FUAR (KİOSK) MODU
+     ========================================================================== */
+  function getCategoryGroup(q) {
+    const c = String((q && q.category) || '');
+    if (/Şekil|Saat|Çizgi|Renk/i.test(c)) return 'sekil';
+    if (/Sayı|Yaş|Gün|Şifre|Harf/i.test(c)) return 'sayi';
+    return 'mantik';
+  }
+
+  function getFilteredQuestionPool() {
+    const base = uiState.allQuestions.length ? uiState.allQuestions : FALLBACK_QUESTIONS;
+    const { diff, cat } = uiState.filters;
+    const strict = base.filter((q) => {
+      const okDiff = diff === 'all' || q.difficulty === diff;
+      const okCat = cat === 'all' || getCategoryGroup(q) === cat;
+      return okDiff && okCat;
+    });
+    if (strict.length > 0) return strict;
+    const byDiff = base.filter((q) => diff === 'all' || q.difficulty === diff);
+    return byDiff.length > 0 ? byDiff : base;
+  }
+
+  function updateFilterUI() {
+    document.querySelectorAll('[data-filter-diff]').forEach((b) => {
+      b.classList.toggle('is-selected', b.dataset.filterDiff === uiState.filters.diff);
+    });
+    document.querySelectorAll('[data-filter-cat]').forEach((b) => {
+      b.classList.toggle('is-selected', b.dataset.filterCat === uiState.filters.cat);
+    });
+    if (!dom.filterPoolCount) return;
+    const base = uiState.allQuestions.length ? uiState.allQuestions : FALLBACK_QUESTIONS;
+    const strictCount = base.filter((q) => {
+      const okDiff = uiState.filters.diff === 'all' || q.difficulty === uiState.filters.diff;
+      const okCat = uiState.filters.cat === 'all' || getCategoryGroup(q) === uiState.filters.cat;
+      return okDiff && okCat;
+    }).length;
+    dom.filterPoolCount.textContent = strictCount > 0
+      ? `${strictCount} soru`
+      : '0 eşleşme (tüm havuz)';
+  }
+
+  function resetJokers() {
+    uiState.jokers = {
+      A: { shield: true, hint: true },
+      B: { shield: true, hint: true },
+      armedShield: false,
+      eliminatedIndices: []
+    };
+  }
+
+  function getJokerOwner() {
+    if (uiState.mode === 'solo' || uiState.mode === 'bot') return 'A';
+    return uiState.durum.activePlayer === 'B' ? 'B' : 'A';
+  }
+
+  function renderJokerBar() {
+    if (!dom.jokerBar || !dom.jokerShieldBtn || !dom.jokerHintBtn) return;
+    const isBlockedInput = (uiState.mode === 'bot' && uiState.durum.activePlayer === 'B')
+      || (uiState.mode === 'online' && uiState.online.role !== uiState.durum.activePlayer)
+      || (uiState.mode === 'solo' && (!uiState.solo.running || uiState.solo.finished))
+      || (uiState.mode !== 'solo' && uiState.durum.status !== STATUS_PLAYING)
+      || uiState.awaitingContinue;
+
+    const owner = getJokerOwner();
+    const bag = uiState.jokers[owner] || { shield: false, hint: false };
+
+    dom.jokerShieldBtn.classList.toggle('is-armed', uiState.jokers.armedShield);
+    dom.jokerShieldBtn.disabled = isBlockedInput || (!bag.shield && !uiState.jokers.armedShield);
+    dom.jokerShieldBtn.querySelector('span:last-child').textContent = uiState.jokers.armedShield
+      ? 'Denge Aktif'
+      : 'Denge Çarkı';
+
+    dom.jokerHintBtn.disabled = isBlockedInput || !bag.hint || uiState.jokers.eliminatedIndices.length > 0;
+  }
+
+  function useShieldJoker() {
+    if (uiState.jokers.armedShield) return;
+    const owner = getJokerOwner();
+    const bag = uiState.jokers[owner];
+    if (!bag || !bag.shield) return;
+    bag.shield = false;
+    uiState.jokers.armedShield = true;
+    playMechanicalSound('unlock');
+    renderJokerBar();
+  }
+
+  function useHintJoker() {
+    const owner = getJokerOwner();
+    const bag = uiState.jokers[owner];
+    if (!bag || !bag.hint || uiState.jokers.eliminatedIndices.length > 0) return;
+    const q = AktifSoru(uiState.durum, uiState.questions);
+    if (!q || !Array.isArray(q.options) || q.options.length < 3) return;
+    const dogruId = q.dogruId !== undefined ? q.dogruId : q.correctIndex;
+    const wrongIndices = q.options.map((_, i) => i).filter((i) => i !== dogruId);
+    const toEliminate = shuffleArray(wrongIndices).slice(0, 2);
+
+    bag.hint = false;
+    uiState.jokers.eliminatedIndices = toEliminate;
+    playMechanicalSound('unlock');
+
+    dom.optionsList.querySelectorAll('.option-btn').forEach((btn, idx) => {
+      if (toEliminate.includes(idx)) {
+        btn.disabled = true;
+        btn.classList.add('is-eliminated');
+      }
+    });
+    renderJokerBar();
+  }
+
+  function recordMissedQuestion(q, playerLabel, chosenIdx) {
+    if (!q) return;
+    const dogruId = q.dogruId !== undefined ? q.dogruId : q.correctIndex;
+    const exists = uiState.missedQuestions.some((m) => m.id === q.id && m.player === playerLabel);
+    if (exists) return;
+    uiState.missedQuestions.push({
+      id: q.id,
+      player: playerLabel,
+      question: q.question,
+      chosenText: q.options[chosenIdx] || '—',
+      correctText: q.options[dogruId] || '—',
+      explanation: q.explanation || ''
+    });
+  }
+
+  function renderMissedSummary() {
+    if (!dom.missedSummaryDetails || !dom.missedSummaryTitle || !dom.missedSummaryList) return;
+    const list = uiState.missedQuestions;
+    dom.missedSummaryDetails.open = false;
+    dom.missedSummaryTitle.textContent = list.length > 0
+      ? `Neleri Kaçırdın? — Yanlış Sorular & Doğru Cevaplar (${list.length})`
+      : 'Neleri Öğrendin? — Hiç Yanlış Cevap Yok ✦';
+    dom.missedSummaryList.innerHTML = '';
+
+    if (list.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'is-perfect';
+      li.textContent = 'Tebrikler! Bu oyunda hiç yanlış cevap verilmedi.';
+      dom.missedSummaryList.appendChild(li);
+      return;
+    }
+
+    list.forEach((item) => {
+      const li = document.createElement('li');
+      li.innerHTML = `
+        <span class="missed-q-title">[${escapeHtml(item.player)}] ${escapeHtml(item.question.split('\n')[0])}</span>
+        <span class="missed-q-ans">✓ Doğru: ${escapeHtml(item.correctText)}</span>
+        <span>${escapeHtml(item.explanation)}</span>
+      `;
+      dom.missedSummaryList.appendChild(li);
+    });
+  }
+
+  // Bot'a Karşı (Cezeri'nin Çırağı)
+  function stopBotTurn() {
+    if (uiState.bot.timerId) {
+      window.clearTimeout(uiState.bot.timerId);
+      uiState.bot.timerId = null;
+    }
+    uiState.bot.thinking = false;
+  }
+
+  function scheduleBotTurn() {
+    stopBotTurn();
+    if (uiState.mode !== 'bot' || uiState.durum.status !== STATUS_PLAYING || uiState.durum.activePlayer !== 'B') return;
+    const cfg = BOT_CONFIG[uiState.bot.level] || BOT_CONFIG.kalfa;
+    uiState.bot.thinking = true;
+    if (dom.botStatusLabel) dom.botStatusLabel.textContent = `${cfg.label} düşünüyor...`;
+
+    uiState.bot.timerId = window.setTimeout(() => {
+      uiState.bot.timerId = null;
+      uiState.bot.thinking = false;
+      if (uiState.mode !== 'bot' || uiState.durum.status !== STATUS_PLAYING || uiState.durum.activePlayer !== 'B') return;
+      if (dom.botStatusLabel) dom.botStatusLabel.textContent = `Rakip: ${cfg.label}`;
+
+      if (uiState.durum.blocked.B) {
+        processPlayerAction(null, true);
+        return;
+      }
+      const q = AktifSoru(uiState.durum, uiState.questions);
+      if (!q) return;
+      const dogruId = q.dogruId !== undefined ? q.dogruId : q.correctIndex;
+      const willBeRight = Math.random() < cfg.accuracy;
+      const choice = willBeRight ? dogruId : (dogruId + 1 + Math.floor(Math.random() * (q.options.length - 1))) % q.options.length;
+      processPlayerAction(choice, true);
+    }, cfg.delayMs);
+  }
+
+  // Etkileşimli "Yarım Saati Simüle Et" Mekanizma Simülatörü (6 Adım)
+  function stopMechSim() {
+    if (uiState.mechSim.timerId) {
+      window.clearInterval(uiState.mechSim.timerId);
+      uiState.mechSim.timerId = null;
+    }
+    uiState.mechSim.active = false;
+    uiState.mechSim.step = 0;
+    if (dom.mechSimPanel) dom.mechSimPanel.classList.add('is-hidden');
+    if (dom.mechSimAutoBtn) dom.mechSimAutoBtn.textContent = '▶ Otomatik Oynat';
+    if (dom.simFloatRope) dom.simFloatRope.setAttribute('opacity', '0');
+    if (dom.simMarble) {
+      dom.simMarble.setAttribute('opacity', '0');
+      dom.simMarble.setAttribute('transform', 'translate(0, 0)');
+    }
+    if (dom.simGongWave) dom.simGongWave.setAttribute('opacity', '0');
+  }
+
+  function applyMechSimStep(stepIdx) {
+    const clamped = Math.max(0, Math.min(MECH_SIM_STEPS.length - 1, stepIdx));
+    uiState.mechSim.step = clamped;
+    uiState.mechSim.active = true;
+    const info = MECH_SIM_STEPS[clamped];
+
+    if (dom.mechSimPanel) dom.mechSimPanel.classList.remove('is-hidden');
+    if (dom.mechSimStepBadge) dom.mechSimStepBadge.textContent = `Adım ${clamped + 1}/${MECH_SIM_STEPS.length}`;
+    if (dom.mechSimStepTitle) dom.mechSimStepTitle.textContent = info.title;
+    if (dom.mechSimStepDesc) dom.mechSimStepDesc.textContent = info.desc;
+    if (dom.mechSimPrevBtn) dom.mechSimPrevBtn.disabled = clamped === 0;
+    if (dom.mechSimNextBtn) dom.mechSimNextBtn.disabled = clamped === MECH_SIM_STEPS.length - 1;
+
+    // SVG katmanlarını mevcut mekanik adıma göre canlandır
+    dom.tarceharBowl.setAttribute('transform', clamped >= 0 ? 'translate(152, 490)' : 'translate(152, 476)');
+    dom.simFloatRope?.setAttribute('opacity', clamped >= 1 ? '1' : '0.35');
+    dom.clockGear.setAttribute('transform', `translate(150, 222) rotate(${(clamped + 1) * 55})`);
+
+    if (clamped >= 2) {
+      dom.birdFigure.setAttribute('transform', 'translate(150, 78) scale(1.16)');
+      dom.birdHalo.setAttribute('opacity', '0.95');
+    } else {
+      dom.birdFigure.setAttribute('transform', 'translate(150, 86) scale(1)');
+      dom.birdHalo.setAttribute('opacity', '0.25');
+    }
+
+    if (clamped >= 3) {
+      dom.dragonArms.setAttribute('transform', 'translate(150, 222) rotate(-13)');
+      dom.simMarble?.setAttribute('opacity', '1');
+      dom.simMarble?.setAttribute('transform', clamped === 3 ? 'translate(0, 95)' : 'translate(0, 225)');
+    } else {
+      dom.dragonArms.setAttribute('transform', 'translate(150, 222) rotate(0)');
+      dom.simMarble?.setAttribute('opacity', '0');
+      dom.simMarble?.setAttribute('transform', 'translate(0, 0)');
+    }
+
+    dom.scribeStylus.setAttribute('transform', clamped >= 4 ? 'translate(8, 12) rotate(-34)' : 'translate(8, 12) rotate(0)');
+
+    if (clamped === 5) {
+      dom.mahoutFigure.setAttribute('transform', 'translate(84, 446) rotate(-14)');
+      dom.simGongWave?.setAttribute('opacity', '1');
+      playMechanicalSound('win');
+    } else {
+      dom.mahoutFigure.setAttribute('transform', 'translate(84, 446) rotate(0)');
+      dom.simGongWave?.setAttribute('opacity', '0');
+      playMechanicalSound('unlock');
+    }
+  }
+
+  function startMechSim() {
+    if (uiState.mechSim.timerId) {
+      window.clearInterval(uiState.mechSim.timerId);
+      uiState.mechSim.timerId = null;
+    }
+    if (dom.mechSimAutoBtn) dom.mechSimAutoBtn.textContent = '▶ Otomatik Oynat';
+    applyMechSimStep(0);
+  }
+
+  function toggleMechSimAuto() {
+    if (uiState.mechSim.timerId) {
+      window.clearInterval(uiState.mechSim.timerId);
+      uiState.mechSim.timerId = null;
+      if (dom.mechSimAutoBtn) dom.mechSimAutoBtn.textContent = '▶ Otomatik Oynat';
+      return;
+    }
+    if (uiState.mechSim.step >= MECH_SIM_STEPS.length - 1) applyMechSimStep(0);
+    if (dom.mechSimAutoBtn) dom.mechSimAutoBtn.textContent = '⏸ Durdur';
+    uiState.mechSim.timerId = window.setInterval(() => {
+      if (uiState.mechSim.step >= MECH_SIM_STEPS.length - 1) {
+        window.clearInterval(uiState.mechSim.timerId);
+        uiState.mechSim.timerId = null;
+        if (dom.mechSimAutoBtn) dom.mechSimAutoBtn.textContent = '▶ Tekrar Oynat';
+        return;
+      }
+      applyMechSimStep(uiState.mechSim.step + 1);
+    }, 1850);
+  }
+
+  // "Günün Ustaları" Liderlik Tablosu
+  function loadLeaderboard() {
+    try {
+      const raw = JSON.parse(window.localStorage.getItem(LEADERBOARD_STORAGE_KEY) || '[]');
+      return Array.isArray(raw) ? raw : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveLeaderboardEntry(name, elapsedMs, durationSec) {
+    const cleanName = String(name || '').trim().slice(0, 22) || 'İsimsiz Usta';
+    const list = loadLeaderboard();
+    list.push({ name: cleanName, elapsedMs: Math.max(1000, Number(elapsedMs) || 1000), durationSec });
+    list.sort((a, b) => a.elapsedMs - b.elapsedMs);
+    const top5 = list.slice(0, 5);
+    try { window.localStorage.setItem(LEADERBOARD_STORAGE_KEY, JSON.stringify(top5)); } catch (_) {}
+    renderHomeLeaderboard();
+    return top5;
+  }
+
+  function renderHomeLeaderboard() {
+    if (!dom.homeLeaderboardBox || !dom.homeLeaderboardList) return;
+    const list = loadLeaderboard();
+    dom.homeLeaderboardBox.classList.toggle('is-hidden', list.length === 0);
+    if (list.length === 0) return;
+
+    dom.homeLeaderboardList.innerHTML = '';
+    list.forEach((entry, idx) => {
+      const li = document.createElement('li');
+      li.innerHTML = `
+        <span class="leaderboard-rank">#${idx + 1}</span>
+        <span class="leaderboard-name">${escapeHtml(entry.name)}</span>
+        <span class="leaderboard-time">${formatTimeMs(entry.elapsedMs)}</span>
+      `;
+      dom.homeLeaderboardList.appendChild(li);
+    });
+  }
+
+  function clearLeaderboard() {
+    try { window.localStorage.removeItem(LEADERBOARD_STORAGE_KEY); } catch (_) {}
+    renderHomeLeaderboard();
+  }
+
+  // Fuar / Kiosk Modu (45 sn hareketsizlikte Ana Menüye dönüş)
+  function stopKioskWatcher() {
+    if (uiState.kiosk.timerId) {
+      window.clearInterval(uiState.kiosk.timerId);
+      uiState.kiosk.timerId = null;
+    }
+    uiState.kiosk.idleSec = 0;
+    dom.kioskToast?.classList.add('is-hidden');
+  }
+
+  function resetKioskIdle() {
+    uiState.kiosk.idleSec = 0;
+    dom.kioskToast?.classList.add('is-hidden');
+  }
+
+  function startKioskWatcher() {
+    if (uiState.kiosk.timerId) return;
+    uiState.kiosk.idleSec = 0;
+    uiState.kiosk.timerId = window.setInterval(() => {
+      if (!uiState.settings.kioskMode) { stopKioskWatcher(); return; }
+      const onHomeView = dom.startScreen.classList.contains('is-visible')
+        && dom.startHomeView.classList.contains('is-active-view')
+        && !dom.settingsModal.classList.contains('is-open');
+      if (onHomeView) {
+        resetKioskIdle();
+        return;
+      }
+      uiState.kiosk.idleSec += 1;
+      const remaining = KIOSK_TIMEOUT_SEC - uiState.kiosk.idleSec;
+      if (remaining <= 10 && remaining > 0 && dom.kioskToast) {
+        dom.kioskToast.textContent = `Fuar Modu · Ana menüye dönülüyor: ${remaining} sn`;
+        dom.kioskToast.classList.remove('is-hidden');
+      }
+      if (remaining <= 0) {
+        resetKioskIdle();
+        closeSettingsModal();
+        showStartScreen('home');
+      }
+    }, 1000);
+  }
+
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=6', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=7', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -2313,6 +2915,75 @@
     dom.settingsTestSoundBtn.addEventListener('click', () => {
       if (!uiState.settings.soundEnabled) { uiState.settings.soundEnabled = true; applySettings(); saveSettings(); }
       playMechanicalSound('correct');
+    });
+    dom.settingsEduHintsToggle?.addEventListener('change', (e) => {
+      uiState.settings.eduHints = e.target.checked;
+      saveSettings();
+    });
+    dom.settingsKioskToggle?.addEventListener('change', (e) => {
+      uiState.settings.kioskMode = e.target.checked;
+      applySettings();
+      saveSettings();
+    });
+    dom.clearLeaderboardBtn?.addEventListener('click', () => {
+      clearLeaderboard();
+      dom.clearLeaderboardBtn.textContent = 'Sıfırlandı ✓';
+      window.setTimeout(() => { dom.clearLeaderboardBtn.textContent = 'Listeyi Sıfırla'; }, 1300);
+    });
+
+    // Zorluk & Kategori Filtreleri
+    document.querySelectorAll('[data-filter-diff]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        uiState.filters.diff = btn.dataset.filterDiff;
+        updateFilterUI();
+      });
+    });
+    document.querySelectorAll('[data-filter-cat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        uiState.filters.cat = btn.dataset.filterCat;
+        updateFilterUI();
+      });
+    });
+
+    // Bot Zorluk Düzeyi
+    document.querySelectorAll('[data-bot-level]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        uiState.bot.level = btn.dataset.botLevel;
+        document.querySelectorAll('[data-bot-level]').forEach((b) => {
+          b.classList.toggle('is-selected', b.dataset.botLevel === uiState.bot.level);
+        });
+        if (dom.botStatusLabel) dom.botStatusLabel.textContent = `Rakip: ${BOT_CONFIG[uiState.bot.level]?.label || 'Bot'}`;
+        renderPlayerCards();
+      });
+    });
+
+    // Jokerler & Mekanizma Simülatörü & Solo Liderlik Kaydı
+    dom.jokerShieldBtn?.addEventListener('click', useShieldJoker);
+    dom.jokerHintBtn?.addEventListener('click', useHintJoker);
+    dom.mechSimStartBtn?.addEventListener('click', startMechSim);
+    dom.mechSimPrevBtn?.addEventListener('click', () => applyMechSimStep(uiState.mechSim.step - 1));
+    dom.mechSimNextBtn?.addEventListener('click', () => applyMechSimStep(uiState.mechSim.step + 1));
+    dom.mechSimAutoBtn?.addEventListener('click', toggleMechSimAuto);
+
+    const handleSaveSoloScore = () => {
+      if (uiState.soloScoreSaved) return;
+      saveLeaderboardEntry(dom.soloPlayerNameInput?.value, uiState.lastSoloElapsedMs, uiState.solo.durationSec);
+      uiState.soloScoreSaved = true;
+      dom.soloLeaderboardForm?.classList.add('is-hidden');
+      if (dom.soloSaveStatus) {
+        dom.soloSaveStatus.textContent = '✓ Günün Ustaları listesine kaydedildi!';
+        dom.soloSaveStatus.classList.remove('is-hidden');
+      }
+      playMechanicalSound('correct');
+    };
+    dom.soloSaveScoreBtn?.addEventListener('click', handleSaveSoloScore);
+    dom.soloLeaderboardForm?.addEventListener('submit', (e) => { e.preventDefault(); handleSaveSoloScore(); });
+
+    // Fuar / Kiosk kullanıcı etkileşimi dinleyicileri
+    ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach((ev) => {
+      window.addEventListener(ev, () => {
+        if (uiState.settings.kioskMode) resetKioskIdle();
+      }, { passive: true });
     });
 
     // Oyun içi kontroller
@@ -2392,7 +3063,7 @@
         return;
       }
       if (dom.startScreen.classList.contains('is-visible')) return;
-      if (document.activeElement === dom.onlineRoomInput) return;
+      if (document.activeElement === dom.onlineRoomInput || document.activeElement === dom.soloPlayerNameInput) return;
       if (!dom.victoryModal.classList.contains('is-hidden')) {
         if (isEsc) {
           e.preventDefault();
@@ -2432,6 +3103,13 @@
     uiState.allQuestions = await loadQuestions();
     resetMatchStateOnly();
     updateStartSoloTime(uiState.solo.durationSec);
+    renderHomeLeaderboard();
+    updateFilterUI();
+
+    // PWA Çevrimdışı Önbellekleme (yalnızca HTTP/HTTPS ortamında güvenli kayıt)
+    if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+    }
 
     const inviteCode = new URLSearchParams(window.location.search).get('oda');
     if (inviteCode) {

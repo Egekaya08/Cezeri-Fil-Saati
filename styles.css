@@ -1338,11 +1338,13 @@ body {
   position: relative;
   width: 100%;
   max-width: 680px;
+  max-height: 92dvh;
+  overflow-y: auto;
   background: var(--parchment-page);
   border: 2px solid var(--brass);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-plate);
-  padding: 24px 26px 22px;
+  padding: 22px 24px 20px;
   text-align: center;
 }
 
@@ -2682,9 +2684,9 @@ body[data-theme="ink"] {
 
 .start-modes-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 11px;
-  margin-top: 16px;
+  margin-top: 14px;
   text-align: left;
 }
 
@@ -3264,4 +3266,434 @@ body[data-theme="ink"] {
 .sim-panel .sim-btn {
   flex: 0 1 auto;
   padding: 6px 10px;
+}
+
+/* ==========================================================================
+   YENİ ÖZELLİKLER: LİDERLİK TABLOSU, FİLTRE, JOKER, QR, SİMÜLATÖR, KİOSK
+   ========================================================================== */
+
+/* Günün En Hızlı 5 Ustası (Ana Menü) */
+.home-leaderboard {
+  margin-top: 20px;
+  padding: 12px 14px;
+  background: var(--parchment-card);
+  border: 1px solid var(--brass-rule);
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+
+.leaderboard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--brass-hairline);
+}
+
+.leaderboard-sub {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+.leaderboard-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.leaderboard-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 2px;
+  background: var(--parchment-page);
+  font-size: 0.84rem;
+  color: var(--ink-primary);
+}
+
+.leaderboard-rank {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--brass-dark);
+  min-width: 22px;
+}
+
+.leaderboard-name {
+  flex: 1;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leaderboard-time {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--lapis-dark);
+}
+
+/* Zorluk & Kategori Filtresi */
+.question-filter-bar {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--parchment-card);
+  border: 1px solid var(--brass-hairline);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  text-align: left;
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.filter-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--brass-dark);
+  min-width: 50px;
+}
+
+.filter-pills,
+.bot-level-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.filter-pill {
+  padding: 4px 9px;
+  border-radius: 2px;
+  border: 1px solid var(--brass-rule);
+  background: var(--parchment-page);
+  color: var(--ink-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.77rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filter-pill:hover {
+  border-color: var(--brass-dark);
+  color: var(--ink-primary);
+}
+
+.filter-pill.is-selected {
+  background: var(--lapis);
+  border-color: var(--lapis-dark);
+  color: #FAF4E6;
+}
+
+.filter-pool-count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+/* Mekanik Jokerler */
+.joker-bar {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.joker-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 2px;
+  border: 1px solid var(--brass);
+  background: var(--parchment-page);
+  color: var(--brass-dark);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.joker-btn:hover:not(:disabled) {
+  background: var(--parchment-deep);
+  border-color: var(--lapis);
+  color: var(--lapis-dark);
+}
+
+.joker-btn.is-armed {
+  background: var(--lapis);
+  border-color: var(--lapis-dark);
+  color: #FAF4E6;
+}
+
+.joker-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+  text-decoration: line-through;
+}
+
+.option-btn.is-eliminated {
+  opacity: 0.3;
+  text-decoration: line-through;
+  pointer-events: none;
+}
+
+/* Cezeri'nin Notu */
+.cezeri-note-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cezeri-note-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brass-dark);
+}
+
+.solo-note-banner {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--brass-hairline);
+  border-left: 3px solid var(--brass-dark);
+  background: var(--parchment-page);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--ink-secondary);
+}
+
+.solo-note-banner.is-good {
+  border-left-color: var(--verdigris);
+}
+
+.solo-note-banner.is-bad {
+  border-left-color: var(--cinnabar);
+}
+
+/* Çevrimiçi QR Kod */
+.online-active-main {
+  flex: 1;
+  min-width: 210px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.online-qr-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px;
+  background: #FAF6EC;
+  border: 1px solid var(--brass);
+  border-radius: 3px;
+}
+
+.online-qr-svg {
+  width: 78px;
+  height: 78px;
+  display: block;
+}
+
+.online-qr-caption {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: #14233B;
+}
+
+/* Etkileşimli Yarım Saat Mekanizma Simülatörü */
+.mech-sim-panel {
+  width: 100%;
+  margin: 12px 0;
+  padding: 12px 14px;
+  background: var(--parchment-page);
+  border: 1px solid var(--brass);
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+
+.mech-sim-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.mech-sim-head strong {
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  color: var(--lapis-dark);
+}
+
+.mech-sim-desc {
+  margin: 0 0 10px;
+  font-size: 0.86rem;
+  line-height: 1.44;
+  color: var(--ink-secondary);
+}
+
+.mech-sim-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+#simFloatRope,
+#simMarble,
+#simGongWave {
+  transition: opacity 0.35s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Solo Liderlik Kayıt Formu & Kaçırılan Sorular Özeti */
+.solo-lb-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.solo-lb-form .room-input {
+  flex: 1;
+  min-width: 180px;
+}
+
+.solo-save-status {
+  margin: 8px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--verdigris);
+}
+
+.missed-summary-details {
+  margin: 12px 0 14px;
+  padding: 9px 12px;
+  background: var(--parchment-card);
+  border: 1px solid var(--brass-rule);
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+
+.missed-summary-details summary {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--lapis-dark);
+}
+
+.missed-summary-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 170px;
+  overflow-y: auto;
+}
+
+.missed-summary-list li {
+  padding: 7px 9px;
+  background: var(--parchment-page);
+  border-left: 3px solid var(--cinnabar);
+  border-radius: 2px;
+  font-size: 0.8rem;
+  line-height: 1.38;
+  color: var(--ink-secondary);
+}
+
+.missed-summary-list li.is-perfect {
+  border-left-color: var(--verdigris);
+  color: var(--verdigris);
+  font-weight: 600;
+}
+
+.missed-q-title {
+  display: block;
+  font-weight: 600;
+  color: var(--ink-primary);
+  margin-bottom: 2px;
+}
+
+.missed-q-ans {
+  display: block;
+  color: var(--verdigris);
+  font-weight: 600;
+}
+
+/* Ayarlar Ekstra Anahtarlar & Kiosk Geri Sayım */
+.extra-toggles-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.kiosk-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kiosk-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  padding: 9px 14px;
+  background: var(--lapis);
+  color: #FAF4E6;
+  border: 1.5px solid var(--brass);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-plate);
+}
+
+/* Gece Rasathanesi Koyu Tema Kontrast Uyumu */
+body[data-theme="observatory"] .missed-summary-details summary,
+body[data-theme="observatory"] .leaderboard-time,
+body[data-theme="observatory"] .mech-sim-head strong {
+  color: var(--brass-light);
+}
+
+body[data-theme="observatory"] .joker-btn {
+  color: var(--brass-light);
+  border-color: var(--brass);
+}
+
+body[data-theme="observatory"] .filter-pill.is-selected,
+body[data-theme="observatory"] .joker-btn.is-armed {
+  background: var(--brass);
+  border-color: var(--brass-light);
+  color: #101A28;
 }

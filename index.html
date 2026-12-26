@@ -3,11 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1A365D">
   <title>Cezeri Fil Saati Bilgi Düellosu</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
   <!-- ============================================================
@@ -42,6 +45,15 @@
             <span>Ayarlar</span>
           </button>
         </div>
+
+        <!-- Günün En Hızlı 5 Ustası (Solo Liderlik Tablosu) -->
+        <div id="homeLeaderboardBox" class="home-leaderboard is-hidden" aria-label="Günün En Hızlı 5 Ustası">
+          <div class="leaderboard-head">
+            <span class="caption-code">✦ GÜNÜN EN HIZLI 5 USTASI</span>
+            <span class="leaderboard-sub">Solo 6/6</span>
+          </div>
+          <ol id="homeLeaderboardList" class="leaderboard-list"></ol>
+        </div>
       </div>
 
       <!-- ADIM 2: MOD SEÇİMİ -->
@@ -60,6 +72,12 @@
             <span>Aynı cihazda sırayla yarış.</span>
           </button>
 
+          <button class="start-mode-card" data-pick-mode="bot" type="button">
+            <span class="mode-card-icon" aria-hidden="true">⚙</span>
+            <strong>Bot'a Karşı</strong>
+            <span>Cezeri'nin Çırağı ile +5/−5 düello.</span>
+          </button>
+
           <button class="start-mode-card" data-pick-mode="solo" type="button">
             <span class="mode-card-icon" aria-hidden="true">⏱</span>
             <strong>Solo (Süreli)</strong>
@@ -69,7 +87,7 @@
           <button class="start-mode-card" data-pick-mode="online" type="button">
             <span class="mode-card-icon" aria-hidden="true">🌐</span>
             <strong>Çevrimiçi</strong>
-            <span>İnternetten oda koduyla oyna.</span>
+            <span>Oda kodu veya QR ile oyna.</span>
           </button>
 
           <button class="start-mode-card mobile-only-card" data-pick-mode="split" type="button">
@@ -77,6 +95,29 @@
             <strong>2 Bölmeli (Mobil)</strong>
             <span>Tek telefonda karşılıklı oyna.</span>
           </button>
+        </div>
+
+        <!-- Zorluk Kademesi ve Kategori Filtresi -->
+        <div id="questionFilterBar" class="question-filter-bar" aria-label="Soru havuzu filtresi">
+          <div class="filter-row">
+            <span class="filter-label">Seviye:</span>
+            <div class="filter-pills" role="group" aria-label="Zorluk seviyesi">
+              <button class="filter-pill is-selected" data-filter-diff="all" type="button">Tümü</button>
+              <button class="filter-pill" data-filter-diff="Temel" type="button">Çırak</button>
+              <button class="filter-pill" data-filter-diff="Orta" type="button">Kalfa</button>
+              <button class="filter-pill" data-filter-diff="Zor" type="button">Üstat</button>
+            </div>
+          </div>
+          <div class="filter-row">
+            <span class="filter-label">Konu:</span>
+            <div class="filter-pills" role="group" aria-label="Soru kategorisi">
+              <button class="filter-pill is-selected" data-filter-cat="all" type="button">Tümü</button>
+              <button class="filter-pill" data-filter-cat="mantik" type="button">Mantık</button>
+              <button class="filter-pill" data-filter-cat="sayi" type="button">Sayı &amp; Problem</button>
+              <button class="filter-pill" data-filter-cat="sekil" type="button">Şekil</button>
+            </div>
+            <span id="filterPoolCount" class="filter-pool-count">31 soru</span>
+          </div>
         </div>
 
         <div class="start-dev-footer">
@@ -345,6 +386,16 @@
                     <circle cx="0" cy="11" r="1.4" fill="#1B3455" />
                   </g>
                 </g>
+
+                <!-- MEKANİZMA SİMÜLASYONU HAREKET KATMANI -->
+                <g id="mechSimOverlay" pointer-events="none">
+                  <line id="simFloatRope" x1="150" y1="472" x2="150" y2="232" stroke="#C89F49" stroke-width="2.4" stroke-dasharray="4 3" opacity="0" />
+                  <circle id="simMarble" cx="115" cy="210" r="5.2" fill="url(#brassMetal)" stroke="#3B2B18" stroke-width="1.2" opacity="0" />
+                  <g id="simGongWave" transform="translate(62, 444)" opacity="0">
+                    <circle cx="0" cy="0" r="9" fill="none" stroke="#C89F49" stroke-width="1.8" />
+                    <circle cx="0" cy="0" r="17" fill="none" stroke="#8B2E24" stroke-width="1.2" stroke-dasharray="3 2" />
+                  </g>
+                </g>
               </g>
 
               <!-- SAĞ KENAR: -5 .. +5 KONUM CETVELİ -->
@@ -407,17 +458,35 @@
             </div>
 
             <div id="onlineActiveBar" class="online-active-bar is-hidden">
-              <div class="online-room-info">
-                <span>Oda: <strong id="onlineRoomCodeText">—</strong></span>
-                <span id="onlineRoleText">—</span>
+              <div class="online-active-main">
+                <div class="online-room-info">
+                  <span>Oda: <strong id="onlineRoomCodeText">—</strong></span>
+                  <span id="onlineRoleText">—</span>
+                </div>
+                <div class="online-share-actions">
+                  <button id="onlineCopyCodeBtn" class="icon-btn" type="button">Kodu Kopyala</button>
+                  <button id="onlineCopyLinkBtn" class="icon-btn" type="button">Davet Linki</button>
+                  <button id="onlineDisconnectBtn" class="icon-btn" type="button">Ayrıl</button>
+                </div>
               </div>
-              <div class="online-share-actions">
-                <button id="onlineCopyCodeBtn" class="icon-btn" type="button">Kodu Kopyala</button>
-                <button id="onlineCopyLinkBtn" class="icon-btn" type="button">Davet Linki</button>
-                <button id="onlineDisconnectBtn" class="icon-btn" type="button">Ayrıl</button>
+              <div id="onlineQrWrap" class="online-qr-wrap is-hidden" title="Telefonla okutup anında odaya katıl">
+                <svg id="onlineQrSvg" class="online-qr-svg" role="img" aria-label="Oda davet QR kodu"></svg>
+                <span class="online-qr-caption">QR ile Katıl</span>
               </div>
             </div>
             <p id="onlineHintText" class="online-hint-text">Oda koduyla başka bir cihazdan internet üzerinden bağlanın.</p>
+          </section>
+
+          <!-- BOT'A KARŞI ŞERİDİ (Sadece Bot modunda) -->
+          <section id="botPanel" class="sim-panel bot-panel is-hidden" aria-label="Cezeri'nin Çırağı Bot Ayarı">
+            <div class="sim-panel-header">
+              <span id="botStatusLabel" class="sim-status-tag">Rakip: Cezeri'nin Çırağı</span>
+              <div class="bot-level-pills" role="group" aria-label="Bot zorluk düzeyi">
+                <button class="filter-pill" data-bot-level="cirak" type="button">Çırak Bot</button>
+                <button class="filter-pill is-selected" data-bot-level="kalfa" type="button">Kalfa Bot</button>
+                <button class="filter-pill" data-bot-level="ustat" type="button">Üstat Bot</button>
+              </div>
+            </div>
           </section>
 
           <!-- SADE OYUNCU ŞERİDİ (Solo modda gizli) -->
@@ -505,7 +574,19 @@
                 <span id="questionNumberTag" class="meta-chip">Soru #1</span>
                 <span id="questionCategoryTag" class="meta-chip meta-category">Mantık</span>
                 <span id="inlineStatusNote" class="inline-status-note"></span>
+                <div id="jokerBar" class="joker-bar" aria-label="Mekanik Jokerler">
+                  <button id="jokerShieldBtn" class="joker-btn" type="button" title="Bu turda yanlış cevapta kilitlenmeyi veya −5 sn cezasını iptal eder">
+                    <span aria-hidden="true">⚙</span>
+                    <span>Denge Çarkı</span>
+                  </button>
+                  <button id="jokerHintBtn" class="joker-btn" type="button" title="İki yanlış şıkkı eler">
+                    <span aria-hidden="true">✦</span>
+                    <span>Hiyel İpucu</span>
+                  </button>
+                </div>
               </div>
+
+              <div id="soloNoteBanner" class="solo-note-banner is-hidden" aria-live="polite"></div>
 
               <h3 id="questionText" class="question-text">Sorular yükleniyor...</h3>
 
@@ -516,19 +597,37 @@
                   <span id="feedbackTitle" class="feedback-title">Doğru!</span>
                   <span id="feedbackImpact" class="feedback-impact">+1</span>
                 </div>
-                <p id="feedbackExplanation" class="feedback-explanation"></p>
+                <div class="cezeri-note-wrap">
+                  <span class="cezeri-note-badge">Cezeri'nin Notu</span>
+                  <p id="feedbackExplanation" class="feedback-explanation"></p>
+                </div>
                 <div class="feedback-actions">
                   <button id="nextTurnBtn" class="primary-brass-btn" type="button">Devam Et →</button>
                 </div>
               </div>
             </div>
 
-            <!-- Oyun Bittiğinde İnceleme Modu Kartı -->
+            <!-- Oyun Bittiğinde İnceleme Modu Kartı + Yarım Saati Simüle Et -->
             <div id="postGameCard" class="solo-start-gate is-hidden">
               <h3 id="postGameTitle">Oyun Tamamlandı</h3>
-              <p id="postGameDesc">Fil Saatini inceleyebilir, tekrar oynayabilir veya ana menüye dönebilirsiniz.</p>
+              <p id="postGameDesc">Fil Saatini inceleyebilir, mekanizmayı adım adım çalıştırabilir veya tekrar oynayabilirsiniz.</p>
+
+              <div id="mechSimPanel" class="mech-sim-panel is-hidden" aria-live="polite">
+                <div class="mech-sim-head">
+                  <span id="mechSimStepBadge" class="meta-chip meta-category">Adım 1/6</span>
+                  <strong id="mechSimStepTitle">Delikli Kâse Suya Batar</strong>
+                </div>
+                <p id="mechSimStepDesc" class="mech-sim-desc"></p>
+                <div class="mech-sim-controls">
+                  <button id="mechSimPrevBtn" class="icon-btn" type="button">◀ Önceki</button>
+                  <button id="mechSimAutoBtn" class="primary-brass-btn" type="button">▶ Otomatik Oynat</button>
+                  <button id="mechSimNextBtn" class="icon-btn" type="button">Sonraki ▶</button>
+                </div>
+              </div>
+
               <div class="victory-actions">
-                <button id="postGameReplayBtn" class="primary-brass-btn" type="button">Tekrar Oyna</button>
+                <button id="mechSimStartBtn" class="primary-brass-btn" type="button">⚙ Mekanizmayı Çalıştır</button>
+                <button id="postGameReplayBtn" class="secondary-ink-btn" type="button">Tekrar Oyna</button>
                 <button id="postGameHomeBtn" class="secondary-ink-btn" type="button">Ana Menü</button>
               </div>
             </div>
@@ -629,7 +728,18 @@
           <li><span>Doğru / Yanlış</span><strong id="soloFinalRecord">6 / 0</strong></li>
           <li><span>En İyi Rekor</span><strong id="soloFinalBest">00:42</strong></li>
         </ul>
+        <form id="soloLeaderboardForm" class="solo-lb-form is-hidden">
+          <input id="soloPlayerNameInput" class="room-input" type="text" placeholder="Adın veya rumuzun (Günün Ustaları)" maxlength="22" autocomplete="off">
+          <button id="soloSaveScoreBtn" class="primary-brass-btn" type="button">Listeye Kaydet</button>
+        </form>
+        <p id="soloSaveStatus" class="solo-save-status is-hidden"></p>
       </div>
+
+      <!-- Oyun Sonu "Neleri Öğrendin / Kaçırdın?" Açılır Özeti -->
+      <details id="missedSummaryDetails" class="missed-summary-details">
+        <summary id="missedSummaryTitle">Kaçırdığın Sorular &amp; Doğru Cevaplar (0)</summary>
+        <ul id="missedSummaryList" class="missed-summary-list"></ul>
+      </details>
 
       <div class="victory-actions">
         <button id="playAgainBtn" class="primary-brass-btn" type="button">Tekrar Oyna</button>
@@ -719,6 +829,23 @@
             </div>
           </div>
         </div>
+
+        <div class="settings-section">
+          <span class="settings-label">Eğitim &amp; Fuar (Kiosk)</span>
+          <div class="sound-settings-card extra-toggles-card">
+            <label class="sound-switch-label" for="settingsEduHintsToggle">
+              <input id="settingsEduHintsToggle" type="checkbox" checked>
+              <span>Eğitim İpuçları (Cezeri'nin Notu)</span>
+            </label>
+            <div class="kiosk-row">
+              <label class="sound-switch-label" for="settingsKioskToggle">
+                <input id="settingsKioskToggle" type="checkbox">
+                <span>Fuar / Kiosk Modu (45 sn sonra Ana Menü)</span>
+              </label>
+              <button id="clearLeaderboardBtn" class="icon-btn" type="button" title="Günün Ustaları listesini temizle">Listeyi Sıfırla</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="settings-footer">
@@ -727,7 +854,11 @@
     </div>
   </div>
 
+  <!-- FUAR / KİOSK GERİ SAYIM UYARISI -->
+  <div id="kioskToast" class="kiosk-toast is-hidden" role="status" aria-live="polite"></div>
+
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
-  <script src="app.js?v=6" defer></script>
+  <script src="qr.js?v=7" defer></script>
+  <script src="app.js?v=7" defer></script>
 </body>
 </html>

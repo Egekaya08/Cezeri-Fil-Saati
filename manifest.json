@@ -1,0 +1,20 @@
+{
+  "name": "Cezeri Fil Saati Bilgi Düellosu",
+  "short_name": "Fil Saati",
+  "description": "TÜBİTAK projesi — El-Cezeri'nin Kitâb-ül Hiyel Fil Saati temalı etkileşimli bilgi düellosu.",
+  "start_url": "./index.html#/ana-menu",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F4ECD8",
+  "theme_color": "#1A365D",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
