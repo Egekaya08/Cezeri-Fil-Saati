@@ -183,7 +183,7 @@
       "id": "s11",
       "category": "Şifre Mantığı",
       "difficulty": "Zor",
-      "question": "Bir kasanın şifresi üç farklı rakamdan oluşmaktadır.\n• 123: Bir rakam doğru ve doğru yerde.\n• 456: Bir rakam doğru fakat yanlış yerde.\n• 789: İki rakam doğru fakat ikisi de yanlış yerde.\n• 159: Hiçbir rakam doğru değil.\nBuna göre aşağıdakilerden hangisi şifre olabilir?",
+      "question": "Bir kasanın şifresi üç farklı rakamdan oluşmaktadır.\n• 123: İki rakam doğru fakat ikisi de yanlış yerde.\n• 456: Bir rakam doğru fakat yanlış yerde.\n• 784: Bir rakam doğru ve doğru yerde.\n• 159: Hiçbir rakam doğru değil.\nBuna göre şifre hangisidir?",
       "options": [
         "723",
         "486",
@@ -191,7 +191,7 @@
         "234"
       ],
       "correctIndex": 3,
-      "explanation": "159'dan 1, 5 ve 9 elenir (987 elenir). 456'dan tam bir rakamın yanlış yerde olması koşulunu seçenekler arasında 234 (4 rakamıyla) sağlar."
+      "explanation": "159'dan 1, 5 ve 9 elenir. 456 ve 784 ipuçlarından 4'ün sonda (3. basamakta) olduğu bulunur. 123'ten 2 ve 3'ün yer değiştirerek 1. ve 2. basamakta yer almasıyla şifre 234 olur."
     },
     {
       "id": "s12",
@@ -239,7 +239,7 @@
       "id": "s15",
       "category": "Yaş Problemi",
       "difficulty": "Orta",
-      "question": "Bir annenin yaşı kızının yaşının 4 katıdır.\n6 yıl sonra annenin yaşı kızının yaşının 2 katı olacaktır.\nBuna göre annenin şimdiki yaşı kaçtır?",
+      "question": "Bir annenin yaşı kızının yaşının 4 katıdır.\n12 yıl sonra annenin yaşı kızının yaşının 2 katı olacaktır.\nBuna göre annenin şimdiki yaşı kaçtır?",
       "options": [
         "18",
         "20",
@@ -247,7 +247,7 @@
         "28"
       ],
       "correctIndex": 2,
-      "explanation": "Kızın yaşı 4 kat kuralına göre oranlandığında seçenekler içinde anne yaşı olarak 24 (4'ün katı, soru metnindeki basım düzeltmesi 12 yıl sonra) karşılık gelir."
+      "explanation": "Kızın yaşı k, annenin yaşı 4k olsun. 12 yıl sonra 4k + 12 = 2(k + 12) ⇒ 2k = 12 ⇒ k = 6 bulunur. Annenin şimdiki yaşı 4 × 6 = 24'tür."
     },
     {
       "id": "s16",
@@ -267,7 +267,7 @@
       "id": "s17",
       "category": "Mantıksal Sıralama",
       "difficulty": "Orta",
-      "question": "A, B, C, D ve E isimli beş kitap bir rafa dizilecektir.\n• A, B'nin hemen solundadır.\n• C, E'nin sağındadır.\n• D, A'nın solundadır.\n• B, C'nin solundadır.\nBuna göre kitapların soldan sağa doğru sıralaması hangisidir?",
+      "question": "A, B, C, D ve E isimli beş kitap bir rafa dizilecektir.\n• A, B'nin hemen solundadır.\n• E, B ile C arasındadır.\n• D, A'nın solundadır.\n• B, C'nin solundadır.\nBuna göre kitapların soldan sağa doğru sıralaması hangisidir?",
       "options": [
         "D – A – B – E – C",
         "A – D – B – C – E",
@@ -275,7 +275,7 @@
         "E – D – A – B – C"
       ],
       "correctIndex": 0,
-      "explanation": "A ile B bitişik (AB), D A'nın solunda, B ve E ise C'nin solundadır. D – A – B – E – C sıralaması tüm şartları eksiksiz sağlar."
+      "explanation": "A ile B bitişik (AB), D A'nın solunda ve E de B ile C arasında olduğundan tüm şartları sağlayan tek sıralama D – A – B – E – C'dir."
     },
     {
       "id": "s18",
@@ -300,7 +300,7 @@
         "Ali doğru söylüyordur.",
         "Burak doğru söylüyordur.",
         "Cem yalan söylüyordur.",
-        "Ali ve Cem aynı türdendir."
+        "Ali ve Burak aynı türdendir."
       ],
       "correctIndex": 0,
       "explanation": "Ali yalan söyleseydi Burak doğru, Cem yalan söylemiş olurdu; ancak bu durumda Ali ve Burak gerçekten farklı türde olacağından Cem doğru söylemiş sayılır ve çelişki doğar. Dolayısıyla Ali kesinlikle doğru söylüyordur."
@@ -553,6 +553,7 @@
       volume: 0.8
     },
     autoSimTimer: null,
+    victoryTimerId: null,
     gearRotation: 0,
     inlineStatus: '',
     currentRoute: '#/ana-menu',
@@ -924,9 +925,15 @@
 
   function renderBuildProgress(newlyBuiltStage = 0) {
     const level = Math.max(0, Math.min(BUILD_MAX, uiState.buildLevel));
-    dom.buildStageLabel.textContent = level === BUILD_MAX
-      ? 'Fil Saati · Tamamlandı (6/6)'
-      : `Fil Saati · ${level}/${BUILD_MAX} Parça`;
+    if (uiState.mode === 'solo') {
+      dom.buildStageLabel.textContent = level === BUILD_MAX
+        ? 'Fil Saati · Tamamlandı (6/6)'
+        : `Fil Saati · ${level}/${BUILD_MAX} Parça`;
+    } else {
+      dom.buildStageLabel.textContent = level === BUILD_MAX
+        ? 'İnşa: 6/6 · Kazanma: ±5'
+        : `Fil Saati · ${level}/${BUILD_MAX} Parça`;
+    }
 
     for (let s = 1; s <= BUILD_MAX; s += 1) {
       const group = document.getElementById(`stage${s}`);
@@ -1067,7 +1074,7 @@
   function renderActiveStage() {
     dom.blockedTurnBox.classList.add('is-hidden');
     dom.onlineWaitGate.classList.add('is-hidden');
-    dom.postGameCard.classList.add('is-hidden');
+    dom.postGameCard?.classList.add('is-hidden');
     dom.questionContentWrap.classList.remove('is-hidden');
 
     // Oyun bittiyse inceleme / tekrar oyna kartını göster
@@ -1075,13 +1082,15 @@
     const isDuelOver = uiState.mode !== 'solo' && uiState.durum.status === STATUS_FINISHED;
     if (isSoloOver || isDuelOver) {
       dom.questionContentWrap.classList.add('is-hidden');
-      dom.postGameCard.classList.remove('is-hidden');
-      dom.postGameTitle.textContent = isSoloOver
-        ? (uiState.solo.won ? 'Fil Saati Tamamlandı!' : 'Süre Doldu')
-        : `Oyuncu ${uiState.durum.winner} Kazandı!`;
-      dom.postGameDesc.textContent = isSoloOver
-        ? `İnşa edilen parça: ${uiState.buildLevel} / ${BUILD_MAX}.`
-        : `Final konum: ${formatSigned(uiState.durum.pos)} · Fil Saati: ${uiState.buildLevel}/${BUILD_MAX} parça.`;
+      if (dom.postGameCard) {
+        dom.postGameCard.classList.remove('is-hidden');
+        dom.postGameTitle.textContent = isSoloOver
+          ? (uiState.solo.won ? 'Fil Saati Tamamlandı!' : 'Süre Doldu')
+          : `Oyuncu ${uiState.durum.winner} Kazandı!`;
+        dom.postGameDesc.textContent = isSoloOver
+          ? `İnşa edilen parça: ${uiState.buildLevel} / ${BUILD_MAX}.`
+          : `Final konum: ${formatSigned(uiState.durum.pos)} · Fil Saati: ${uiState.buildLevel}/${BUILD_MAX} parça.`;
+      }
       return;
     }
 
@@ -1177,7 +1186,11 @@
 
       if (status === STATUS_FINISHED) {
         statusEl.textContent = uiState.durum.winner === player ? 'KAZANDI ✦' : 'BİTTİ';
-        bodyEl.innerHTML = `<div class="split-wait-msg"><strong>${uiState.durum.winner === player ? 'Tebrikler!' : 'Düello Bitti'}</strong>Konum: ${formatSigned(pos)}</div>`;
+        bodyEl.innerHTML = `
+          <div class="split-wait-msg"><strong>${uiState.durum.winner === player ? 'Tebrikler!' : 'Düello Bitti'}</strong>Konum: ${formatSigned(pos)}</div>
+          <button class="primary-brass-btn" type="button" data-split-replay="${player}">Tekrar Oyna</button>
+        `;
+        bodyEl.querySelector('[data-split-replay]')?.addEventListener('click', resetGame);
         return;
       }
 
@@ -1227,6 +1240,9 @@
     if (uiState.mode === 'online') {
       if (uiState.online.status !== 'connected' || uiState.durum.activePlayer !== uiState.online.role) return;
       if (uiState.online.role === 'B') {
+        // Çift tıklama yarışını engellemek için misafir butonlarını yanıt dönene dek kilitle
+        dom.optionsList.querySelectorAll('.option-btn').forEach((b) => { b.disabled = true; });
+        dom.inlineStatusNote.textContent = 'Hamle gönderiliyor...';
         sendOnlineMessage({ type: 'PLAYER_ACTION', secenekId: idx });
         return;
       }
@@ -1384,13 +1400,15 @@
     updateSoloTimerUI();
     renderClockAxis();
     renderActiveStage();
-    window.setTimeout(() => openSoloResultModal(won, elapsedMs), 300);
+    clearVictoryTimer();
+    uiState.victoryTimerId = window.setTimeout(() => openSoloResultModal(won, elapsedMs), 300);
   }
 
   function openSoloResultModal(won, elapsedMs) {
     dom.finalAxisBar.classList.add('is-hidden');
     dom.finalComparisonGrid.classList.add('is-hidden');
     dom.soloFinalCard.classList.remove('is-hidden');
+    dom.inspectBoardBtn.classList.remove('is-hidden');
 
     dom.victoryEyebrow.textContent = won ? 'SOLO TAMAMLANDI' : 'SÜRE DOLDU';
     dom.victoryCrest.textContent = won ? '✦' : '⏱';
@@ -1519,11 +1537,17 @@
       uiState.awaitingContinue = false;
       stopAutoSim();
       playMechanicalSound('win');
+      // Kazanan +5 veya -5 hedefine ulaştığında Fil Saati inşası da 6/6 tamamlanır
+      const finalStage = uiState.buildLevel < BUILD_MAX ? BUILD_MAX : 0;
+      uiState.buildLevel = BUILD_MAX;
+      renderBuildProgress(finalStage);
+      renderClockAxis();
       renderPlayerCards();
       renderActiveStage();
       renderSplitArena();
       dom.feedbackBox.classList.add('is-hidden');
-      window.setTimeout(openDuelVictoryModal, instantAdvance ? 280 : 480);
+      clearVictoryTimer();
+      uiState.victoryTimerId = window.setTimeout(openDuelVictoryModal, instantAdvance ? 280 : 480);
       return;
     }
 
@@ -1560,10 +1584,18 @@
     return total === 0 ? '%0' : `%${Math.round((stats.correct / total) * 100)}`;
   }
 
+  function clearVictoryTimer() {
+    if (uiState.victoryTimerId) {
+      window.clearTimeout(uiState.victoryTimerId);
+      uiState.victoryTimerId = null;
+    }
+  }
+
   function openDuelVictoryModal() {
     dom.finalAxisBar.classList.remove('is-hidden');
     dom.finalComparisonGrid.classList.remove('is-hidden');
     dom.soloFinalCard.classList.add('is-hidden');
+    dom.inspectBoardBtn.classList.toggle('is-hidden', uiState.mode === 'split');
 
     const { winner, pos } = uiState.durum;
     const isA = winner === 'A';
@@ -1599,6 +1631,7 @@
   }
 
   function closeVictoryModal() {
+    clearVictoryTimer();
     dom.victoryModal.classList.add('is-hidden');
   }
 
@@ -1696,8 +1729,10 @@
 
     if (uiState.durum.status === STATUS_FINISHED) {
       playMechanicalSound('win');
-      window.setTimeout(openDuelVictoryModal, 280);
+      clearVictoryTimer();
+      uiState.victoryTimerId = window.setTimeout(openDuelVictoryModal, 280);
     } else {
+      clearDeltaChips();
       closeVictoryModal();
     }
   }
@@ -1858,6 +1893,9 @@
       pushRoute(uiState.currentRoute, false);
       return;
     }
+
+    closeSettingsModal();
+    closeVictoryModal();
 
     if (route === '#/mod-sec') {
       showStartScreen('modes', { skipHistory: true });
@@ -2039,7 +2077,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=4', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -2114,11 +2152,11 @@
     });
 
     dom.resetBtn.addEventListener('click', resetGame);
-    dom.splitResetBtn.addEventListener('click', resetGame);
+    dom.splitResetBtn?.addEventListener('click', resetGame);
     dom.nextTurnBtn.addEventListener('click', continueToNextTurn);
     dom.resolveBlockBtn.addEventListener('click', handleResolveBlockClick);
-    dom.postGameReplayBtn.addEventListener('click', resetGame);
-    dom.postGameHomeBtn.addEventListener('click', () => showStartScreen('home'));
+    dom.postGameReplayBtn?.addEventListener('click', resetGame);
+    dom.postGameHomeBtn?.addEventListener('click', () => showStartScreen('home'));
 
     // Online
     dom.onlineCreateBtn.addEventListener('click', createOnlineRoom);

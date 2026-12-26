@@ -143,7 +143,7 @@
     "id": "s11",
     "category": "Şifre Mantığı",
     "difficulty": "Zor",
-    "question": "Bir kasanın şifresi üç farklı rakamdan oluşmaktadır.\n• 123: Bir rakam doğru ve doğru yerde.\n• 456: Bir rakam doğru fakat yanlış yerde.\n• 789: İki rakam doğru fakat ikisi de yanlış yerde.\n• 159: Hiçbir rakam doğru değil.\nBuna göre aşağıdakilerden hangisi şifre olabilir?",
+    "question": "Bir kasanın şifresi üç farklı rakamdan oluşmaktadır.\n• 123: İki rakam doğru fakat ikisi de yanlış yerde.\n• 456: Bir rakam doğru fakat yanlış yerde.\n• 784: Bir rakam doğru ve doğru yerde.\n• 159: Hiçbir rakam doğru değil.\nBuna göre şifre hangisidir?",
     "options": [
       "723",
       "486",
@@ -151,7 +151,7 @@
       "234"
     ],
     "correctIndex": 3,
-    "explanation": "159'dan 1, 5 ve 9 elenir (987 elenir). 456'dan tam bir rakamın yanlış yerde olması koşulunu seçenekler arasında 234 (4 rakamıyla) sağlar."
+    "explanation": "159'dan 1, 5 ve 9 elenir. 456 ve 784 ipuçlarından 4'ün sonda (3. basamakta) olduğu bulunur. 123'ten 2 ve 3'ün yer değiştirerek 1. ve 2. basamakta yer almasıyla şifre 234 olur."
   },
   {
     "id": "s12",
@@ -199,7 +199,7 @@
     "id": "s15",
     "category": "Yaş Problemi",
     "difficulty": "Orta",
-    "question": "Bir annenin yaşı kızının yaşının 4 katıdır.\n6 yıl sonra annenin yaşı kızının yaşının 2 katı olacaktır.\nBuna göre annenin şimdiki yaşı kaçtır?",
+    "question": "Bir annenin yaşı kızının yaşının 4 katıdır.\n12 yıl sonra annenin yaşı kızının yaşının 2 katı olacaktır.\nBuna göre annenin şimdiki yaşı kaçtır?",
     "options": [
       "18",
       "20",
@@ -207,7 +207,7 @@
       "28"
     ],
     "correctIndex": 2,
-    "explanation": "Kızın yaşı 4 kat kuralına göre oranlandığında seçenekler içinde anne yaşı olarak 24 (4'ün katı, soru metnindeki basım düzeltmesi 12 yıl sonra) karşılık gelir."
+    "explanation": "Kızın yaşı k, annenin yaşı 4k olsun. 12 yıl sonra 4k + 12 = 2(k + 12) ⇒ 2k = 12 ⇒ k = 6 bulunur. Annenin şimdiki yaşı 4 × 6 = 24'tür."
   },
   {
     "id": "s16",
@@ -227,7 +227,7 @@
     "id": "s17",
     "category": "Mantıksal Sıralama",
     "difficulty": "Orta",
-    "question": "A, B, C, D ve E isimli beş kitap bir rafa dizilecektir.\n• A, B'nin hemen solundadır.\n• C, E'nin sağındadır.\n• D, A'nın solundadır.\n• B, C'nin solundadır.\nBuna göre kitapların soldan sağa doğru sıralaması hangisidir?",
+    "question": "A, B, C, D ve E isimli beş kitap bir rafa dizilecektir.\n• A, B'nin hemen solundadır.\n• E, B ile C arasındadır.\n• D, A'nın solundadır.\n• B, C'nin solundadır.\nBuna göre kitapların soldan sağa doğru sıralaması hangisidir?",
     "options": [
       "D – A – B – E – C",
       "A – D – B – C – E",
@@ -235,7 +235,7 @@
       "E – D – A – B – C"
     ],
     "correctIndex": 0,
-    "explanation": "A ile B bitişik (AB), D A'nın solunda, B ve E ise C'nin solundadır. D – A – B – E – C sıralaması tüm şartları eksiksiz sağlar."
+    "explanation": "A ile B bitişik (AB), D A'nın solunda ve E de B ile C arasında olduğundan tüm şartları sağlayan tek sıralama D – A – B – E – C'dir."
   },
   {
     "id": "s18",
@@ -260,7 +260,7 @@
       "Ali doğru söylüyordur.",
       "Burak doğru söylüyordur.",
       "Cem yalan söylüyordur.",
-      "Ali ve Cem aynı türdendir."
+      "Ali ve Burak aynı türdendir."
     ],
     "correctIndex": 0,
     "explanation": "Ali yalan söyleseydi Burak doğru, Cem yalan söylemiş olurdu; ancak bu durumda Ali ve Burak gerçekten farklı türde olacağından Cem doğru söylemiş sayılır ve çelişki doğar. Dolayısıyla Ali kesinlikle doğru söylüyordur."

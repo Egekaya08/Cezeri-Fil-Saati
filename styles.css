@@ -1002,11 +1002,11 @@ body {
 }
 
 .question-text {
-  margin: 0 0 16px;
+  margin: 0 0 12px;
   font-family: var(--font-serif);
-  font-size: clamp(1.22rem, 1.55vw, 1.46rem);
+  font-size: clamp(1.1rem, 1.4vw, 1.36rem);
   font-weight: 600;
-  line-height: 1.42;
+  line-height: 1.36;
   color: var(--ink-primary);
   white-space: pre-line;
 }
@@ -1014,7 +1014,7 @@ body {
 .options-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 9px;
+  gap: 7px;
 }
 
 .option-btn {
@@ -1023,20 +1023,20 @@ body {
   gap: 11px;
   width: 100%;
   text-align: left;
-  padding: 11px 13px;
+  padding: 9px 12px;
   background: var(--parchment-page);
   border: 1px solid var(--brass-rule);
   border-radius: var(--radius-sm);
   color: var(--ink-primary);
   font-family: var(--font-sans);
   font-size: 0.92rem;
-  line-height: 1.4;
+  line-height: 1.38;
   cursor: pointer;
   transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
 }
 
 .option-btn:hover:not(:disabled) {
-  background: #F1E6D0;
+  background: var(--parchment-deep);
   border-color: var(--brass-dark);
   transform: translateX(2px);
 }
@@ -1091,8 +1091,8 @@ body {
 
 /* Cevap Sonrası Cezeri Notu */
 .feedback-box {
-  margin-top: 15px;
-  padding: 13px 15px;
+  margin-top: 10px;
+  padding: 10px 13px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--brass-rule);
   background: var(--parchment-page);
@@ -1364,6 +1364,7 @@ body {
   position: relative;
   flex: 1;
   height: 8px;
+  margin: 0 14px;
   background: linear-gradient(90deg, rgba(139, 46, 36, 0.25) 0%, #DFD2B7 50%, rgba(26, 54, 93, 0.25) 100%);
   border: 1px solid var(--brass-rule);
   border-radius: 4px;
@@ -2122,6 +2123,7 @@ body {
   position: relative;
   flex: 1;
   height: 8px;
+  margin: 0 10px;
   background: linear-gradient(90deg, rgba(139, 46, 36, 0.25) 0%, #DFD2B7 50%, rgba(26, 54, 93, 0.25) 100%);
   border: 1px solid var(--brass-rule);
   border-radius: 4px;
