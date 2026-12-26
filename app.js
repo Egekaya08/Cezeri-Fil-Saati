@@ -671,7 +671,11 @@
     startModeView: document.getElementById('startModeView'),
     startSoloTimeView: document.getElementById('startSoloTimeView'),
     startPlayBtn: document.getElementById('startPlayBtn'),
+    startHowToBtn: document.getElementById('startHowToBtn'),
     startSettingsBtn: document.getElementById('startSettingsBtn'),
+    howToModal: document.getElementById('howToModal'),
+    closeHowToBtn: document.getElementById('closeHowToBtn'),
+    closeHowToXBtn: document.getElementById('closeHowToXBtn'),
     modeViewSettingsBtn: document.getElementById('modeViewSettingsBtn'),
     backToHomeBtn: document.getElementById('backToHomeBtn'),
     backToModesBtn: document.getElementById('backToModesBtn'),
@@ -702,6 +706,7 @@
     // Ana Menü Liderlik & Filtreler
     homeLeaderboardBox: document.getElementById('homeLeaderboardBox'),
     homeLeaderboardList: document.getElementById('homeLeaderboardList'),
+    filterSummaryTag: document.getElementById('filterSummaryTag'),
     filterPoolCount: document.getElementById('filterPoolCount'),
 
     // SVG & İnşa
@@ -1266,12 +1271,12 @@
         ? "Cezeri'nin Çırağı bu turda kilitli"
         : `Oyuncu ${activePlayer} bu turda kilitli`;
       dom.blockedTurnDesc.textContent = isMyTurn
-        ? `Kilidi açtığınızda sıra ${oyuncuDative(nextPlayer)} geçer.`
+        ? `Yanlış cevap nedeniyle bu tur pas geçiliyor. Devam etmek için tıkla (${oyuncuDative(nextPlayer)} geçer).`
         : isBotTurn
-          ? 'Bot kilidini açıyor...'
-          : `Rakibin kilidi açması bekleniyor...`;
+          ? 'Yanlış cevap nedeniyle bot bu tur pas geçiyor...'
+          : `Yanlış cevap nedeniyle rakip bu tur pas geçiyor; devam etmesi bekleniyor...`;
       dom.resolveBlockBtn.disabled = !isMyTurn;
-      dom.resolveBlockBtn.textContent = isMyTurn ? `Kilidi Aç → Oyuncu ${nextPlayer}` : 'Bekleniyor...';
+      dom.resolveBlockBtn.textContent = isMyTurn ? `Devam Et → Oyuncu ${nextPlayer}` : 'Bekleniyor...';
       if (isBotTurn) scheduleBotTurn();
       return;
     }
@@ -1363,8 +1368,8 @@
       if (isTurn && isLocked) {
         statusEl.textContent = '🔒 Kilitli';
         bodyEl.innerHTML = `
-          <div class="split-wait-msg"><strong>🔒 Bu Turda Kilitlisin</strong></div>
-          <button class="primary-brass-btn" type="button" data-split-unlock="${player}">Kilidi Aç →</button>
+          <div class="split-wait-msg"><strong>🔒 Bu Turda Kilitlisin</strong>Yanlış cevap nedeniyle bu tur pas geçiliyor. Devam etmek için tıkla.</div>
+          <button class="primary-brass-btn" type="button" data-split-unlock="${player}">Devam Et →</button>
         `;
         bodyEl.querySelector('[data-split-unlock]')?.addEventListener('click', () => processPlayerAction(null, true));
         return;
@@ -2237,6 +2242,19 @@
     dom.settingsModal.setAttribute('aria-hidden', 'true');
   }
 
+  function openHowToModal() {
+    if (!dom.howToModal) return;
+    dom.howToModal.classList.add('is-open');
+    dom.howToModal.setAttribute('aria-hidden', 'false');
+    window.setTimeout(() => dom.closeHowToXBtn?.focus(), 30);
+  }
+
+  function closeHowToModal() {
+    if (!dom.howToModal) return;
+    dom.howToModal.classList.remove('is-open');
+    dom.howToModal.setAttribute('aria-hidden', 'true');
+  }
+
   /* ==========================================================================
      ÇOK SAYFALI TARAYICI GEÇMİŞİ (Geri/İleri + Aktif Oyunda Hile Koruması)
      ========================================================================== */
@@ -2281,6 +2299,7 @@
     }
 
     closeSettingsModal();
+    closeHowToModal();
     closeVictoryModal();
     stopMechSim();
     uiState.currentRoute = route;
@@ -2530,6 +2549,16 @@
     dom.filterPoolCount.textContent = strictCount > 0
       ? `${strictCount} soru`
       : '0 eşleşme (tüm havuz)';
+
+    if (dom.filterSummaryTag) {
+      const diffLabels = { all: 'Tümü', Temel: 'Çırak', Orta: 'Kalfa', Zor: 'Üstat' };
+      const catLabels = { all: 'Tümü', mantik: 'Mantık', sayi: 'Sayı & Problem', sekil: 'Şekil' };
+      const parts = [];
+      if (uiState.filters.diff !== 'all') parts.push(diffLabels[uiState.filters.diff] || uiState.filters.diff);
+      if (uiState.filters.cat !== 'all') parts.push(catLabels[uiState.filters.cat] || uiState.filters.cat);
+      const label = parts.length ? parts.join(' · ') : 'Tümü';
+      dom.filterSummaryTag.textContent = `${label} · ${strictCount > 0 ? `${strictCount} soru` : 'tüm havuz'}`;
+    }
   }
 
   function resetJokers() {
@@ -2559,9 +2588,10 @@
 
     dom.jokerShieldBtn.classList.toggle('is-armed', uiState.jokers.armedShield);
     dom.jokerShieldBtn.disabled = isBlockedInput || (!bag.shield && !uiState.jokers.armedShield);
-    dom.jokerShieldBtn.querySelector('span:last-child').textContent = uiState.jokers.armedShield
-      ? 'Denge Aktif'
-      : 'Denge Çarkı';
+    const shieldTitleEl = dom.jokerShieldBtn.querySelector('.joker-title');
+    if (shieldTitleEl) {
+      shieldTitleEl.textContent = uiState.jokers.armedShield ? 'Denge Aktif' : 'Denge Çarkı';
+    }
 
     dom.jokerHintBtn.disabled = isBlockedInput || !bag.hint || uiState.jokers.eliminatedIndices.length > 0;
   }
@@ -2861,7 +2891,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=8', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=9', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -2873,6 +2903,10 @@
   function bindEvents() {
     // Giriş Ekranı
     dom.startPlayBtn.addEventListener('click', () => { playMechanicalSound('unlock'); switchStartView('modes'); });
+    dom.startHowToBtn?.addEventListener('click', openHowToModal);
+    dom.closeHowToBtn?.addEventListener('click', closeHowToModal);
+    dom.closeHowToXBtn?.addEventListener('click', closeHowToModal);
+    dom.howToModal?.addEventListener('click', (e) => { if (e.target === dom.howToModal) closeHowToModal(); });
     dom.startSettingsBtn.addEventListener('click', openSettingsModal);
     dom.modeViewSettingsBtn.addEventListener('click', openSettingsModal);
     dom.headerSettingsBtn.addEventListener('click', openSettingsModal);
@@ -3063,6 +3097,13 @@
     // Klavye (capture aşamasında Escape yakalanır, böylece fokuslu kontroller engellemez)
     window.addEventListener('keydown', (e) => {
       const isEsc = e.key === 'Escape' || e.key === 'Esc' || e.code === 'Escape';
+      if (dom.howToModal && dom.howToModal.classList.contains('is-open')) {
+        if (isEsc) {
+          e.preventDefault();
+          closeHowToModal();
+        }
+        return;
+      }
       if (dom.settingsModal.classList.contains('is-open')) {
         if (isEsc) {
           e.preventDefault();

@@ -3416,9 +3416,10 @@ body[data-theme="ink"] {
 
 .joker-btn {
   display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 4px 9px;
   border-radius: 2px;
   border: 1px solid var(--brass);
   background: var(--parchment-page);
@@ -3426,7 +3427,21 @@ body[data-theme="ink"] {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 600;
+  line-height: 1.15;
   cursor: pointer;
+}
+
+.joker-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.joker-sub {
+  font-family: var(--font-sans);
+  font-size: 0.65rem;
+  font-weight: 500;
+  color: var(--ink-muted);
 }
 
 .joker-btn:hover:not(:disabled) {
@@ -3439,6 +3454,10 @@ body[data-theme="ink"] {
   background: var(--lapis);
   border-color: var(--lapis-dark);
   color: #FAF4E6;
+}
+
+.joker-btn.is-armed .joker-sub {
+  color: #E7D5AE;
 }
 
 .joker-btn:disabled {
@@ -3696,4 +3715,161 @@ body[data-theme="observatory"] .joker-btn.is-armed {
   background: var(--brass);
   border-color: var(--brass-light);
   color: #101A28;
+}
+
+body[data-theme="observatory"] .joker-btn.is-armed .joker-sub {
+  color: #101A28;
+}
+
+/* Sadeleştirilmiş Mod Seçimi (Düello + Solo öne çıkar, filtreler açılır) */
+.start-modes-featured {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+  margin-top: 14px;
+  text-align: left;
+}
+
+.start-mode-card.is-featured {
+  position: relative;
+  border: 1.8px solid var(--brass);
+  background: var(--parchment-card);
+  padding: 15px 15px 14px;
+}
+
+.mode-featured-tag {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--brass-dark);
+}
+
+.start-modes-secondary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 9px;
+  text-align: left;
+}
+
+.start-modes-secondary .start-mode-card {
+  padding: 11px 13px;
+}
+
+.filter-accordion {
+  margin-top: 12px;
+  border: 1px solid var(--brass-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--parchment-card);
+  text-align: left;
+}
+
+.filter-accordion-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--lapis-dark);
+}
+
+.filter-accordion-summary::-webkit-details-marker {
+  display: none;
+}
+
+.filter-summary-tag {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+.filter-accordion .question-filter-bar {
+  margin-top: 0;
+  border: none;
+  border-top: 1px solid var(--brass-hairline);
+  border-radius: 0;
+}
+
+@media (max-width: 640px) {
+  .start-modes-featured,
+  .start-modes-secondary {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Nasıl Oynanır? 3 Adımlı Görsel Rehber */
+.how-to-panel {
+  max-width: 520px;
+}
+
+.how-to-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 20px;
+}
+
+.how-to-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--brass-rule);
+  border-left: 4px solid var(--lapis);
+  background: var(--parchment-card);
+}
+
+.how-to-step.step-good {
+  border-left-color: var(--verdigris);
+}
+
+.how-to-step.step-lock {
+  border-left-color: var(--cinnabar);
+}
+
+.how-to-step.step-win {
+  border-left-color: var(--brass-dark);
+}
+
+.how-to-num {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--lapis);
+  color: #FAF4E6;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.how-to-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.how-to-copy strong {
+  font-size: 0.92rem;
+  color: var(--ink-primary);
+}
+
+.how-to-copy span {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+}
+
+body[data-theme="observatory"] .filter-accordion-summary,
+body[data-theme="observatory"] .mode-featured-tag {
+  color: var(--brass-light);
 }

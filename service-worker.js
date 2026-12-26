@@ -1,11 +1,11 @@
-const CACHE_NAME = 'cezeri-fil-saati-v8';
+const CACHE_NAME = 'cezeri-fil-saati-v9';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=8',
-  './qr.js?v=8',
-  './app.js?v=8',
-  './questions.json?v=8',
+  './styles.css?v=9',
+  './qr.js?v=9',
+  './app.js?v=9',
+  './questions.json?v=9',
   './manifest.json',
   './icon.svg'
 ];

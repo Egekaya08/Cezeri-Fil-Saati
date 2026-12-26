@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
   <!-- ============================================================
@@ -40,6 +40,10 @@
             <span>Oyna</span>
             <span aria-hidden="true">→</span>
           </button>
+          <button id="startHowToBtn" class="start-secondary-btn" type="button">
+            <span aria-hidden="true">?</span>
+            <span>Nasıl Oynanır?</span>
+          </button>
           <button id="startSettingsBtn" class="start-secondary-btn" type="button">
             <span aria-hidden="true">⚙</span>
             <span>Ayarlar</span>
@@ -65,23 +69,27 @@
         </div>
         <h2 class="start-step-title">Oyun Modunu Seç</h2>
 
-        <div class="start-modes-grid">
-          <button class="start-mode-card" data-pick-mode="duel" type="button">
+        <div class="start-modes-featured">
+          <button class="start-mode-card is-featured" data-pick-mode="duel" type="button">
+            <span class="mode-featured-tag">ÖNE ÇIKAN</span>
             <span class="mode-card-icon" aria-hidden="true">✦</span>
             <strong>2 Kişilik Düello</strong>
             <span>Aynı cihazda sırayla yarış.</span>
           </button>
 
-          <button class="start-mode-card" data-pick-mode="bot" type="button">
-            <span class="mode-card-icon" aria-hidden="true">⚙</span>
-            <strong>Bot'a Karşı</strong>
-            <span>Cezeri'nin Çırağı ile +5/−5 düello.</span>
-          </button>
-
-          <button class="start-mode-card" data-pick-mode="solo" type="button">
+          <button class="start-mode-card is-featured" data-pick-mode="solo" type="button">
+            <span class="mode-featured-tag">ZAMANA KARŞI</span>
             <span class="mode-card-icon" aria-hidden="true">⏱</span>
             <strong>Solo (Süreli)</strong>
             <span>Süre bitmeden Fil Saatini kur.</span>
+          </button>
+        </div>
+
+        <div class="start-modes-secondary">
+          <button class="start-mode-card" data-pick-mode="bot" type="button">
+            <span class="mode-card-icon" aria-hidden="true">⚙</span>
+            <strong>Bot'a Karşı</strong>
+            <span>Cezeri'nin Çırağı ile düello.</span>
           </button>
 
           <button class="start-mode-card" data-pick-mode="online" type="button">
@@ -97,28 +105,34 @@
           </button>
         </div>
 
-        <!-- Zorluk Kademesi ve Kategori Filtresi -->
-        <div id="questionFilterBar" class="question-filter-bar" aria-label="Soru havuzu filtresi">
-          <div class="filter-row">
-            <span class="filter-label">Seviye:</span>
-            <div class="filter-pills" role="group" aria-label="Zorluk seviyesi">
-              <button class="filter-pill is-selected" data-filter-diff="all" type="button">Tümü</button>
-              <button class="filter-pill" data-filter-diff="Temel" type="button">Çırak</button>
-              <button class="filter-pill" data-filter-diff="Orta" type="button">Kalfa</button>
-              <button class="filter-pill" data-filter-diff="Zor" type="button">Üstat</button>
+        <!-- Zorluk Kademesi ve Kategori Filtresi (Varsayılan olarak gizli/açılır) -->
+        <details id="filterAccordion" class="filter-accordion">
+          <summary class="filter-accordion-summary">
+            <span>▾ Konu &amp; Zorluk Seç</span>
+            <span id="filterSummaryTag" class="filter-summary-tag">Tümü · 31 soru</span>
+          </summary>
+          <div id="questionFilterBar" class="question-filter-bar" aria-label="Soru havuzu filtresi">
+            <div class="filter-row">
+              <span class="filter-label">Seviye:</span>
+              <div class="filter-pills" role="group" aria-label="Zorluk seviyesi">
+                <button class="filter-pill is-selected" data-filter-diff="all" type="button">Tümü</button>
+                <button class="filter-pill" data-filter-diff="Temel" type="button">Çırak</button>
+                <button class="filter-pill" data-filter-diff="Orta" type="button">Kalfa</button>
+                <button class="filter-pill" data-filter-diff="Zor" type="button">Üstat</button>
+              </div>
+            </div>
+            <div class="filter-row">
+              <span class="filter-label">Konu:</span>
+              <div class="filter-pills" role="group" aria-label="Soru kategorisi">
+                <button class="filter-pill is-selected" data-filter-cat="all" type="button">Tümü</button>
+                <button class="filter-pill" data-filter-cat="mantik" type="button">Mantık</button>
+                <button class="filter-pill" data-filter-cat="sayi" type="button">Sayı &amp; Problem</button>
+                <button class="filter-pill" data-filter-cat="sekil" type="button">Şekil</button>
+              </div>
+              <span id="filterPoolCount" class="filter-pool-count">31 soru</span>
             </div>
           </div>
-          <div class="filter-row">
-            <span class="filter-label">Konu:</span>
-            <div class="filter-pills" role="group" aria-label="Soru kategorisi">
-              <button class="filter-pill is-selected" data-filter-cat="all" type="button">Tümü</button>
-              <button class="filter-pill" data-filter-cat="mantik" type="button">Mantık</button>
-              <button class="filter-pill" data-filter-cat="sayi" type="button">Sayı &amp; Problem</button>
-              <button class="filter-pill" data-filter-cat="sekil" type="button">Şekil</button>
-            </div>
-            <span id="filterPoolCount" class="filter-pool-count">31 soru</span>
-          </div>
-        </div>
+        </details>
 
         <div class="start-dev-footer">
           <button class="text-link-btn" data-pick-mode="sim" type="button">Hızlı Test Modu (A/B Simüle Et)</button>
@@ -576,12 +590,12 @@
                 <span id="inlineStatusNote" class="inline-status-note"></span>
                 <div id="jokerBar" class="joker-bar" aria-label="Mekanik Jokerler">
                   <button id="jokerShieldBtn" class="joker-btn" type="button" title="Bu turda yanlış cevapta kilitlenmeyi veya −5 sn cezasını iptal eder">
-                    <span aria-hidden="true">⚙</span>
-                    <span>Denge Çarkı</span>
+                    <span class="joker-main"><span aria-hidden="true">⚙</span> <span class="joker-title">Denge Çarkı</span></span>
+                    <span class="joker-sub">Kilit/Ceza İptal</span>
                   </button>
                   <button id="jokerHintBtn" class="joker-btn" type="button" title="İki yanlış şıkkı eler">
-                    <span aria-hidden="true">✦</span>
-                    <span>Hiyel İpucu</span>
+                    <span class="joker-main"><span aria-hidden="true">✦</span> <span class="joker-title">Hiyel İpucu</span></span>
+                    <span class="joker-sub">2 Şık Eler</span>
                   </button>
                 </div>
               </div>
@@ -854,11 +868,54 @@
     </div>
   </div>
 
+  <!-- NASIL OYNANIR? KISA GÖRSEL REHBER -->
+  <div id="howToModal" class="settings-backdrop" role="dialog" aria-modal="true" aria-labelledby="howToModalTitle" aria-hidden="true">
+    <div class="settings-panel how-to-panel">
+      <div class="settings-header">
+        <div>
+          <span class="caption-code">KISA REHBER</span>
+          <h2 id="howToModalTitle">Nasıl Oynanır?</h2>
+        </div>
+        <button id="closeHowToXBtn" class="settings-close-x" type="button" aria-label="Rehberi kapat">✕</button>
+      </div>
+
+      <div class="how-to-steps">
+        <div class="how-to-step step-good">
+          <span class="how-to-num">1</span>
+          <div class="how-to-copy">
+            <strong>Doğru Bil → Parça Ekle &amp; İlerle</strong>
+            <span>Her doğru cevap Fil Saatini 1 parça kurar ve ibreyi kendi hedefine (+1) taşır.</span>
+          </div>
+        </div>
+
+        <div class="how-to-step step-lock">
+          <span class="how-to-num">2</span>
+          <div class="how-to-copy">
+            <strong>Yanlış Bil → 1 Tur Kilitlen</strong>
+            <span>Konumun sabit kalır ve bir sonraki tur pas geçersin. Denge Çarkı ile kilidi önleyebilirsin.</span>
+          </div>
+        </div>
+
+        <div class="how-to-step step-win">
+          <span class="how-to-num">3</span>
+          <div class="how-to-copy">
+            <strong>+5 veya −5'e İlk Ulaşan Kazanır</strong>
+            <span>Kuş (+5) veya Fil (−5) hedefine ilk ulaşan düelloyu kazanır; Solo'da 6/6 parçayı süre dolmadan kur!</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-footer">
+        <button id="closeHowToBtn" class="primary-brass-btn" type="button">Anladım</button>
+      </div>
+    </div>
+  </div>
+
   <!-- FUAR / KİOSK GERİ SAYIM UYARISI -->
   <div id="kioskToast" class="kiosk-toast is-hidden" role="status" aria-live="polite"></div>
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
-  <script src="qr.js?v=8" defer></script>
-  <script src="app.js?v=8" defer></script>
+  <script src="qr.js?v=9" defer></script>
+  <script src="app.js?v=9" defer></script>
 </body>
 </html>
