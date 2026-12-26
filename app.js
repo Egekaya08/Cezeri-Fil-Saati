@@ -881,6 +881,14 @@
     return window.innerWidth <= 900;
   }
 
+  function oyuncuLocative(p) {
+    return p === 'A' ? "Oyuncu A'da" : "Oyuncu B'de";
+  }
+
+  function oyuncuDative(p) {
+    return p === 'A' ? "Oyuncu A'ya" : "Oyuncu B'ye";
+  }
+
   /* ==========================================================================
      FİL SAATİ 0..6 İNŞA VE -5..+5 EKSENİ
      ========================================================================== */
@@ -1097,7 +1105,7 @@
       dom.questionContentWrap.classList.add('is-hidden');
       dom.blockedTurnTitle.textContent = `Oyuncu ${activePlayer} bu turda kilitli`;
       dom.blockedTurnDesc.textContent = isMyTurn
-        ? `Kilidi açtığınızda sıra Oyuncu ${nextPlayer}'ye geçer.`
+        ? `Kilidi açtığınızda sıra ${oyuncuDative(nextPlayer)} geçer.`
         : `Rakibin kilidi açması bekleniyor...`;
       dom.resolveBlockBtn.disabled = !isMyTurn;
       dom.resolveBlockBtn.textContent = isMyTurn ? `Kilidi Aç → Oyuncu ${nextPlayer}` : 'Bekleniyor...';
@@ -1188,7 +1196,7 @@
         const fbHtml = (uiState.splitFeedback && uiState.splitFeedback.player === player)
           ? `<div class="split-feedback-pill ${uiState.splitFeedback.good ? 'is-good' : 'is-bad'}">${uiState.splitFeedback.text}</div>`
           : '';
-        bodyEl.innerHTML = `${fbHtml}<div class="split-wait-msg"><strong>Sıra Oyuncu ${activePlayer}'da</strong>Hedefe ${player === 'A' ? N - pos : pos + N} adım</div>`;
+        bodyEl.innerHTML = `${fbHtml}<div class="split-wait-msg"><strong>Sıra ${oyuncuLocative(activePlayer)}</strong>Hedefe ${player === 'A' ? N - pos : pos + N} adım</div>`;
         return;
       }
 
@@ -1475,7 +1483,7 @@
 
       uiState.splitFeedback = {
         player: oyuncu,
-        text: `✓ Doğru! (${oyuncu === 'A' ? '+1' : '−1'} → ${formatSigned(durum.pos)})`,
+        text: `✓ Doğru! (${formatSigned(oldPos)} → ${formatSigned(durum.pos)})`,
         good: true
       };
 
@@ -1489,7 +1497,7 @@
       uiState.stats[oyuncu].wrong += 1;
       uiState.stats[oyuncu].locks += 1;
 
-      showDeltaChip(oyuncu === 'A' ? dom.deltaFlashA : dom.deltaFlashB, '🔒 Kilitli', 'is-hold');
+      showDeltaChip(oyuncu === 'A' ? dom.deltaFlashA : dom.deltaFlashB, 'Sabit (0)', 'is-hold');
       triggerTempClass(oyuncu === 'A' ? dom.cardA : dom.cardB, 'is-block-triggered', 560);
       uiState.splitFeedback = {
         player: oyuncu,
@@ -1529,7 +1537,7 @@
       uiState.awaitingContinue = true;
       dom.nextTurnBtn.textContent = durum.blocked[rakip]
         ? `Devam (Oyuncu ${rakip} Kilitli) →`
-        : `Sıra Oyuncu ${rakip}'de →`;
+        : `Sıra ${oyuncuLocative(rakip)} →`;
       renderPlayerCards();
       dom.nextTurnBtn.focus();
     }
@@ -1801,6 +1809,7 @@
   function openSettingsModal() {
     dom.settingsModal.classList.add('is-open');
     dom.settingsModal.setAttribute('aria-hidden', 'false');
+    window.setTimeout(() => dom.closeSettingsXBtn.focus(), 30);
   }
 
   function closeSettingsModal() {
@@ -2144,16 +2153,23 @@
     dom.inspectBoardBtn.addEventListener('click', closeVictoryModal);
     dom.victoryModal.addEventListener('click', (e) => { if (e.target === dom.victoryModal) closeVictoryModal(); });
 
-    // Klavye
-    document.addEventListener('keydown', (e) => {
+    // Klavye (capture aşamasında Escape yakalanır, böylece fokuslu kontroller engellemez)
+    window.addEventListener('keydown', (e) => {
+      const isEsc = e.key === 'Escape' || e.key === 'Esc' || e.code === 'Escape';
       if (dom.settingsModal.classList.contains('is-open')) {
-        if (e.key === 'Escape') closeSettingsModal();
+        if (isEsc) {
+          e.preventDefault();
+          closeSettingsModal();
+        }
         return;
       }
       if (dom.startScreen.classList.contains('is-visible')) return;
       if (document.activeElement === dom.onlineRoomInput) return;
       if (!dom.victoryModal.classList.contains('is-hidden')) {
-        if (e.key === 'Escape') closeVictoryModal();
+        if (isEsc) {
+          e.preventDefault();
+          closeVictoryModal();
+        }
         return;
       }
       if (uiState.mode === 'solo') {
@@ -2169,7 +2185,7 @@
       } else if (!uiState.awaitingContinue && ['1', '2', '3', '4'].includes(e.key)) {
         handleUserOptionClick(Number(e.key) - 1);
       }
-    });
+    }, true);
   }
 
   async function init() {

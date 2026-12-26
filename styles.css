@@ -90,7 +90,19 @@ body {
 .manuscript-page {
   max-width: 1320px;
   margin: 0 auto;
-  padding: 16px 18px 28px;
+  padding: 10px 16px 14px;
+  animation: pageReveal 0.22s ease;
+}
+
+@keyframes pageReveal {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .folio-frame {
@@ -99,7 +111,7 @@ body {
   border: 1.5px solid var(--brass);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-paper);
-  padding: 18px 22px 22px;
+  padding: 14px 18px 16px;
 }
 
 /* İç ikinci cetvel çizgisi */
@@ -221,7 +233,7 @@ body {
   align-items: center;
   gap: 6px;
   padding: 7px 11px;
-  background: var(--parchment-card);
+  background-color: var(--parchment-card);
   color: var(--ink-primary);
   border: 1px solid var(--brass-rule);
   border-radius: var(--radius-sm);
@@ -229,12 +241,12 @@ body {
   font-size: 0.82rem;
   font-weight: 500;
   cursor: pointer;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+  transition: border-color 0.16s ease;
 }
 
 .icon-btn:hover {
   border-color: var(--brass-dark);
-  background: #F4EAD6;
+  background-color: var(--parchment-deep);
 }
 
 .btn-glyph {
@@ -247,8 +259,8 @@ body {
    ========================================================================== */
 .duel-layout {
   display: grid;
-  grid-template-columns: minmax(320px, 385px) minmax(0, 1fr);
-  gap: 22px;
+  grid-template-columns: minmax(300px, 365px) minmax(0, 1fr);
+  gap: 20px;
   align-items: start;
 }
 
@@ -259,8 +271,7 @@ body {
   background: var(--parchment-card);
   border: 1px solid var(--brass-rule);
   border-radius: var(--radius-sm);
-  padding: 12px 12px 14px;
-  box-shadow: inset 0 0 0 1px rgba(255, 252, 245, 0.8);
+  padding: 10px 12px 12px;
 }
 
 .panel-caption {
@@ -268,8 +279,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-bottom: 9px;
-  margin-bottom: 10px;
+  padding-bottom: 7px;
+  margin-bottom: 8px;
   border-bottom: 1px solid var(--brass-hairline);
 }
 
@@ -320,9 +331,10 @@ body {
 }
 
 .elephant-clock-svg {
-  width: 100%;
-  max-width: 360px;
+  width: auto;
+  max-width: 100%;
   height: auto;
+  max-height: min(600px, calc(100dvh - 214px));
   display: block;
 }
 
@@ -1144,6 +1156,7 @@ body {
 .primary-brass-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 7px;
   padding: 9px 18px;
   background: var(--lapis);
@@ -1947,6 +1960,7 @@ body {
 
 .split-half {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   background: var(--parchment-card);
@@ -2020,10 +2034,12 @@ body {
 
 .split-half-body {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 7px;
+  overflow-y: auto;
 }
 
 .split-question {
@@ -2194,6 +2210,13 @@ body.is-split-active .folio-frame {
   padding: 8px;
 }
 
+body.is-split-active .mobile-split-arena {
+  height: calc(100dvh - 30px);
+  max-height: calc(100dvh - 30px);
+  min-height: calc(100dvh - 30px);
+  overflow: hidden;
+}
+
 /* Sadece mobil cihaz / dar ekranlarda 2 bölmeli butonu görünür */
 @media (max-width: 900px) {
   .mobile-only-btn {
@@ -2302,22 +2325,38 @@ body[data-theme="observatory"] .final-player-card.is-winner {
   background: #223552;
 }
 
-/* Tema 3: Zümrüt Çini (İznik Zümrüt-Turkuaz & Fildişi) */
+/* Tema 3: Zümrüt Çini (İznik Zümrüt-Turkuaz & Fildişi — Yüksek Kontrast) */
 html[data-theme="iznik"],
 body[data-theme="iznik"] {
   --parchment-bg: #E6EFEA;
   --parchment-page: #F2F7F4;
-  --parchment-card: #FAFDFB;
+  --parchment-card: #FFFFFF;
   --parchment-deep: #D9E6DF;
+
+  --ink-primary: #102421;
+  --ink-secondary: #2F4F4A;
+  --ink-muted: #4C6B66;
 
   --lapis: #165952;
   --lapis-dark: #0E3D38;
   --lapis-soft: #E0F0ED;
   --lapis-border: #6DA39B;
 
+  --cinnabar: #8B2E24;
+  --cinnabar-dark: #631E17;
+  --cinnabar-soft: #F6E6E3;
+  --cinnabar-border: #C9918A;
+
   --brass: #9E782E;
-  --brass-rule: #AFC4B9;
-  --brass-hairline: #CBDAD2;
+  --brass-bright: #BE9544;
+  --brass-dark: #6B4D18;
+  --brass-rule: #9EBAB0;
+  --brass-hairline: #C5D9D1;
+
+  --verdigris: #1F6E52;
+  --verdigris-soft: #E2F2EB;
+  --ochre-lock: #7D5216;
+  --ochre-soft: #F7EBCE;
 
   background-color: #E6EFEA;
   background-image:
@@ -2362,41 +2401,41 @@ body[data-theme="ink"] {
   position: fixed;
   inset: 0;
   z-index: 90;
-  display: flex;
+  display: none;
   align-items: center;
   justify-content: center;
   padding: 18px;
   overflow-y: auto;
   background-color: var(--parchment-bg);
   background-image: inherit;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity 0.32s ease, visibility 0.32s ease;
 }
 
 .start-screen.is-visible {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
+  display: flex;
 }
 
 .start-folio-card {
   position: relative;
   width: 100%;
-  max-width: 680px;
+  max-width: 700px;
   background: var(--parchment-page);
   border: 2px solid var(--brass);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-plate);
   padding: 34px 30px 30px;
   text-align: center;
-  transform: translateY(10px) scale(0.98);
-  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: startCardEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.start-screen.is-visible .start-folio-card {
-  transform: translateY(0) scale(1);
+@keyframes startCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .start-folio-card::before {
@@ -2580,10 +2619,16 @@ body[data-theme="ink"] {
 
 .start-modes-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 11px;
   margin-top: 16px;
   text-align: left;
+}
+
+@media (max-width: 900px) {
+  .start-modes-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .start-mode-card {
@@ -2591,7 +2636,7 @@ body[data-theme="ink"] {
   flex-direction: column;
   gap: 4px;
   padding: 14px 15px;
-  background: var(--parchment-card);
+  background-color: var(--parchment-card);
   border: 1px solid var(--brass-rule);
   border-top: 3px solid var(--brass);
   border-radius: var(--radius-sm);
@@ -2599,13 +2644,13 @@ body[data-theme="ink"] {
   font-family: var(--font-sans);
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.18s ease, transform 0.15s ease, background-color 0.18s ease;
+  transition: border-color 0.16s ease, transform 0.15s ease;
 }
 
 .start-mode-card:hover {
   border-color: var(--lapis);
   border-top-color: var(--lapis);
-  background: var(--parchment-deep);
+  background-color: var(--parchment-deep);
   transform: translateY(-2px);
 }
 
@@ -2722,16 +2767,21 @@ body[data-theme="ink"] {
   align-items: center;
   justify-content: center;
   padding: 18px;
-  background: rgba(16, 12, 8, 0.56);
-  backdrop-filter: blur(2px);
-  opacity: 0;
+  background: rgba(12, 10, 8, 0);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
   visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.34s ease;
+  transition:
+    background-color 0.24s ease,
+    backdrop-filter 0.24s ease,
+    visibility 0.24s ease;
 }
 
 .settings-backdrop.is-open {
-  opacity: 1;
+  background: rgba(12, 10, 8, 0.74);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   visibility: visible;
   pointer-events: auto;
 }
@@ -2742,20 +2792,17 @@ body[data-theme="ink"] {
   max-width: 560px;
   max-height: 90dvh;
   overflow-y: auto;
-  background: var(--parchment-page);
+  background-color: var(--parchment-page);
   border: 2px solid var(--brass);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-plate);
   padding: 20px 22px 18px;
-  opacity: 0;
-  transform: translateY(26px) scale(0.94);
-  transition:
-    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  opacity: 1;
+  transform: translateY(24px) scale(0.94);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .settings-backdrop.is-open .settings-panel {
-  opacity: 1;
   transform: translateY(0) scale(1);
 }
 
@@ -2833,14 +2880,18 @@ body[data-theme="ink"] {
   align-items: flex-start;
   gap: 3px;
   padding: 10px 11px;
-  background: var(--parchment-card);
+  background-color: var(--parchment-card);
   border: 1.5px solid var(--brass-hairline);
   border-radius: var(--radius-sm);
   color: var(--ink-primary);
   font-family: var(--font-sans);
   cursor: pointer;
   text-align: left;
-  transition: border-color 0.18s ease, background-color 0.18s ease;
+  transition: border-color 0.16s ease;
+}
+
+.theme-option:hover {
+  border-color: var(--brass-dark);
 }
 
 .theme-option.is-selected {
@@ -2864,11 +2915,12 @@ body[data-theme="ink"] {
 
 .theme-option strong {
   font-size: 0.88rem;
+  color: var(--ink-primary);
 }
 
 .theme-option small {
   font-size: 0.74rem;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
 }
 
 .font-choice-row {
@@ -2988,8 +3040,8 @@ body[data-theme="ink"] {
    ========================================================================== */
 .minimal-header {
   align-items: center;
-  padding-bottom: 12px;
-  margin-bottom: 16px;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .minimal-header-left {
