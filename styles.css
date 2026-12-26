@@ -2467,7 +2467,7 @@ body[data-theme="ink"] {
   inset: 0;
   z-index: 90;
   display: none;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   padding: 18px;
   overflow-y: auto;
@@ -2481,6 +2481,7 @@ body[data-theme="ink"] {
 
 .start-folio-card {
   position: relative;
+  margin: auto;
   width: 100%;
   max-width: 700px;
   background: var(--parchment-page);
@@ -3583,6 +3584,11 @@ body[data-theme="ink"] {
   gap: 8px;
 }
 
+#mechSimOverlay,
+#mechSimOverlay * {
+  pointer-events: none;
+}
+
 #simFloatRope,
 #simMarble,
 #simGongWave {
@@ -3871,5 +3877,230 @@ body[data-theme="observatory"] .joker-btn.is-armed .joker-sub {
 
 body[data-theme="observatory"] .filter-accordion-summary,
 body[data-theme="observatory"] .mode-featured-tag {
+  color: var(--brass-light);
+}
+
+/* ==========================================================================
+   V10 FUAR & EĞİTİM YENİLİKLERİ: İNCELEME, PARÇA MÜFETTİŞİ, QR, ±3, KİOSK
+   ========================================================================== */
+
+/* Kiosk Modunda Geliştirici Test Modu Gizli */
+body.is-kiosk-mode .start-dev-footer {
+  display: none !important;
+}
+
+/* Ana Menü Alt QR Kısayolu */
+.home-qr-footer {
+  margin-top: 12px;
+  display: flex;
+  justify-content: center;
+}
+
+.phone-qr-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--brass);
+  background: var(--parchment-card);
+  color: var(--lapis-dark);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.phone-qr-trigger-btn:hover {
+  background: var(--parchment-deep);
+  border-color: var(--lapis);
+}
+
+/* Düello Uzunluğu (±3 / ±5) Çubuğu */
+.duel-target-bar {
+  margin-top: 10px;
+  padding: 8px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  background: var(--parchment-card);
+  border: 1px solid var(--brass-hairline);
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+
+/* Fizik İlkesi Rozeti & Mekanizma Simülatörü Başlığı */
+.mech-physics-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 2px;
+  border: 1px solid var(--brass);
+  background: var(--parchment-card);
+  color: var(--brass-dark);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.mech-sim-title {
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  color: var(--lapis-dark);
+}
+
+/* Tıklanabilir Parça Müfettişi */
+.part-inspector-card {
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 10px 13px;
+  background: var(--parchment-card);
+  border: 1px dashed var(--brass);
+  border-left: 4px solid var(--lapis);
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+
+.part-inspector-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.part-inspector-name {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  color: var(--ink-primary);
+  margin-bottom: 3px;
+}
+
+.part-inspector-desc {
+  margin: 0;
+  font-size: 0.83rem;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+}
+
+.clock-stage.is-inspectable .build-stage,
+.clock-stage.is-inspectable #tarceharBowl,
+.clock-stage.is-inspectable #mahoutFigure {
+  cursor: pointer;
+}
+
+.clock-stage.is-inspectable .build-stage:hover,
+.clock-stage.is-inspectable #tarceharBowl:hover,
+.clock-stage.is-inspectable #mahoutFigure:hover {
+  filter: drop-shadow(0 0 5px rgba(182, 138, 53, 0.75));
+}
+
+.build-stage.is-inspected-part,
+#tarceharBowl.is-inspected-part,
+#mahoutFigure.is-inspected-part {
+  filter: drop-shadow(0 0 7px rgba(26, 54, 93, 0.75));
+}
+
+/* Telefonda Aç QR Penceresi */
+.phone-qr-panel {
+  max-width: 420px;
+}
+
+.phone-qr-body {
+  padding: 16px 20px 10px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+}
+
+.phone-qr-lead {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.42;
+  color: var(--ink-secondary);
+}
+
+.phone-qr-frame {
+  padding: 10px;
+  background: #FAF6EC;
+  border: 2px solid var(--brass);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-paper);
+}
+
+.phone-qr-svg {
+  width: 210px;
+  height: 210px;
+  display: block;
+}
+
+.phone-qr-url {
+  display: block;
+  max-width: 100%;
+  padding: 5px 8px;
+  background: var(--parchment-card);
+  border: 1px solid var(--brass-hairline);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-secondary);
+  word-break: break-all;
+}
+
+.phone-qr-footer {
+  justify-content: space-between;
+}
+
+/* Listeyi Sıfırla Onay / Fuar PIN Kutusu */
+.clear-lb-confirm {
+  margin-top: 4px;
+  padding: 9px 10px;
+  background: var(--parchment-card);
+  border: 1px solid var(--cinnabar-border);
+  border-left: 3px solid var(--cinnabar);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.clear-lb-text {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.clear-lb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.clear-lb-pin {
+  max-width: 145px;
+  padding: 5px 8px;
+  font-size: 0.8rem;
+}
+
+.clear-lb-error {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--cinnabar);
+}
+
+/* Gece Rasathanesi Koyu Tema Kontrastı (V10) */
+body[data-theme="observatory"] .phone-qr-trigger-btn,
+body[data-theme="observatory"] .mech-physics-badge,
+body[data-theme="observatory"] .mech-sim-title {
   color: var(--brass-light);
 }

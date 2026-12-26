@@ -9,7 +9,7 @@
 (() => {
   'use strict';
 
-  const N = 5;
+  let N = 5;
   const BUILD_MAX = 6;
   const STATUS_PLAYING = 'PLAYING';
   const STATUS_FINISHED = 'FINISHED';
@@ -18,6 +18,8 @@
   const SETTINGS_STORAGE_KEY = 'cezeri_filsaati_settings_v1';
   const LEADERBOARD_STORAGE_KEY = 'cezeri_filsaati_masters_v1';
   const KIOSK_TIMEOUT_SEC = 45;
+  const KIOSK_ADMIN_PIN = '1206';
+  const LIVE_SITE_URL = 'https://egekaya08.github.io/Cezeri-Fil-Saati/#/ana-menu';
 
   const MODE_LABELS = {
     duel: '2 Kişilik Düello',
@@ -25,6 +27,7 @@
     solo: 'Solo (Süreli)',
     online: 'Çevrimiçi',
     split: '2 Bölmeli (Mobil)',
+    inspect: 'Fil Saati İnceleme',
     sim: 'A/B Simüle Et'
   };
 
@@ -36,30 +39,79 @@
 
   const MECH_SIM_STEPS = [
     {
+      physics: 'Hidrostatik Denge & Batma',
       title: 'Delikli Kâse (Tarcehar) Suya Batar',
       desc: 'Filin karnındaki su haznesinde yüzen delikli bakır kâse, 30 dakika boyunca altındaki küçük delikten su dolarak ağırlaşır ve dibe batar.'
     },
     {
+      physics: 'İp Gerilimi & Makara Aktarımı',
       title: 'İp Şamandırayı ve Çarkı Çeker',
       desc: 'Batan kâseye bağlı zincir ve ip, üst kuledeki makara ve dişli çarkı çekerek yarım saatlik mekanik tetiklemeyi başlatır.'
     },
     {
+      physics: 'Dönel Hareket & Eksensel Aktarım',
       title: 'Üstteki Anka Kuşu Döner',
       desc: 'Kule tepesindeki pirinç kuş ekseni etrafında dönerek yarım saatin dolduğunu görsel olarak ilan eder ve üstteki bilye kanalını açar.'
     },
     {
+      physics: 'Potansiyel → Kinetik Enerji',
       title: 'Bilye Ejderhanın Ağzından Düşer',
-      desc: 'Serbest kalan pirinç bilye, iki başlı ejderhanın ağzından aşağı yuvarlanarak ejderha kollarını aşağı eğdirir ve alttaki kâseye düşer.'
+      desc: 'Serbest kalan pirinç bilye, iki başlı ejderhanın ağzından aşağı yuvarlanarak ejderha kollarını eğdirir ve alttaki kâseye düşer.'
     },
     {
+      physics: 'Dişli Oranı & Açısal Gösterge',
       title: 'Kâtip Çubuğu Dakikayı İşaretler',
       desc: 'İp gerilimi ve dişli dönüşüyle kâtip figürü elindeki kalemle dairesel kadranda geçen dakikaları hassas biçimde gösterir.'
     },
     {
+      physics: 'Mekanik Darbe & Akustik İkaz',
       title: 'Fil Bakıcısı (Mahout) Gong\'a Vurur',
       desc: 'Bilyenin ağırlığı fil bakıcısının kolunu harekete geçirir; tokmak gong\'a vurur, ses yankılanır ve kâse tekrar boşalarak yeni yarım saat başlar.'
     }
   ];
+
+  const PART_INSPECTOR_DATA = {
+    stage6: {
+      name: 'Kubbe & Anka Kuşu (Mısır Sembolü)',
+      physics: 'Dönel Hareket & Eksensel Aktarım',
+      desc: 'Yarım saat dolduğunda kendi ekseni etrafında dönerek görsel işaret verir ve üstteki pirinç bilye kanalını tetikler.'
+    },
+    stage5: {
+      name: 'İki Başlı Ejderha & Dişli Çark (Çin Sembolü)',
+      physics: 'Potansiyel → Kinetik Enerji & Tork',
+      desc: 'Ağzına bırakılan bilyenin ağırlığıyla kaldıraç gibi aşağı eğilir; bilyeyi alt mekanizmaya aktararak enerjiyi iletir.'
+    },
+    stage4: {
+      name: 'Kâtip Figürü & Dakika Kadranı (İslam Bilim Sembolü)',
+      physics: 'Dişli Oranı & Açısal Gösterge',
+      desc: 'Tarcehar kâsesi battıkça dönen mile bağlıdır; elindeki kalemle 30 dakikalık kadranda geçen dakikaları sürekli gösterir.'
+    },
+    stage3: {
+      name: 'Pirinç Kule Sütunları & Makara Hattı',
+      physics: 'İp Gerilimi & Makara Aktarımı',
+      desc: 'Filin içindeki su haznesinden gelen ip gerilimini üst kuledeki dişli ve bilye bırakma mekanizmasına dikey olarak taşır.'
+    },
+    tarceharBowl: {
+      name: 'Delikli Bakır Kâse — Tarcehar (Yunan/Arşimet İlkesi)',
+      physics: 'Hidrostatik Denge & Batma',
+      desc: 'Altındaki kalibre delikten 30 dakikada su alarak ağırlaşır ve batar; tüm Fil Saati mekanizmasının hassas zaman ölçeridir.'
+    },
+    mahoutFigure: {
+      name: 'Fil Bakıcısı — Mahout',
+      physics: 'Mekanik Darbe & Akustik İkaz',
+      desc: 'Ejderhadan düşen bilyenin kolunu harekete geçirmesiyle tokmağını gong\'a vurur ve yarım saatin dolduğunu sesle duyurur.'
+    },
+    stage2: {
+      name: 'Su Haznesi (Filin Karnındaki Tank)',
+      physics: 'Hidrostatik Basınç & Sabit Seviye',
+      desc: 'Tarcehar kâsesinin yüzdüğü su deposudur; sabit su düzeyi sayesinde her yarım saatlik batma süresinin eşit kalmasını sağlar.'
+    },
+    stage1: {
+      name: 'Hint Fili Gövdesi & Pirinç Kaide',
+      physics: 'Taşıyıcı Gövde & Ağırlık Merkezi',
+      desc: 'Tüm su haznesini, kule sütunlarını ve mekanizmayı dengede tutan sağlam taşıyıcı yapı; farklı medeniyetlerin ortak bilim mirasını simgeler.'
+    }
+  };
 
   const BUILD_STAGE_NAMES = [
     'Hint Fili',
@@ -71,10 +123,10 @@
   ];
 
   const AXIS_CENTER_Y = 330;
-  const AXIS_STEP_PX = 50.8;
+  const AXIS_HALF_SPAN_PX = 254;
 
   // questions.json ile otomatik senkronize edilir
-  const FALLBACK_QUESTIONS = [
+  const FALLBACK_QUESTIONS =[
     {
       "id": "s01",
       "category": "Sıralama Mantığı",
@@ -508,6 +560,272 @@
       ],
       "correctIndex": 3,
       "explanation": "X > T > Z sıralaması kesindir ve Y en yüksek puanı almadığı için 1. X'tir. T, X'ten hemen sonraki ikinci sırada yer alır."
+    },
+    {
+      "id": "s32",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Temel",
+      "question": "El-Cezeri'nin Fil Saati başta olmak üzere 50'den fazla mekanik düzeneği çizimleriyle anlattığı 1206 tarihli ünlü eseri hangisidir?",
+      "options": [
+        "Kitâb-ül Hiyel",
+        "El-Kanun fi't-Tıb",
+        "Kitâb-ül Menâzır",
+        "Mukaddime"
+      ],
+      "correctIndex": 0,
+      "explanation": "El-Cezeri, mekanik biliminin başyapıtı sayılan ve kısaca Kitâb-ül Hiyel olarak bilinen eserini 1206 yılında Diyarbakır'da tamamlamıştır."
+    },
+    {
+      "id": "s33",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Temel",
+      "question": "Cezeri'nin Fil Saati'nde zamanı ölçen temel su mekanizması filin karnındaki haznede bulunan hangi parçadır?",
+      "options": [
+        "Sarkaçlı ağırlık çubuğu",
+        "Altı delikli bakır kâse (tarcehar)",
+        "Yaylı zemberek dişlisi",
+        "Kum dolu cam huni"
+      ],
+      "correctIndex": 1,
+      "explanation": "Filin içindeki su haznesinde yüzen delikli bakır kâse (tarcehar), altındaki küçük delikten su dolup batarak zamanı ölçer."
+    },
+    {
+      "id": "s34",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Temel",
+      "question": "Fil Saati'nde delikli kâsenin suyla dolup batması ve tüm düzeneği tetiklemesi kaç dakikada bir gerçekleşir?",
+      "options": [
+        "10 dakika",
+        "15 dakika",
+        "30 dakika",
+        "60 dakika"
+      ],
+      "correctIndex": 2,
+      "explanation": "Tarcehar kâsesi her 30 dakikada (yarım saatte) bir tamamen suyla dolup dibe batar ve mekanik zinciri tetikler."
+    },
+    {
+      "id": "s35",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Temel",
+      "question": "Fil Saati'nde yarım saat dolduğunda tokmağıyla gong'a vurarak sesli uyarı veren figür hangisidir?",
+      "options": [
+        "Fil bakıcısı (Mahout)",
+        "Tepedeki Anka kuşu",
+        "Orta kattaki kâtip",
+        "İki başlı ejderha"
+      ],
+      "correctIndex": 0,
+      "explanation": "Ejderhadan düşen bilyenin harekete geçirdiği mekanizma, filin boynundaki bakıcının (mahout) kolunu oynatarak gong'a vurmasını sağlar."
+    },
+    {
+      "id": "s36",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Temel",
+      "question": "Fil Saati kulesinin en tepesinde yer alıp yarım saat dolduğunda kendi ekseninde dönerek görsel işaret veren figür hangisidir?",
+      "options": [
+        "Aslan figürü",
+        "Anka kuşu figürü",
+        "Güneş saati ibresi",
+        "Yel değirmeni kanadı"
+      ],
+      "correctIndex": 1,
+      "explanation": "Kubbenin tepesindeki pirinç kuş (Anka kuşu), kâse battığında ip gerilimiyle dönerek yarım saatin dolduğunu ilan eder."
+    },
+    {
+      "id": "s37",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Temel",
+      "question": "Büyük mucit ve mühendis El-Cezeri, başmühendis olarak hangi devlet döneminde Diyarbakır ve Cizre çevresinde çalışmıştır?",
+      "options": [
+        "Artuklular",
+        "Karahanlılar",
+        "Gazneliler",
+        "Endülüs Emevileri"
+      ],
+      "correctIndex": 0,
+      "explanation": "El-Cezeri, yaklaşık 25 yıl boyunca Diyarbakır'daki Artuklu Sarayı'nda başmühendis olarak görev yapmıştır."
+    },
+    {
+      "id": "s38",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Temel",
+      "question": "Fil Saati'nde üst hazneden serbest kalıp ejderhanın ağzından aşağı yuvarlanan pirinç bilye hangi enerji dönüşümüne doğrudan örnektir?",
+      "options": [
+        "Kimyasal enerjinin ısıya dönüşümü",
+        "Elektrik enerjisinin ışığa dönüşümü",
+        "Potansiyel enerjinin kinetik enerjiye dönüşümü",
+        "Ses enerjisinin manyetik enerjiye dönüşümü"
+      ],
+      "correctIndex": 2,
+      "explanation": "Yüksekte duran pirinç bilye çekim potansiyel enerjisine sahiptir; aşağı düştükçe bu enerji hareket (kinetik) enerjisine dönüşür."
+    },
+    {
+      "id": "s39",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Orta",
+      "question": "Fil Saati çok kültürlü bir bilim sembolüdür: Hint fili, Çin ejderhası ve Mısır anka kuşunun yanında su mekaniği hangi antik bilginin prensibine dayanır?",
+      "options": [
+        "Arşimet'in hidrostatik ve su kaldırma prensibi",
+        "Pisagor'un üçgen teoremi",
+        "Öklid'in paralel doğrular aksiyomu",
+        "Kepler'in gezegen yasaları"
+      ],
+      "correctIndex": 0,
+      "explanation": "El-Cezeri, delikli kâsenin yüzme-batma dengesinde Arşimet'in hidrostatik ilkelerini farklı medeniyetlerin simgeleriyle birleştirmiştir."
+    },
+    {
+      "id": "s40",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Orta",
+      "question": "Delikli bakır kâse (tarcehar) suyun içinde ağırlaşıp dibe battığında üst kuledeki mekanizmayı nasıl harekete geçirir?",
+      "options": [
+        "Su buharı basıncı üreterek",
+        "Kâseye bağlı ip ve makara sistemiyle üst çarkı çekerek",
+        "Mıknatıs itme kuvvetiyle kapağı açarak",
+        "Rüzgâr pervanesini döndürerek"
+      ],
+      "correctIndex": 1,
+      "explanation": "Batan kâseye bağlı zincir/ip gerilir ve makaralar üzerinden üstteki çark ile bilye bırakma mekanizmasını çeker."
+    },
+    {
+      "id": "s41",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Orta",
+      "question": "Fil Saati'nin orta bölümündeki platformda oturan kâtip figürünün elindeki kalem ne işe yarar?",
+      "options": [
+        "Saat başı kâğıda yazı yazar",
+        "Bilyeyi ejderhanın ağzına iter",
+        "Dairesel kadranda geçen dakikaları işaret eder",
+        "Su haznesindeki sıcaklığı ölçer"
+      ],
+      "correctIndex": 2,
+      "explanation": "Kâtip figürü, tarcehar kâsesi battıkça dönen eksene bağlıdır ve kalemiyle 30 dakikalık ölçekte geçen dakikaları gösterir."
+    },
+    {
+      "id": "s42",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Orta",
+      "question": "Yarım saat sonunda batan kâsenin bilye mekanizması yardımıyla yeniden yüzeye çıkıp boşalması ve yeni döngüyü başlatması hangi mühendislik kavramına örnektir?",
+      "options": [
+        "Tek kullanımlık mekanizma",
+        "Kendi kendini yenileyen geri beslemeli otomasyon",
+        "Açık uçlu manuel kumanda",
+        "Termal genleşme kontrolü"
+      ],
+      "correctIndex": 1,
+      "explanation": "Kâsenin batarak tetiklediği bilye, kâseyi tekrar eğip boşaltarak döngüyü kesintisiz sürdürür; bu durum sibernetik geri beslemenin erken örneğidir."
+    },
+    {
+      "id": "s43",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Orta",
+      "question": "El-Cezeri'nin su kaldırma makinelerinde kullandığı ve günümüzde otomobil motorlarında hâlâ temel görev üstlenen mekanizma hangisidir?",
+      "options": [
+        "Krank-biyel (dönme hareketini doğrusal harekete çeviren) mekanizma",
+        "Lazer optik okuyucu",
+        "Elektromanyetik röle",
+        "Hidrolik disk fren"
+      ],
+      "correctIndex": 0,
+      "explanation": "El-Cezeri'nin tanımladığı krank-biyel düzeni, dönel hareketi doğrusal piston hareketine dönüştüren modern makinelerin temel taşlarından biridir."
+    },
+    {
+      "id": "s44",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Orta",
+      "question": "Fil Saati'ndeki delikli kâsenin dibindeki küçük deliğin çapı tasarım ölçüsünden iki kat büyük yapılsaydı saatin çalışması nasıl etkilenirdi?",
+      "options": [
+        "Kâse hiç batmazdı",
+        "Kâse daha hızlı dolup batar, saat ileri giderdi",
+        "Kâse daha yavaş dolup batar, saat geri kalırdı",
+        "Delik çapı süreyi değiştirmezdi"
+      ],
+      "correctIndex": 1,
+      "explanation": "Delik kesit alanı büyüdükçe birim zamanda kâseye giren su debisi artar; kâse 30 dakikadan çok önce batarak saatin ileri gitmesine yol açar."
+    },
+    {
+      "id": "s45",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Orta",
+      "question": "Otomatik kontrollü su saatleri, abdest robotları ve denge sistemleri tasarladığı için El-Cezeri modern bilimde hangi alanın öncüsü kabul edilir?",
+      "options": [
+        "Sibernetik ve robotik",
+        "Genetik mühendisliği",
+        "Nükleer fizik",
+        "Kuantum optiği"
+      ],
+      "correctIndex": 0,
+      "explanation": "Kendiliğinden denge kuran ve geri besleme mantığıyla çalışan düzenekleri nedeniyle El-Cezeri sibernetik ve robotiğin öncüsü sayılır."
+    },
+    {
+      "id": "s46",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Zor",
+      "question": "Tarcehar kâsesinin dibindeki delikten suyun içeri dolma hızı (debisi) fiziksel olarak hangi iki büyüklüğe doğrudan bağlıdır?",
+      "options": [
+        "Kâsenin rengi ve filin yüksekliği",
+        "Hidrostatik basınç (su derinliği farkı) ve delik kesit alanı",
+        "Gong'un çapı ve kuşun kanat uzunluğu",
+        "Ortamın ses düzeyi ve ışığı"
+      ],
+      "correctIndex": 1,
+      "explanation": "Torricelli ve hidrostatik akış ilkelerine göre delikten giren su hızı, su seviyesi farkının oluşturduğu hidrostatik basınç ve delik alanıyla belirlenir."
+    },
+    {
+      "id": "s47",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Zor",
+      "question": "İki başlı ejderha figürünün, ağzına düşen pirinç bilyenin ağırlığıyla aşağı eğilip bilyeyi alttaki kanala aktarması hangi mekanik ilkeyi kullanır?",
+      "options": [
+        "Kaldıraç ve dönme momenti (tork) dengesi",
+        "Bernoulli hava kaldırma kuvveti",
+        "Elektrostatik çekim",
+        "Sürtünmesiz manyetik askı"
+      ],
+      "correctIndex": 0,
+      "explanation": "Ejderha kolları orta eksen etrafında dengeli bir kaldıraç gibi çalışır; bilyenin ağırlığı tork oluşturarak ejderhayı aşağı döndürür."
+    },
+    {
+      "id": "s48",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Zor",
+      "question": "Fil Saati'nin tarcehar kâsesi kesintisiz çalıştırıldığında bir tam günde (24 saatte) fil bakıcısı gong'a toplam kaç kez vurur?",
+      "options": [
+        "12 kez",
+        "24 kez",
+        "36 kez",
+        "48 kez"
+      ],
+      "correctIndex": 3,
+      "explanation": "Mekanizma her 30 dakikada (saatte 2 kez) gong darbesi ürettiği için 24 saatte 24 × 2 = 48 kez akustik ikaz verir."
+    },
+    {
+      "id": "s49",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Zor",
+      "question": "Fil Saati'nde kâtip kaleminin 30 dakikalık yayı kesintisiz taraması ile yarım saatte bir gong çalınması hangi iki zaman gösterim biçimini birleştirir?",
+      "options": [
+        "Sürekli (analog) dakika ölçümü ile ayrık (periyodik) yarım saat ikazı",
+        "Yalnızca dijital sayısal gösterim",
+        "Güneş gölgesi ile yıldız haritası",
+        "Sıcaklık ölçümü ile nem ölçümü"
+      ],
+      "correctIndex": 0,
+      "explanation": "Kâtip kadranı kesintisiz (analog) dakika akışını gösterirken, bilye ve gong mekanizması 30 dakikalık ayrık (periyodik) sesli/görsel uyarı üretir."
+    },
+    {
+      "id": "s50",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Zor",
+      "question": "El-Cezeri'nin 1206'da yazdığı Kitâb-ül Hiyel'deki Fil Saati'nin günümüzde müzelerde birebir çalışır biçimde yeniden üretilebilmesinin en önemli bilimsel nedeni nedir?",
+      "options": [
+        "Orijinal saatin Diyarbakır'da hiç bozulmadan saklanmış olması",
+        "Parça oranları, malzeme bilgileri ve renkli teknik çizimlerle ayrıntılı belgelenmiş olması",
+        "Modern elektrik motorlarının çizimlerde yer alması",
+        "Sadece sözlü anlatımlarla nesilden nesile aktarılması"
+      ],
+      "correctIndex": 1,
+      "explanation": "El-Cezeri, kitabında yalnızca fikirleri değil, her dişli, kâse ve bağlantı parçasının yapım aşamalarını renkli teknik çizimlerle sistematik olarak belgelemiştir."
     }
   ];
 
@@ -575,6 +893,7 @@
   const uiState = {
     durum: createInitialDurum(),
     mode: 'duel',
+    winTarget: 5,
     awaitingContinue: false,
     prevPos: 0,
     buildLevel: 0,
@@ -671,11 +990,19 @@
     startModeView: document.getElementById('startModeView'),
     startSoloTimeView: document.getElementById('startSoloTimeView'),
     startPlayBtn: document.getElementById('startPlayBtn'),
+    startInspectBtn: document.getElementById('startInspectBtn'),
     startHowToBtn: document.getElementById('startHowToBtn'),
     startSettingsBtn: document.getElementById('startSettingsBtn'),
+    startPhoneQrBtn: document.getElementById('startPhoneQrBtn'),
     howToModal: document.getElementById('howToModal'),
     closeHowToBtn: document.getElementById('closeHowToBtn'),
     closeHowToXBtn: document.getElementById('closeHowToXBtn'),
+    phoneQrModal: document.getElementById('phoneQrModal'),
+    phoneQrSvg: document.getElementById('phoneQrSvg'),
+    phoneQrUrlText: document.getElementById('phoneQrUrlText'),
+    phoneQrCopyBtn: document.getElementById('phoneQrCopyBtn'),
+    closePhoneQrBtn: document.getElementById('closePhoneQrBtn'),
+    closePhoneQrXBtn: document.getElementById('closePhoneQrXBtn'),
     modeViewSettingsBtn: document.getElementById('modeViewSettingsBtn'),
     backToHomeBtn: document.getElementById('backToHomeBtn'),
     backToModesBtn: document.getElementById('backToModesBtn'),
@@ -701,6 +1028,12 @@
     settingsEduHintsToggle: document.getElementById('settingsEduHintsToggle'),
     settingsKioskToggle: document.getElementById('settingsKioskToggle'),
     clearLeaderboardBtn: document.getElementById('clearLeaderboardBtn'),
+    clearLbConfirmBox: document.getElementById('clearLbConfirmBox'),
+    clearLbConfirmText: document.getElementById('clearLbConfirmText'),
+    clearLbPinInput: document.getElementById('clearLbPinInput'),
+    clearLbConfirmBtn: document.getElementById('clearLbConfirmBtn'),
+    clearLbCancelBtn: document.getElementById('clearLbCancelBtn'),
+    clearLbErrorText: document.getElementById('clearLbErrorText'),
     kioskToast: document.getElementById('kioskToast'),
 
     // Ana Menü Liderlik & Filtreler
@@ -817,18 +1150,27 @@
     postGameDesc: document.getElementById('postGameDesc'),
     mechSimPanel: document.getElementById('mechSimPanel'),
     mechSimStepBadge: document.getElementById('mechSimStepBadge'),
+    mechSimPhysicsBadge: document.getElementById('mechSimPhysicsBadge'),
     mechSimStepTitle: document.getElementById('mechSimStepTitle'),
     mechSimStepDesc: document.getElementById('mechSimStepDesc'),
     mechSimPrevBtn: document.getElementById('mechSimPrevBtn'),
     mechSimAutoBtn: document.getElementById('mechSimAutoBtn'),
     mechSimNextBtn: document.getElementById('mechSimNextBtn'),
     mechSimStartBtn: document.getElementById('mechSimStartBtn'),
+    partInspectorCard: document.getElementById('partInspectorCard'),
+    partInspectorPhysics: document.getElementById('partInspectorPhysics'),
+    partInspectorName: document.getElementById('partInspectorName'),
+    partInspectorDesc: document.getElementById('partInspectorDesc'),
     postGameReplayBtn: document.getElementById('postGameReplayBtn'),
     postGameHomeBtn: document.getElementById('postGameHomeBtn'),
 
     // Mobil 2 Bölmeli
     splitHalfA: document.getElementById('splitHalfA'),
     splitHalfB: document.getElementById('splitHalfB'),
+    splitPlayerTitleA: document.getElementById('splitPlayerTitleA'),
+    splitPlayerTitleB: document.getElementById('splitPlayerTitleB'),
+    splitEndA: document.getElementById('splitEndA'),
+    splitEndB: document.getElementById('splitEndB'),
     splitStatusA: document.getElementById('splitStatusA'),
     splitStatusB: document.getElementById('splitStatusB'),
     splitBodyA: document.getElementById('splitBodyA'),
@@ -845,10 +1187,14 @@
     victoryTitle: document.getElementById('victoryTitle'),
     victorySubtitle: document.getElementById('victorySubtitle'),
     finalAxisBar: document.getElementById('finalAxisBar'),
+    finalAxisEndA: document.getElementById('finalAxisEndA'),
+    finalAxisEndB: document.getElementById('finalAxisEndB'),
     finalAxisMarker: document.getElementById('finalAxisMarker'),
     finalComparisonGrid: document.getElementById('finalComparisonGrid'),
     finalCardA: document.getElementById('finalCardA'),
     finalCardB: document.getElementById('finalCardB'),
+    finalCardTitleA: document.getElementById('finalCardTitleA'),
+    finalCardTitleB: document.getElementById('finalCardTitleB'),
     finalOutcomeA: document.getElementById('finalOutcomeA'),
     finalOutcomeB: document.getElementById('finalOutcomeB'),
     finalStatusTextA: document.getElementById('finalStatusTextA'),
@@ -958,7 +1304,7 @@
   }
 
   function posToY(pos) {
-    return AXIS_CENTER_Y - pos * AXIS_STEP_PX;
+    return AXIS_CENTER_Y - pos * (AXIS_HALF_SPAN_PX / N);
   }
 
   function shuffleArray(arr) {
@@ -1073,13 +1419,13 @@
 
   function renderBuildProgress(newlyBuiltStage = 0) {
     const level = Math.max(0, Math.min(BUILD_MAX, uiState.buildLevel));
-    if (uiState.mode === 'solo') {
+    if (uiState.mode === 'solo' || uiState.mode === 'inspect') {
       dom.buildStageLabel.textContent = level === BUILD_MAX
         ? 'Fil Saati · Tamamlandı (6/6)'
         : `Fil Saati · ${level}/${BUILD_MAX} Parça`;
     } else {
       dom.buildStageLabel.textContent = level === BUILD_MAX
-        ? 'İnşa: 6/6 · Kazanma: ±5'
+        ? `İnşa: 6/6 · Kazanma: ±${N}`
         : `Fil Saati · ${level}/${BUILD_MAX} Parça`;
     }
 
@@ -1166,8 +1512,8 @@
     const distA = N - pos;
     const distB = pos + N;
 
-    dom.distLabelA.textContent = distA === 0 ? 'Kazandı (+5)' : `Hedefe ${distA} adım (+5)`;
-    dom.distLabelB.textContent = distB === 0 ? 'Kazandı (−5)' : `Hedefe ${distB} adım (−5)`;
+    dom.distLabelA.textContent = distA === 0 ? `Kazandı (+${N})` : `Hedefe ${distA} adım (+${N})`;
+    dom.distLabelB.textContent = distB === 0 ? `Kazandı (−${N})` : `Hedefe ${distB} adım (−${N})`;
     dom.meterFillA.style.width = `${Math.round(((2 * N - distA) / (2 * N)) * 100)}%`;
     dom.meterFillB.style.width = `${Math.round(((2 * N - distB) / (2 * N)) * 100)}%`;
 
@@ -1228,22 +1574,34 @@
     dom.postGameCard?.classList.add('is-hidden');
     dom.questionContentWrap.classList.remove('is-hidden');
 
-    // Oyun bittiyse inceleme / tekrar oyna kartını göster
+    // Oyun bittiyse veya doğrudan "Fil Saatini İncele" modundaysa inceleme + simülatör kartını göster
+    const isInspectMode = uiState.mode === 'inspect';
     const isSoloOver = uiState.mode === 'solo' && uiState.solo.finished;
-    const isDuelOver = uiState.mode !== 'solo' && uiState.durum.status === STATUS_FINISHED;
-    if (isSoloOver || isDuelOver) {
+    const isDuelOver = uiState.mode !== 'solo' && uiState.mode !== 'inspect' && uiState.durum.status === STATUS_FINISHED;
+    const canInspectParts = isInspectMode || ((isSoloOver || isDuelOver) && uiState.buildLevel >= BUILD_MAX);
+    dom.clockStage?.classList.toggle('is-inspectable', canInspectParts);
+
+    if (isInspectMode || isSoloOver || isDuelOver) {
       dom.questionContentWrap.classList.add('is-hidden');
       if (dom.postGameCard) {
         dom.postGameCard.classList.remove('is-hidden');
-        dom.postGameTitle.textContent = isSoloOver
-          ? (uiState.solo.won ? 'Fil Saati Tamamlandı!' : 'Süre Doldu')
-          : (uiState.mode === 'bot' && uiState.durum.winner === 'B'
-            ? "Cezeri'nin Çırağı Kazandı!"
-            : `Oyuncu ${uiState.durum.winner} Kazandı!`);
-        dom.postGameDesc.textContent = isSoloOver
-          ? `İnşa edilen parça: ${uiState.buildLevel} / ${BUILD_MAX}.`
-          : `Final konum: ${formatSigned(uiState.durum.pos)} · Fil Saati: ${uiState.buildLevel}/${BUILD_MAX} parça.`;
-        dom.mechSimStartBtn?.classList.toggle('is-hidden', uiState.buildLevel < BUILD_MAX);
+        dom.postGameTitle.textContent = isInspectMode
+          ? 'Cezeri Fil Saati · Etkileşimli İnceleme'
+          : isSoloOver
+            ? (uiState.solo.won ? 'Fil Saati Tamamlandı!' : 'Süre Doldu')
+            : (uiState.mode === 'bot' && uiState.durum.winner === 'B'
+              ? "Cezeri'nin Çırağı Kazandı!"
+              : `Oyuncu ${uiState.durum.winner} Kazandı!`);
+        dom.postGameDesc.textContent = isInspectMode
+          ? 'Yarım saatlik mekanizmayı adım adım çalıştırın veya soldaki saat çizimindeki parçalara dokunarak görevlerini inceleyin.'
+          : isSoloOver
+            ? `İnşa edilen parça: ${uiState.buildLevel} / ${BUILD_MAX}.`
+            : `Final konum: ${formatSigned(uiState.durum.pos)} · Fil Saati: ${uiState.buildLevel}/${BUILD_MAX} parça.`;
+        dom.mechSimStartBtn?.classList.toggle('is-hidden', uiState.buildLevel < BUILD_MAX || isInspectMode);
+        dom.partInspectorCard?.classList.toggle('is-hidden', !canInspectParts);
+        if (dom.postGameReplayBtn) {
+          dom.postGameReplayBtn.textContent = isInspectMode ? 'Oyuna Başla' : 'Tekrar Oyna';
+        }
       }
       return;
     }
@@ -1338,6 +1696,10 @@
     if (uiState.mode !== 'split') return;
 
     const { pos, status, activePlayer, blocked, questionIndex } = uiState.durum;
+    if (dom.splitPlayerTitleA) dom.splitPlayerTitleA.textContent = `✦ Oyuncu A (+${N})`;
+    if (dom.splitPlayerTitleB) dom.splitPlayerTitleB.textContent = `❖ Oyuncu B (−${N})`;
+    if (dom.splitEndA) dom.splitEndA.textContent = `+${N} Kuş`;
+    if (dom.splitEndB) dom.splitEndB.textContent = `−${N} Fil`;
     dom.splitAxisPin.style.left = `${((pos + N) / (2 * N)) * 100}%`;
     dom.splitAxisPin.textContent = formatSigned(pos);
     dom.splitAxisPin.classList.toggle('is-b', pos < 0);
@@ -1847,6 +2209,11 @@
     dom.victoryTitle.className = `victory-title ${isA ? '' : 'winner-b'}`;
     dom.victorySubtitle.textContent = `Son konum: ${formatSigned(pos)} · Fil Saati: ${uiState.buildLevel}/${BUILD_MAX} parça`;
 
+    if (dom.finalAxisEndB) dom.finalAxisEndB.textContent = `−${N} Fil (B)`;
+    if (dom.finalAxisEndA) dom.finalAxisEndA.textContent = `+${N} Kuş (A)`;
+    if (dom.finalCardTitleA) dom.finalCardTitleA.textContent = `Oyuncu A (+${N})`;
+    if (dom.finalCardTitleB) dom.finalCardTitleB.textContent = `Oyuncu B (−${N})`;
+
     dom.finalAxisMarker.style.left = `${((pos + N) / (2 * N)) * 100}%`;
     dom.finalAxisMarker.textContent = formatSigned(pos);
     dom.finalAxisMarker.className = `final-axis-marker ${isA ? '' : 'winner-b'}`;
@@ -1854,7 +2221,7 @@
     dom.finalCardA.classList.toggle('is-winner', isA);
     dom.finalOutcomeA.textContent = isA ? 'Kazanan' : 'Mağlup';
     dom.finalOutcomeA.className = `final-badge ${isA ? 'badge-win-a' : ''}`;
-    dom.finalStatusTextA.textContent = isA ? 'Hedefe ulaştı (+5)' : `Hedefe ${N - pos} adım geride`;
+    dom.finalStatusTextA.textContent = isA ? `Hedefe ulaştı (+${N})` : `Hedefe ${N - pos} adım geride`;
     dom.finalRecordA.textContent = `${uiState.stats.A.correct} / ${uiState.stats.A.wrong}`;
     dom.finalAccuracyA.textContent = calcAccuracy(uiState.stats.A);
     dom.finalLocksA.textContent = `${uiState.stats.A.locks} kez`;
@@ -1862,7 +2229,7 @@
     dom.finalCardB.classList.toggle('is-winner', !isA);
     dom.finalOutcomeB.textContent = !isA ? 'Kazanan' : 'Mağlup';
     dom.finalOutcomeB.className = `final-badge ${!isA ? 'badge-win-b' : ''}`;
-    dom.finalStatusTextB.textContent = !isA ? 'Hedefe ulaştı (−5)' : `Hedefe ${pos + N} adım geride`;
+    dom.finalStatusTextB.textContent = !isA ? `Hedefe ulaştı (−${N})` : `Hedefe ${pos + N} adım geride`;
     dom.finalRecordB.textContent = `${uiState.stats.B.correct} / ${uiState.stats.B.wrong}`;
     dom.finalAccuracyB.textContent = calcAccuracy(uiState.stats.B);
     dom.finalLocksB.textContent = `${uiState.stats.B.locks} kez`;
@@ -1979,6 +2346,7 @@
     if (uiState.online.role !== 'A') return;
     sendOnlineMessage({
       type: 'SYNC_STATE',
+      winTarget: N,
       durum: uiState.durum,
       buildLevel: uiState.buildLevel,
       prevPos: uiState.prevPos,
@@ -1992,8 +2360,9 @@
 
   function isValidSyncMessage(msg) {
     const d = msg && msg.durum;
+    const syncTarget = (msg && (msg.winTarget === 3 || msg.winTarget === 5)) ? msg.winTarget : N;
     return Boolean(d)
-      && typeof d.pos === 'number' && Math.abs(d.pos) <= N
+      && typeof d.pos === 'number' && Math.abs(d.pos) <= syncTarget
       && (d.status === STATUS_PLAYING || d.status === STATUS_FINISHED)
       && (d.activePlayer === 'A' || d.activePlayer === 'B')
       && d.blocked && typeof d.blocked === 'object'
@@ -2002,6 +2371,9 @@
 
   function applyOnlineSync(msg) {
     if (!isValidSyncMessage(msg)) return;
+    if ((msg.winTarget === 3 || msg.winTarget === 5) && msg.winTarget !== N) {
+      setWinTarget(msg.winTarget);
+    }
     const prevBuild = uiState.buildLevel;
     uiState.durum = {
       ...msg.durum,
@@ -2226,18 +2598,21 @@
     dom.settingsVolumeValue.textContent = soundEnabled ? `%${pct}` : 'Kapalı';
     if (dom.settingsEduHintsToggle) dom.settingsEduHintsToggle.checked = uiState.settings.eduHints;
     if (dom.settingsKioskToggle) dom.settingsKioskToggle.checked = uiState.settings.kioskMode;
+    document.body.classList.toggle('is-kiosk-mode', uiState.settings.kioskMode === true);
 
     if (uiState.settings.kioskMode) startKioskWatcher();
     else stopKioskWatcher();
   }
 
   function openSettingsModal() {
+    closeClearLeaderboardConfirm();
     dom.settingsModal.classList.add('is-open');
     dom.settingsModal.setAttribute('aria-hidden', 'false');
     window.setTimeout(() => dom.closeSettingsXBtn.focus(), 30);
   }
 
   function closeSettingsModal() {
+    closeClearLeaderboardConfirm();
     dom.settingsModal.classList.remove('is-open');
     dom.settingsModal.setAttribute('aria-hidden', 'true');
   }
@@ -2255,6 +2630,31 @@
     dom.howToModal.setAttribute('aria-hidden', 'true');
   }
 
+  function getPhoneShareUrl() {
+    const proto = window.location.protocol;
+    const host = window.location.hostname;
+    if (proto === 'file:' || host === 'localhost' || host === '127.0.0.1') {
+      return LIVE_SITE_URL;
+    }
+    return `${window.location.origin}${window.location.pathname}#/ana-menu`;
+  }
+
+  function openPhoneQrModal() {
+    if (!dom.phoneQrModal) return;
+    const url = getPhoneShareUrl();
+    if (dom.phoneQrUrlText) dom.phoneQrUrlText.textContent = url;
+    if (dom.phoneQrSvg && window.CezeriQR) window.CezeriQR.renderQRToSvg(dom.phoneQrSvg, url);
+    dom.phoneQrModal.classList.add('is-open');
+    dom.phoneQrModal.setAttribute('aria-hidden', 'false');
+    window.setTimeout(() => dom.closePhoneQrXBtn?.focus(), 30);
+  }
+
+  function closePhoneQrModal() {
+    if (!dom.phoneQrModal) return;
+    dom.phoneQrModal.classList.remove('is-open');
+    dom.phoneQrModal.setAttribute('aria-hidden', 'true');
+  }
+
   /* ==========================================================================
      ÇOK SAYFALI TARAYICI GEÇMİŞİ (Geri/İleri + Aktif Oyunda Hile Koruması)
      ========================================================================== */
@@ -2264,11 +2664,13 @@
     solo: '#/oyun/solo',
     online: '#/oyun/online',
     split: '#/oyun/mobil-bolmeli',
+    inspect: '#/incele',
     sim: '#/oyun/simule'
   };
 
   function isGameSessionLocked() {
     if (dom.appShell.classList.contains('is-hidden')) return false;
+    if (uiState.mode === 'inspect') return false;
     if (uiState.mode === 'solo') return uiState.solo.running === true;
     if (uiState.mode === 'online' && uiState.online.status !== 'connected') return false;
     return uiState.durum.status === STATUS_PLAYING;
@@ -2300,6 +2702,7 @@
 
     closeSettingsModal();
     closeHowToModal();
+    closePhoneQrModal();
     closeVictoryModal();
     stopMechSim();
     uiState.currentRoute = route;
@@ -2316,6 +2719,10 @@
 
     const matchedMode = Object.keys(MODE_TO_ROUTE).find((m) => MODE_TO_ROUTE[m] === route);
     if (matchedMode) {
+      if (matchedMode === 'inspect') {
+        openInspectMode({ skipHistory: true });
+        return;
+      }
       hideStartScreen();
       if (matchedMode === 'solo') {
         setMode('solo', { skipHistory: true });
@@ -2389,9 +2796,10 @@
     const isOnline = newMode === 'online';
     const isBot = newMode === 'bot';
     const isSim = newMode === 'sim';
+    const isInspect = newMode === 'inspect';
 
     document.body.classList.toggle('is-split-active', isSplit);
-    dom.appShell.classList.toggle('is-solo-mode', isSolo);
+    dom.appShell.classList.toggle('is-solo-mode', isSolo || isInspect);
     dom.standardLayout.classList.toggle('is-hidden', isSplit);
     dom.mobileSplitArena.classList.toggle('is-hidden', !isSplit);
 
@@ -2399,14 +2807,20 @@
     dom.onlinePanel.classList.toggle('is-hidden', !isOnline);
     dom.botPanel?.classList.toggle('is-hidden', !isBot);
     dom.simPanel.classList.toggle('is-hidden', !isSim);
-    dom.playersStrip.classList.toggle('is-hidden', isSolo);
+    dom.playersStrip.classList.toggle('is-hidden', isSolo || isInspect);
 
-    dom.zoneHeaderTopText.textContent = isSolo ? 'HEDEF: 6/6 PARÇA (KUŞ)' : 'OYUNCU A · +5 (KUŞ)';
-    dom.zoneHeaderBottomText.textContent = isSolo
-      ? 'BAŞLANGIÇ: 0/6 (FİL)'
-      : isBot
-        ? 'BOT (ÇIRAK) · −5 (FİL)'
-        : 'OYUNCU B · −5 (FİL)';
+    dom.zoneHeaderTopText.textContent = isInspect
+      ? 'CEZERİ FİL SAATİ · 1206'
+      : isSolo
+        ? 'HEDEF: 6/6 PARÇA (KUŞ)'
+        : `OYUNCU A · +${N} (KUŞ)`;
+    dom.zoneHeaderBottomText.textContent = isInspect
+      ? 'MEKANİK İNCELEME (6/6)'
+      : isSolo
+        ? 'BAŞLANGIÇ: 0/6 (FİL)'
+        : isBot
+          ? `BOT (ÇIRAK) · −${N} (FİL)`
+          : `OYUNCU B · −${N} (FİL)`;
 
     if (!isOnline && uiState.online.status !== 'idle') disconnectOnline(true);
     else if (isOnline && uiState.online.status === 'idle') resetOnlineLobbyDom();
@@ -2498,7 +2912,59 @@
     renderSplitArena();
   }
 
+  function setWinTarget(targetVal) {
+    const valid = Number(targetVal) === 3 ? 3 : 5;
+    N = valid;
+    uiState.winTarget = valid;
+    document.querySelectorAll('[data-win-target]').forEach((b) => {
+      b.classList.toggle('is-selected', Number(b.dataset.winTarget) === valid);
+    });
+    buildScaleTicks();
+    renderClockAxis();
+    renderPlayerCards();
+    renderSplitArena();
+  }
+
+  function openInspectMode(opts = {}) {
+    hideStartScreen();
+    stopAutoSim();
+    stopBotTurn();
+    stopSoloTimer();
+    closeVictoryModal();
+    uiState.buildLevel = BUILD_MAX;
+    uiState.durum = createInitialDurum();
+    setMode('inspect', opts);
+    renderBuildProgress(0);
+    renderClockAxis();
+    startMechSim();
+    resetPartInspectorCard();
+  }
+
+  function resetPartInspectorCard() {
+    document.querySelectorAll('.is-inspected-part').forEach((el) => el.classList.remove('is-inspected-part'));
+    if (dom.partInspectorPhysics) dom.partInspectorPhysics.textContent = 'Mekanik';
+    if (dom.partInspectorName) dom.partInspectorName.textContent = 'Çizimdeki bir parçaya dokun';
+    if (dom.partInspectorDesc) {
+      dom.partInspectorDesc.textContent = 'Soldaki Fil Saati çiziminde Kuş, Ejderha, Kâtip, Delikli Kâse, Fil Bakıcısı veya Filin üzerine tıklayarak görevini inceleyebilirsin.';
+    }
+  }
+
+  function inspectClockPart(partId) {
+    if (!dom.clockStage || !dom.clockStage.classList.contains('is-inspectable')) return;
+    const info = PART_INSPECTOR_DATA[partId];
+    if (!info) return;
+    document.querySelectorAll('.is-inspected-part').forEach((el) => el.classList.remove('is-inspected-part'));
+    const targetEl = document.getElementById(partId);
+    if (targetEl) targetEl.classList.add('is-inspected-part');
+    if (dom.partInspectorCard) dom.partInspectorCard.classList.remove('is-hidden');
+    if (dom.partInspectorPhysics) dom.partInspectorPhysics.textContent = info.physics;
+    if (dom.partInspectorName) dom.partInspectorName.textContent = info.name;
+    if (dom.partInspectorDesc) dom.partInspectorDesc.textContent = info.desc;
+    playMechanicalSound('unlock');
+  }
+
   function resetGame() {
+    if (uiState.mode === 'inspect') { startMechSim(); resetPartInspectorCard(); return; }
     if (uiState.mode === 'solo') { startSoloRun(); return; }
     if (uiState.mode === 'online' && uiState.online.status === 'connected') {
       if (uiState.online.role === 'A') { resetMatchStateOnly(); broadcastOnlineSync(); }
@@ -2514,6 +2980,7 @@
      ========================================================================== */
   function getCategoryGroup(q) {
     const c = String((q && q.category) || '');
+    if (/Cezeri|Mekanik/i.test(c)) return 'cezeri';
     if (/Şekil|Saat|Çizgi|Renk/i.test(c)) return 'sekil';
     if (/Sayı|Yaş|Gün|Şifre|Harf/i.test(c)) return 'sayi';
     return 'mantik';
@@ -2552,7 +3019,7 @@
 
     if (dom.filterSummaryTag) {
       const diffLabels = { all: 'Tümü', Temel: 'Çırak', Orta: 'Kalfa', Zor: 'Üstat' };
-      const catLabels = { all: 'Tümü', mantik: 'Mantık', sayi: 'Sayı & Problem', sekil: 'Şekil' };
+      const catLabels = { all: 'Tümü', cezeri: 'Cezeri & Mekanik', mantik: 'Mantık', sayi: 'Sayı & Problem', sekil: 'Şekil' };
       const parts = [];
       if (uiState.filters.diff !== 'all') parts.push(diffLabels[uiState.filters.diff] || uiState.filters.diff);
       if (uiState.filters.cat !== 'all') parts.push(catLabels[uiState.filters.cat] || uiState.filters.cat);
@@ -2734,6 +3201,7 @@
 
     if (dom.mechSimPanel) dom.mechSimPanel.classList.remove('is-hidden');
     if (dom.mechSimStepBadge) dom.mechSimStepBadge.textContent = `Adım ${clamped + 1}/${MECH_SIM_STEPS.length}`;
+    if (dom.mechSimPhysicsBadge) dom.mechSimPhysicsBadge.textContent = info.physics || 'Mekanik İlke';
     if (dom.mechSimStepTitle) dom.mechSimStepTitle.textContent = info.title;
     if (dom.mechSimStepDesc) dom.mechSimStepDesc.textContent = info.desc;
     if (dom.mechSimPrevBtn) dom.mechSimPrevBtn.disabled = clamped === 0;
@@ -2848,6 +3316,58 @@
     renderHomeLeaderboard();
   }
 
+  function openClearLeaderboardConfirm() {
+    if (!dom.clearLbConfirmBox) return;
+    const needsPin = uiState.settings.kioskMode === true;
+    if (dom.clearLbConfirmText) {
+      dom.clearLbConfirmText.textContent = needsPin
+        ? 'Fuar Modu koruması: Listeyi sıfırlamak için yetkili kodunu (1206) girin.'
+        : 'Günün Ustaları listesini tamamen sıfırlamak istediğinize emin misiniz?';
+    }
+    if (dom.clearLbPinInput) {
+      dom.clearLbPinInput.value = '';
+      dom.clearLbPinInput.classList.toggle('is-hidden', !needsPin);
+    }
+    if (dom.clearLbErrorText) {
+      dom.clearLbErrorText.textContent = '';
+      dom.clearLbErrorText.classList.add('is-hidden');
+    }
+    dom.clearLbConfirmBox.classList.remove('is-hidden');
+    dom.clearLbConfirmBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (needsPin) window.setTimeout(() => dom.clearLbPinInput?.focus(), 20);
+  }
+
+  function closeClearLeaderboardConfirm() {
+    dom.clearLbConfirmBox?.classList.add('is-hidden');
+    if (dom.clearLbPinInput) dom.clearLbPinInput.value = '';
+    if (dom.clearLbErrorText) {
+      dom.clearLbErrorText.textContent = '';
+      dom.clearLbErrorText.classList.add('is-hidden');
+    }
+  }
+
+  function confirmClearLeaderboard() {
+    if (uiState.settings.kioskMode === true) {
+      const entered = String(dom.clearLbPinInput?.value || '').trim();
+      if (entered !== KIOSK_ADMIN_PIN) {
+        if (dom.clearLbErrorText) {
+          dom.clearLbErrorText.textContent = 'Hatalı kod! Fuar yetkili kodu: 1206';
+          dom.clearLbErrorText.classList.remove('is-hidden');
+          dom.clearLbErrorText.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+        playMechanicalSound('wrong');
+        return;
+      }
+    }
+    clearLeaderboard();
+    closeClearLeaderboardConfirm();
+    playMechanicalSound('unlock');
+    if (dom.clearLeaderboardBtn) {
+      dom.clearLeaderboardBtn.textContent = 'Sıfırlandı ✓';
+      window.setTimeout(() => { dom.clearLeaderboardBtn.textContent = 'Listeyi Sıfırla'; }, 1300);
+    }
+  }
+
   // Fuar / Kiosk Modu (45 sn hareketsizlikte Ana Menüye dönüş)
   function stopKioskWatcher() {
     if (uiState.kiosk.timerId) {
@@ -2891,7 +3411,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=9', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=10', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -2903,10 +3423,20 @@
   function bindEvents() {
     // Giriş Ekranı
     dom.startPlayBtn.addEventListener('click', () => { playMechanicalSound('unlock'); switchStartView('modes'); });
+    dom.startInspectBtn?.addEventListener('click', () => { playMechanicalSound('unlock'); openInspectMode(); });
     dom.startHowToBtn?.addEventListener('click', openHowToModal);
     dom.closeHowToBtn?.addEventListener('click', closeHowToModal);
     dom.closeHowToXBtn?.addEventListener('click', closeHowToModal);
     dom.howToModal?.addEventListener('click', (e) => { if (e.target === dom.howToModal) closeHowToModal(); });
+    dom.startPhoneQrBtn?.addEventListener('click', openPhoneQrModal);
+    dom.closePhoneQrBtn?.addEventListener('click', closePhoneQrModal);
+    dom.closePhoneQrXBtn?.addEventListener('click', closePhoneQrModal);
+    dom.phoneQrModal?.addEventListener('click', (e) => { if (e.target === dom.phoneQrModal) closePhoneQrModal(); });
+    dom.phoneQrCopyBtn?.addEventListener('click', () => {
+      copyTextSafely(getPhoneShareUrl());
+      dom.phoneQrCopyBtn.textContent = 'Kopyalandı ✓';
+      window.setTimeout(() => { dom.phoneQrCopyBtn.textContent = 'Linki Kopyala'; }, 1300);
+    });
     dom.startSettingsBtn.addEventListener('click', openSettingsModal);
     dom.modeViewSettingsBtn.addEventListener('click', openSettingsModal);
     dom.headerSettingsBtn.addEventListener('click', openSettingsModal);
@@ -2967,10 +3497,25 @@
       applySettings();
       saveSettings();
     });
-    dom.clearLeaderboardBtn?.addEventListener('click', () => {
-      clearLeaderboard();
-      dom.clearLeaderboardBtn.textContent = 'Sıfırlandı ✓';
-      window.setTimeout(() => { dom.clearLeaderboardBtn.textContent = 'Listeyi Sıfırla'; }, 1300);
+    dom.clearLeaderboardBtn?.addEventListener('click', openClearLeaderboardConfirm);
+    dom.clearLbConfirmBtn?.addEventListener('click', confirmClearLeaderboard);
+    dom.clearLbCancelBtn?.addEventListener('click', closeClearLeaderboardConfirm);
+    dom.clearLbPinInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); confirmClearLeaderboard(); } });
+
+    // Düello Uzunluğu (±3 Hızlı / ±5 Standart)
+    document.querySelectorAll('[data-win-target]').forEach((btn) => {
+      btn.addEventListener('click', () => setWinTarget(Number(btn.dataset.winTarget)));
+    });
+
+    // Tıklanabilir Parça Müfettişi (SVG Parçaları)
+    ['tarceharBowl', 'mahoutFigure', 'stage6', 'stage5', 'stage4', 'stage3', 'stage2', 'stage1'].forEach((partId) => {
+      const el = document.getElementById(partId);
+      if (!el) return;
+      el.addEventListener('click', (e) => {
+        if (!dom.clockStage?.classList.contains('is-inspectable')) return;
+        e.stopPropagation();
+        inspectClockPart(partId);
+      });
     });
 
     // Zorluk & Kategori Filtreleri
@@ -3047,7 +3592,10 @@
     dom.splitResetBtn?.addEventListener('click', resetGame);
     dom.nextTurnBtn.addEventListener('click', continueToNextTurn);
     dom.resolveBlockBtn.addEventListener('click', handleResolveBlockClick);
-    dom.postGameReplayBtn?.addEventListener('click', resetGame);
+    dom.postGameReplayBtn?.addEventListener('click', () => {
+      if (uiState.mode === 'inspect') showStartScreen('modes');
+      else resetGame();
+    });
     dom.postGameHomeBtn?.addEventListener('click', () => showStartScreen('home'));
 
     // Sekme kapanırken çevrimiçi rakibe anında ayrılma sinyali gönder
@@ -3097,6 +3645,13 @@
     // Klavye (capture aşamasında Escape yakalanır, böylece fokuslu kontroller engellemez)
     window.addEventListener('keydown', (e) => {
       const isEsc = e.key === 'Escape' || e.key === 'Esc' || e.code === 'Escape';
+      if (dom.phoneQrModal && dom.phoneQrModal.classList.contains('is-open')) {
+        if (isEsc) {
+          e.preventDefault();
+          closePhoneQrModal();
+        }
+        return;
+      }
       if (dom.howToModal && dom.howToModal.classList.contains('is-open')) {
         if (isEsc) {
           e.preventDefault();
@@ -3179,6 +3734,9 @@
       } else if (initialHash === '#/solo-sure') {
         showStartScreen('solo-time', { skipHistory: true });
         pushRoute('#/solo-sure', true);
+      } else if (initialHash === '#/incele') {
+        openInspectMode({ skipHistory: true });
+        pushRoute('#/incele', true);
       } else {
         showStartScreen('home', { skipHistory: true });
         pushRoute('#/ana-menu', true);

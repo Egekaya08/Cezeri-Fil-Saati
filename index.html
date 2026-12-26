@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
   <!-- ============================================================
@@ -40,6 +40,10 @@
             <span>Oyna</span>
             <span aria-hidden="true">→</span>
           </button>
+          <button id="startInspectBtn" class="start-secondary-btn" type="button">
+            <span aria-hidden="true">⚙</span>
+            <span>Fil Saatini İncele</span>
+          </button>
           <button id="startHowToBtn" class="start-secondary-btn" type="button">
             <span aria-hidden="true">?</span>
             <span>Nasıl Oynanır?</span>
@@ -47,6 +51,13 @@
           <button id="startSettingsBtn" class="start-secondary-btn" type="button">
             <span aria-hidden="true">⚙</span>
             <span>Ayarlar</span>
+          </button>
+        </div>
+
+        <div class="home-qr-footer">
+          <button id="startPhoneQrBtn" class="phone-qr-trigger-btn" type="button">
+            <span aria-hidden="true">📱</span>
+            <span>Telefonda Aç (QR)</span>
           </button>
         </div>
 
@@ -105,11 +116,20 @@
           </button>
         </div>
 
+        <!-- Düello Hedefi Seçimi: Hızlı (±3) / Standart (±5) -->
+        <div class="duel-target-bar" role="group" aria-label="Düello uzunluğu">
+          <span class="filter-label">Düello:</span>
+          <div class="filter-pills">
+            <button class="filter-pill" data-win-target="3" type="button">⚡ Hızlı (±3)</button>
+            <button class="filter-pill is-selected" data-win-target="5" type="button">✦ Standart (±5)</button>
+          </div>
+        </div>
+
         <!-- Zorluk Kademesi ve Kategori Filtresi (Varsayılan olarak gizli/açılır) -->
         <details id="filterAccordion" class="filter-accordion">
           <summary class="filter-accordion-summary">
             <span>▾ Konu &amp; Zorluk Seç</span>
-            <span id="filterSummaryTag" class="filter-summary-tag">Tümü · 31 soru</span>
+            <span id="filterSummaryTag" class="filter-summary-tag">Tümü · 50 soru</span>
           </summary>
           <div id="questionFilterBar" class="question-filter-bar" aria-label="Soru havuzu filtresi">
             <div class="filter-row">
@@ -125,16 +145,17 @@
               <span class="filter-label">Konu:</span>
               <div class="filter-pills" role="group" aria-label="Soru kategorisi">
                 <button class="filter-pill is-selected" data-filter-cat="all" type="button">Tümü</button>
+                <button class="filter-pill" data-filter-cat="cezeri" type="button">Cezeri &amp; Mekanik</button>
                 <button class="filter-pill" data-filter-cat="mantik" type="button">Mantık</button>
                 <button class="filter-pill" data-filter-cat="sayi" type="button">Sayı &amp; Problem</button>
                 <button class="filter-pill" data-filter-cat="sekil" type="button">Şekil</button>
               </div>
-              <span id="filterPoolCount" class="filter-pool-count">31 soru</span>
+              <span id="filterPoolCount" class="filter-pool-count">50 soru</span>
             </div>
           </div>
         </details>
 
-        <div class="start-dev-footer">
+        <div id="startDevFooter" class="start-dev-footer">
           <button class="text-link-btn" data-pick-mode="sim" type="button">Hızlı Test Modu (A/B Simüle Et)</button>
         </div>
       </div>
@@ -384,6 +405,7 @@
                 <!-- AŞAMA 2: SU HAZNESİ & MAHOUT -->
                 <g id="stage2" class="build-stage is-unbuilt" data-stage="2">
                   <g id="mahoutFigure" transform="translate(84, 446)">
+                    <rect x="-26" y="-16" width="36" height="36" fill="transparent" />
                     <path d="M-8,18 C-8,6 -5,0 0,0 C5,0 8,6 8,18 Z" fill="#8B2E24" stroke="#2D1B10" stroke-width="1.1" />
                     <circle cx="0" cy="-6" r="5.5" fill="#E8D3B0" stroke="#2D1B10" stroke-width="1" />
                     <path d="M-6,-8 C-6,-14 6,-14 6,-8 Z" fill="#F8F2E4" stroke="#2D1B10" stroke-width="0.9" />
@@ -396,6 +418,7 @@
                   <rect x="122" y="470" width="60" height="30" fill="#234873" fill-opacity="0.22" />
                   <rect x="122" y="470" width="60" height="30" fill="url(#waterRipples)" />
                   <g id="tarceharBowl" transform="translate(152, 476)">
+                    <rect x="-18" y="-8" width="36" height="24" fill="transparent" />
                     <path d="M-14,-4 L14,-4 C12,8 8,12 0,12 C-8,12 -12,8 -14,-4 Z" fill="url(#brassMetal)" stroke="#3B2B18" stroke-width="1.1" />
                     <circle cx="0" cy="11" r="1.4" fill="#1B3455" />
                   </g>
@@ -629,14 +652,25 @@
               <div id="mechSimPanel" class="mech-sim-panel is-hidden" aria-live="polite">
                 <div class="mech-sim-head">
                   <span id="mechSimStepBadge" class="meta-chip meta-category">Adım 1/6</span>
-                  <strong id="mechSimStepTitle">Delikli Kâse Suya Batar</strong>
+                  <span id="mechSimPhysicsBadge" class="mech-physics-badge">Hidrostatik Denge &amp; Batma</span>
                 </div>
+                <strong id="mechSimStepTitle" class="mech-sim-title">Delikli Kâse Suya Batar</strong>
                 <p id="mechSimStepDesc" class="mech-sim-desc"></p>
                 <div class="mech-sim-controls">
                   <button id="mechSimPrevBtn" class="icon-btn" type="button">◀ Önceki</button>
                   <button id="mechSimAutoBtn" class="primary-brass-btn" type="button">▶ Otomatik Oynat</button>
                   <button id="mechSimNextBtn" class="icon-btn" type="button">Sonraki ▶</button>
                 </div>
+              </div>
+
+              <!-- Tıklanabilir Parça Müfettişi -->
+              <div id="partInspectorCard" class="part-inspector-card is-hidden" aria-live="polite">
+                <div class="part-inspector-head">
+                  <span class="caption-code">PARÇA MÜFETTİŞİ</span>
+                  <span id="partInspectorPhysics" class="mech-physics-badge">Mekanik</span>
+                </div>
+                <strong id="partInspectorName" class="part-inspector-name">Çizimdeki bir parçaya dokun</strong>
+                <p id="partInspectorDesc" class="part-inspector-desc">Soldaki Fil Saati çiziminde Kuş, Ejderha, Kâtip, Delikli Kâse, Fil Bakıcısı veya Filin üzerine tıklayarak görevini inceleyebilirsin.</p>
               </div>
 
               <div class="victory-actions">
@@ -653,7 +687,7 @@
       <section id="mobileSplitArena" class="mobile-split-arena is-hidden" aria-label="Mobil 2 Bölmeli Düello">
         <div id="splitHalfA" class="split-half split-half-a">
           <div class="split-half-header">
-            <span class="split-player-title">✦ Oyuncu A (+5)</span>
+            <span id="splitPlayerTitleA" class="split-player-title">✦ Oyuncu A (+5)</span>
             <span id="splitStatusA" class="split-badge">Sıra</span>
           </div>
           <div id="splitBodyA" class="split-half-body"></div>
@@ -661,11 +695,11 @@
 
         <div class="split-center-bar">
           <div class="split-axis-strip">
-            <span class="split-end-b">−5 Fil</span>
+            <span id="splitEndB" class="split-end-b">−5 Fil</span>
             <div class="split-track">
               <div id="splitAxisPin" class="split-pin" style="left: 50%">0</div>
             </div>
-            <span class="split-end-a">+5 Kuş</span>
+            <span id="splitEndA" class="split-end-a">+5 Kuş</span>
           </div>
           <div class="split-center-meta">
             <span id="splitBuildText" class="split-build-chip">Fil Saati: 0/6</span>
@@ -678,7 +712,7 @@
 
         <div id="splitHalfB" class="split-half split-half-b">
           <div class="split-half-header">
-            <span class="split-player-title">❖ Oyuncu B (−5)</span>
+            <span id="splitPlayerTitleB" class="split-player-title">❖ Oyuncu B (−5)</span>
             <span id="splitStatusB" class="split-badge">Bekliyor</span>
           </div>
           <div id="splitBodyB" class="split-half-body"></div>
@@ -699,17 +733,17 @@
       <p id="victorySubtitle" class="victory-subtitle"></p>
 
       <div id="finalAxisBar" class="final-axis-bar">
-        <span class="final-axis-end end-b">−5 Fil (B)</span>
+        <span id="finalAxisEndB" class="final-axis-end end-b">−5 Fil (B)</span>
         <div class="final-axis-track">
           <div id="finalAxisMarker" class="final-axis-marker" style="left: 100%">+5</div>
         </div>
-        <span class="final-axis-end end-a">+5 Kuş (A)</span>
+        <span id="finalAxisEndA" class="final-axis-end end-a">+5 Kuş (A)</span>
       </div>
 
       <div id="finalComparisonGrid" class="final-comparison">
         <div id="finalCardA" class="final-player-card">
           <div class="final-card-head">
-            <h3>Oyuncu A (+5)</h3>
+            <h3 id="finalCardTitleA">Oyuncu A (+5)</h3>
             <span id="finalOutcomeA" class="final-badge">Kazanan</span>
           </div>
           <ul class="final-stats-list">
@@ -722,7 +756,7 @@
 
         <div id="finalCardB" class="final-player-card">
           <div class="final-card-head">
-            <h3>Oyuncu B (−5)</h3>
+            <h3 id="finalCardTitleB">Oyuncu B (−5)</h3>
             <span id="finalOutcomeB" class="final-badge">Rakip</span>
           </div>
           <ul class="final-stats-list">
@@ -858,6 +892,15 @@
               </label>
               <button id="clearLeaderboardBtn" class="icon-btn" type="button" title="Günün Ustaları listesini temizle">Listeyi Sıfırla</button>
             </div>
+            <div id="clearLbConfirmBox" class="clear-lb-confirm is-hidden" role="alert">
+              <span id="clearLbConfirmText" class="clear-lb-text">Günün Ustaları listesini sıfırlamak istiyor musunuz?</span>
+              <div class="clear-lb-actions">
+                <input id="clearLbPinInput" class="room-input clear-lb-pin is-hidden" type="password" inputmode="numeric" maxlength="6" placeholder="Fuar kodu (1206)" autocomplete="off">
+                <button id="clearLbConfirmBtn" class="primary-brass-btn" type="button">Onayla</button>
+                <button id="clearLbCancelBtn" class="icon-btn" type="button">İptal</button>
+              </div>
+              <span id="clearLbErrorText" class="clear-lb-error is-hidden"></span>
+            </div>
           </div>
         </div>
       </div>
@@ -911,11 +954,35 @@
     </div>
   </div>
 
+  <!-- FUAR STANDI: TELEFONDA AÇ QR PENCERESİ -->
+  <div id="phoneQrModal" class="settings-backdrop" role="dialog" aria-modal="true" aria-labelledby="phoneQrTitle" aria-hidden="true">
+    <div class="settings-panel phone-qr-panel">
+      <div class="settings-header">
+        <div>
+          <span class="caption-code">FUAR KISAYOLU</span>
+          <h2 id="phoneQrTitle">Telefonunda Aç</h2>
+        </div>
+        <button id="closePhoneQrXBtn" class="settings-close-x" type="button" aria-label="QR penceresini kapat">✕</button>
+      </div>
+      <div class="phone-qr-body">
+        <p class="phone-qr-lead">Telefon kamerasını okutarak kendi cihazında anında Solo veya Düello oynayabilirsin.</p>
+        <div class="phone-qr-frame">
+          <svg id="phoneQrSvg" class="phone-qr-svg" role="img" aria-label="Siteyi telefonda açmak için QR kod"></svg>
+        </div>
+        <code id="phoneQrUrlText" class="phone-qr-url">https://egekaya08.github.io/Cezeri-Fil-Saati/#/ana-menu</code>
+      </div>
+      <div class="settings-footer phone-qr-footer">
+        <button id="phoneQrCopyBtn" class="secondary-ink-btn" type="button">Linki Kopyala</button>
+        <button id="closePhoneQrBtn" class="primary-brass-btn" type="button">Kapat</button>
+      </div>
+    </div>
+  </div>
+
   <!-- FUAR / KİOSK GERİ SAYIM UYARISI -->
   <div id="kioskToast" class="kiosk-toast is-hidden" role="status" aria-live="polite"></div>
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
-  <script src="qr.js?v=9" defer></script>
-  <script src="app.js?v=9" defer></script>
+  <script src="qr.js?v=10" defer></script>
+  <script src="app.js?v=10" defer></script>
 </body>
 </html>

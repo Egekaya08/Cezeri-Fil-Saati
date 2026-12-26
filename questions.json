@@ -432,5 +432,271 @@
     ],
     "correctIndex": 3,
     "explanation": "X > T > Z sıralaması kesindir ve Y en yüksek puanı almadığı için 1. X'tir. T, X'ten hemen sonraki ikinci sırada yer alır."
+  },
+  {
+    "id": "s32",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Temel",
+    "question": "El-Cezeri'nin Fil Saati başta olmak üzere 50'den fazla mekanik düzeneği çizimleriyle anlattığı 1206 tarihli ünlü eseri hangisidir?",
+    "options": [
+      "Kitâb-ül Hiyel",
+      "El-Kanun fi't-Tıb",
+      "Kitâb-ül Menâzır",
+      "Mukaddime"
+    ],
+    "correctIndex": 0,
+    "explanation": "El-Cezeri, mekanik biliminin başyapıtı sayılan ve kısaca Kitâb-ül Hiyel olarak bilinen eserini 1206 yılında Diyarbakır'da tamamlamıştır."
+  },
+  {
+    "id": "s33",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Temel",
+    "question": "Cezeri'nin Fil Saati'nde zamanı ölçen temel su mekanizması filin karnındaki haznede bulunan hangi parçadır?",
+    "options": [
+      "Sarkaçlı ağırlık çubuğu",
+      "Altı delikli bakır kâse (tarcehar)",
+      "Yaylı zemberek dişlisi",
+      "Kum dolu cam huni"
+    ],
+    "correctIndex": 1,
+    "explanation": "Filin içindeki su haznesinde yüzen delikli bakır kâse (tarcehar), altındaki küçük delikten su dolup batarak zamanı ölçer."
+  },
+  {
+    "id": "s34",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Temel",
+    "question": "Fil Saati'nde delikli kâsenin suyla dolup batması ve tüm düzeneği tetiklemesi kaç dakikada bir gerçekleşir?",
+    "options": [
+      "10 dakika",
+      "15 dakika",
+      "30 dakika",
+      "60 dakika"
+    ],
+    "correctIndex": 2,
+    "explanation": "Tarcehar kâsesi her 30 dakikada (yarım saatte) bir tamamen suyla dolup dibe batar ve mekanik zinciri tetikler."
+  },
+  {
+    "id": "s35",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Temel",
+    "question": "Fil Saati'nde yarım saat dolduğunda tokmağıyla gong'a vurarak sesli uyarı veren figür hangisidir?",
+    "options": [
+      "Fil bakıcısı (Mahout)",
+      "Tepedeki Anka kuşu",
+      "Orta kattaki kâtip",
+      "İki başlı ejderha"
+    ],
+    "correctIndex": 0,
+    "explanation": "Ejderhadan düşen bilyenin harekete geçirdiği mekanizma, filin boynundaki bakıcının (mahout) kolunu oynatarak gong'a vurmasını sağlar."
+  },
+  {
+    "id": "s36",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Temel",
+    "question": "Fil Saati kulesinin en tepesinde yer alıp yarım saat dolduğunda kendi ekseninde dönerek görsel işaret veren figür hangisidir?",
+    "options": [
+      "Aslan figürü",
+      "Anka kuşu figürü",
+      "Güneş saati ibresi",
+      "Yel değirmeni kanadı"
+    ],
+    "correctIndex": 1,
+    "explanation": "Kubbenin tepesindeki pirinç kuş (Anka kuşu), kâse battığında ip gerilimiyle dönerek yarım saatin dolduğunu ilan eder."
+  },
+  {
+    "id": "s37",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Temel",
+    "question": "Büyük mucit ve mühendis El-Cezeri, başmühendis olarak hangi devlet döneminde Diyarbakır ve Cizre çevresinde çalışmıştır?",
+    "options": [
+      "Artuklular",
+      "Karahanlılar",
+      "Gazneliler",
+      "Endülüs Emevileri"
+    ],
+    "correctIndex": 0,
+    "explanation": "El-Cezeri, yaklaşık 25 yıl boyunca Diyarbakır'daki Artuklu Sarayı'nda başmühendis olarak görev yapmıştır."
+  },
+  {
+    "id": "s38",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Temel",
+    "question": "Fil Saati'nde üst hazneden serbest kalıp ejderhanın ağzından aşağı yuvarlanan pirinç bilye hangi enerji dönüşümüne doğrudan örnektir?",
+    "options": [
+      "Kimyasal enerjinin ısıya dönüşümü",
+      "Elektrik enerjisinin ışığa dönüşümü",
+      "Potansiyel enerjinin kinetik enerjiye dönüşümü",
+      "Ses enerjisinin manyetik enerjiye dönüşümü"
+    ],
+    "correctIndex": 2,
+    "explanation": "Yüksekte duran pirinç bilye çekim potansiyel enerjisine sahiptir; aşağı düştükçe bu enerji hareket (kinetik) enerjisine dönüşür."
+  },
+  {
+    "id": "s39",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Orta",
+    "question": "Fil Saati çok kültürlü bir bilim sembolüdür: Hint fili, Çin ejderhası ve Mısır anka kuşunun yanında su mekaniği hangi antik bilginin prensibine dayanır?",
+    "options": [
+      "Arşimet'in hidrostatik ve su kaldırma prensibi",
+      "Pisagor'un üçgen teoremi",
+      "Öklid'in paralel doğrular aksiyomu",
+      "Kepler'in gezegen yasaları"
+    ],
+    "correctIndex": 0,
+    "explanation": "El-Cezeri, delikli kâsenin yüzme-batma dengesinde Arşimet'in hidrostatik ilkelerini farklı medeniyetlerin simgeleriyle birleştirmiştir."
+  },
+  {
+    "id": "s40",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Orta",
+    "question": "Delikli bakır kâse (tarcehar) suyun içinde ağırlaşıp dibe battığında üst kuledeki mekanizmayı nasıl harekete geçirir?",
+    "options": [
+      "Su buharı basıncı üreterek",
+      "Kâseye bağlı ip ve makara sistemiyle üst çarkı çekerek",
+      "Mıknatıs itme kuvvetiyle kapağı açarak",
+      "Rüzgâr pervanesini döndürerek"
+    ],
+    "correctIndex": 1,
+    "explanation": "Batan kâseye bağlı zincir/ip gerilir ve makaralar üzerinden üstteki çark ile bilye bırakma mekanizmasını çeker."
+  },
+  {
+    "id": "s41",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Orta",
+    "question": "Fil Saati'nin orta bölümündeki platformda oturan kâtip figürünün elindeki kalem ne işe yarar?",
+    "options": [
+      "Saat başı kâğıda yazı yazar",
+      "Bilyeyi ejderhanın ağzına iter",
+      "Dairesel kadranda geçen dakikaları işaret eder",
+      "Su haznesindeki sıcaklığı ölçer"
+    ],
+    "correctIndex": 2,
+    "explanation": "Kâtip figürü, tarcehar kâsesi battıkça dönen eksene bağlıdır ve kalemiyle 30 dakikalık ölçekte geçen dakikaları gösterir."
+  },
+  {
+    "id": "s42",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Orta",
+    "question": "Yarım saat sonunda batan kâsenin bilye mekanizması yardımıyla yeniden yüzeye çıkıp boşalması ve yeni döngüyü başlatması hangi mühendislik kavramına örnektir?",
+    "options": [
+      "Tek kullanımlık mekanizma",
+      "Kendi kendini yenileyen geri beslemeli otomasyon",
+      "Açık uçlu manuel kumanda",
+      "Termal genleşme kontrolü"
+    ],
+    "correctIndex": 1,
+    "explanation": "Kâsenin batarak tetiklediği bilye, kâseyi tekrar eğip boşaltarak döngüyü kesintisiz sürdürür; bu durum sibernetik geri beslemenin erken örneğidir."
+  },
+  {
+    "id": "s43",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Orta",
+    "question": "El-Cezeri'nin su kaldırma makinelerinde kullandığı ve günümüzde otomobil motorlarında hâlâ temel görev üstlenen mekanizma hangisidir?",
+    "options": [
+      "Krank-biyel (dönme hareketini doğrusal harekete çeviren) mekanizma",
+      "Lazer optik okuyucu",
+      "Elektromanyetik röle",
+      "Hidrolik disk fren"
+    ],
+    "correctIndex": 0,
+    "explanation": "El-Cezeri'nin tanımladığı krank-biyel düzeni, dönel hareketi doğrusal piston hareketine dönüştüren modern makinelerin temel taşlarından biridir."
+  },
+  {
+    "id": "s44",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Orta",
+    "question": "Fil Saati'ndeki delikli kâsenin dibindeki küçük deliğin çapı tasarım ölçüsünden iki kat büyük yapılsaydı saatin çalışması nasıl etkilenirdi?",
+    "options": [
+      "Kâse hiç batmazdı",
+      "Kâse daha hızlı dolup batar, saat ileri giderdi",
+      "Kâse daha yavaş dolup batar, saat geri kalırdı",
+      "Delik çapı süreyi değiştirmezdi"
+    ],
+    "correctIndex": 1,
+    "explanation": "Delik kesit alanı büyüdükçe birim zamanda kâseye giren su debisi artar; kâse 30 dakikadan çok önce batarak saatin ileri gitmesine yol açar."
+  },
+  {
+    "id": "s45",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Orta",
+    "question": "Otomatik kontrollü su saatleri, abdest robotları ve denge sistemleri tasarladığı için El-Cezeri modern bilimde hangi alanın öncüsü kabul edilir?",
+    "options": [
+      "Sibernetik ve robotik",
+      "Genetik mühendisliği",
+      "Nükleer fizik",
+      "Kuantum optiği"
+    ],
+    "correctIndex": 0,
+    "explanation": "Kendiliğinden denge kuran ve geri besleme mantığıyla çalışan düzenekleri nedeniyle El-Cezeri sibernetik ve robotiğin öncüsü sayılır."
+  },
+  {
+    "id": "s46",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Zor",
+    "question": "Tarcehar kâsesinin dibindeki delikten suyun içeri dolma hızı (debisi) fiziksel olarak hangi iki büyüklüğe doğrudan bağlıdır?",
+    "options": [
+      "Kâsenin rengi ve filin yüksekliği",
+      "Hidrostatik basınç (su derinliği farkı) ve delik kesit alanı",
+      "Gong'un çapı ve kuşun kanat uzunluğu",
+      "Ortamın ses düzeyi ve ışığı"
+    ],
+    "correctIndex": 1,
+    "explanation": "Torricelli ve hidrostatik akış ilkelerine göre delikten giren su hızı, su seviyesi farkının oluşturduğu hidrostatik basınç ve delik alanıyla belirlenir."
+  },
+  {
+    "id": "s47",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Zor",
+    "question": "İki başlı ejderha figürünün, ağzına düşen pirinç bilyenin ağırlığıyla aşağı eğilip bilyeyi alttaki kanala aktarması hangi mekanik ilkeyi kullanır?",
+    "options": [
+      "Kaldıraç ve dönme momenti (tork) dengesi",
+      "Bernoulli hava kaldırma kuvveti",
+      "Elektrostatik çekim",
+      "Sürtünmesiz manyetik askı"
+    ],
+    "correctIndex": 0,
+    "explanation": "Ejderha kolları orta eksen etrafında dengeli bir kaldıraç gibi çalışır; bilyenin ağırlığı tork oluşturarak ejderhayı aşağı döndürür."
+  },
+  {
+    "id": "s48",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Zor",
+    "question": "Fil Saati'nin tarcehar kâsesi kesintisiz çalıştırıldığında bir tam günde (24 saatte) fil bakıcısı gong'a toplam kaç kez vurur?",
+    "options": [
+      "12 kez",
+      "24 kez",
+      "36 kez",
+      "48 kez"
+    ],
+    "correctIndex": 3,
+    "explanation": "Mekanizma her 30 dakikada (saatte 2 kez) gong darbesi ürettiği için 24 saatte 24 × 2 = 48 kez akustik ikaz verir."
+  },
+  {
+    "id": "s49",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Zor",
+    "question": "Fil Saati'nde kâtip kaleminin 30 dakikalık yayı kesintisiz taraması ile yarım saatte bir gong çalınması hangi iki zaman gösterim biçimini birleştirir?",
+    "options": [
+      "Sürekli (analog) dakika ölçümü ile ayrık (periyodik) yarım saat ikazı",
+      "Yalnızca dijital sayısal gösterim",
+      "Güneş gölgesi ile yıldız haritası",
+      "Sıcaklık ölçümü ile nem ölçümü"
+    ],
+    "correctIndex": 0,
+    "explanation": "Kâtip kadranı kesintisiz (analog) dakika akışını gösterirken, bilye ve gong mekanizması 30 dakikalık ayrık (periyodik) sesli/görsel uyarı üretir."
+  },
+  {
+    "id": "s50",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Zor",
+    "question": "El-Cezeri'nin 1206'da yazdığı Kitâb-ül Hiyel'deki Fil Saati'nin günümüzde müzelerde birebir çalışır biçimde yeniden üretilebilmesinin en önemli bilimsel nedeni nedir?",
+    "options": [
+      "Orijinal saatin Diyarbakır'da hiç bozulmadan saklanmış olması",
+      "Parça oranları, malzeme bilgileri ve renkli teknik çizimlerle ayrıntılı belgelenmiş olması",
+      "Modern elektrik motorlarının çizimlerde yer alması",
+      "Sadece sözlü anlatımlarla nesilden nesile aktarılması"
+    ],
+    "correctIndex": 1,
+    "explanation": "El-Cezeri, kitabında yalnızca fikirleri değil, her dişli, kâse ve bağlantı parçasının yapım aşamalarını renkli teknik çizimlerle sistematik olarak belgelemiştir."
   }
 ]
