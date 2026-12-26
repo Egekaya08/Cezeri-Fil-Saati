@@ -2719,6 +2719,11 @@
 
     const matchedMode = Object.keys(MODE_TO_ROUTE).find((m) => MODE_TO_ROUTE[m] === route);
     if (matchedMode) {
+      if (matchedMode === 'sim' && uiState.settings.kioskMode) {
+        showStartScreen('home', { skipHistory: true });
+        pushRoute('#/ana-menu', true);
+        return;
+      }
       if (matchedMode === 'inspect') {
         openInspectMode({ skipHistory: true });
         return;
@@ -3191,6 +3196,7 @@
       dom.simMarble.setAttribute('transform', 'translate(0, 0)');
     }
     if (dom.simGongWave) dom.simGongWave.setAttribute('opacity', '0');
+    resetPartInspectorCard();
   }
 
   function applyMechSimStep(stepIdx) {
@@ -3390,7 +3396,9 @@
       if (!uiState.settings.kioskMode) { stopKioskWatcher(); return; }
       const onHomeView = dom.startScreen.classList.contains('is-visible')
         && dom.startHomeView.classList.contains('is-active-view')
-        && !dom.settingsModal.classList.contains('is-open');
+        && !dom.settingsModal.classList.contains('is-open')
+        && !(dom.howToModal && dom.howToModal.classList.contains('is-open'))
+        && !(dom.phoneQrModal && dom.phoneQrModal.classList.contains('is-open'));
       if (onHomeView) {
         resetKioskIdle();
         return;
@@ -3404,6 +3412,8 @@
       if (remaining <= 0) {
         resetKioskIdle();
         closeSettingsModal();
+        closeHowToModal();
+        closePhoneQrModal();
         showStartScreen('home');
       }
     }, 1000);
@@ -3411,7 +3421,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=10', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=11', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
