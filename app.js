@@ -577,7 +577,11 @@
       conn: null,
       role: null,
       roomCode: '',
-      status: 'idle'
+      status: 'idle',
+      heartbeatTimer: null,
+      lastPongAt: 0,
+      icePc: null,
+      iceHandler: null
     }
   };
 
@@ -779,7 +783,10 @@
       const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextCtor) return;
       if (!audioCtx) audioCtx = new AudioContextCtor();
-      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (audioCtx.state === 'suspended') {
+        const resumed = audioCtx.resume();
+        if (resumed && typeof resumed.catch === 'function') resumed.catch(() => {});
+      }
 
       const vol = Math.max(0.01, uiState.settings.volume);
       const now = audioCtx.currentTime;
@@ -888,6 +895,42 @@
 
   function oyuncuDative(p) {
     return p === 'A' ? "Oyuncu A'ya" : "Oyuncu B'ye";
+  }
+
+  // Soru/seçenek metinleri innerHTML ile basılırken `<`, `>` ve `&` karakterleri düzeni bozmasın
+  function escapeHtml(value) {
+    return String(value === undefined || value === null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function copyTextSafely(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+      }
+    } catch (_) {}
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  function fallbackCopy(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (_) {
+      return false;
+    }
   }
 
   /* ==========================================================================
@@ -1151,7 +1194,7 @@
       btn.type = 'button';
       btn.className = 'option-btn';
       btn.disabled = disableInput;
-      btn.innerHTML = `<span class="option-letter">${LETTERS[idx]}</span><span>${optText}</span>`;
+      btn.innerHTML = `<span class="option-letter">${LETTERS[idx]}</span><span>${escapeHtml(optText)}</span>`;
       btn.addEventListener('click', () => handleUserOptionClick(idx));
       dom.optionsList.appendChild(btn);
     });
@@ -1216,13 +1259,13 @@
       statusEl.textContent = 'Sıra Sende';
       if (!q) return;
 
-      bodyEl.innerHTML = `<p class="split-question">#${questionIndex + 1} · ${q.question}</p><div class="split-options"></div>`;
+      bodyEl.innerHTML = `<p class="split-question">#${questionIndex + 1} · ${escapeHtml(q.question)}</p><div class="split-options"></div>`;
       const optWrap = bodyEl.querySelector('.split-options');
       q.options.forEach((optText, idx) => {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'split-opt-btn';
-        b.innerHTML = `<span class="option-letter">${LETTERS[idx]}</span><span>${optText}</span>`;
+        b.innerHTML = `<span class="option-letter">${LETTERS[idx]}</span><span>${escapeHtml(optText)}</span>`;
         b.addEventListener('click', () => processPlayerAction(idx, true));
         optWrap.appendChild(b);
       });
@@ -1651,6 +1694,28 @@
     return `${PEER_PREFIX}${code.replace(/[^A-Z0-9]/g, '')}`;
   }
 
+  function resetOnlineLobbyDom(badgeText = 'Bağlantı Yok', hintText = 'Oda koduyla başka bir cihazdan internet üzerinden bağlanın.') {
+    dom.onlineStatusBadge.textContent = badgeText;
+    dom.onlineStatusBadge.className = 'online-status-pill status-idle';
+    if (hintText) dom.onlineHintText.textContent = hintText;
+    dom.onlineLobbyControls.classList.remove('is-hidden');
+    dom.onlineActiveBar.classList.add('is-hidden');
+    dom.onlineRoomCodeText.textContent = '—';
+    dom.onlineRoleText.textContent = '—';
+  }
+
+  function stopOnlineHeartbeat() {
+    if (uiState.online.heartbeatTimer) {
+      window.clearInterval(uiState.online.heartbeatTimer);
+      uiState.online.heartbeatTimer = null;
+    }
+    if (uiState.online.icePc && uiState.online.iceHandler) {
+      try { uiState.online.icePc.removeEventListener('iceconnectionstatechange', uiState.online.iceHandler); } catch (_) {}
+    }
+    uiState.online.icePc = null;
+    uiState.online.iceHandler = null;
+  }
+
   function setOnlineUI(status, badgeText, hintText) {
     uiState.online.status = status;
     dom.onlineStatusBadge.textContent = badgeText;
@@ -1672,18 +1737,26 @@
   }
 
   function disconnectOnline(silent = false) {
-    if (uiState.online.conn) {
-      try { uiState.online.conn.close(); } catch (_) {}
-      uiState.online.conn = null;
+    stopOnlineHeartbeat();
+    const prevConn = uiState.online.conn;
+    const prevPeer = uiState.online.peer;
+    uiState.online.conn = null;
+    uiState.online.peer = null;
+    if (prevConn) {
+      try { if (prevConn.open) prevConn.send({ type: 'PEER_LEFT' }); } catch (_) {}
+      try { prevConn.close(); } catch (_) {}
     }
-    if (uiState.online.peer) {
-      try { uiState.online.peer.destroy(); } catch (_) {}
-      uiState.online.peer = null;
+    if (prevPeer) {
+      try { prevPeer.destroy(); } catch (_) {}
     }
     uiState.online.role = null;
     uiState.online.roomCode = '';
-    if (!silent) setOnlineUI('idle', 'Bağlantı Yok', 'Oda koduyla başka bir cihazdan internet üzerinden bağlanın.');
-    else uiState.online.status = 'idle';
+    if (!silent) {
+      setOnlineUI('idle', 'Bağlantı Yok', 'Oda koduyla başka bir cihazdan internet üzerinden bağlanın.');
+    } else {
+      uiState.online.status = 'idle';
+      resetOnlineLobbyDom();
+    }
   }
 
   function sendOnlineMessage(payload) {
@@ -1705,14 +1778,28 @@
     });
   }
 
+  function isValidSyncMessage(msg) {
+    const d = msg && msg.durum;
+    return Boolean(d)
+      && typeof d.pos === 'number' && Math.abs(d.pos) <= N
+      && (d.status === STATUS_PLAYING || d.status === STATUS_FINISHED)
+      && (d.activePlayer === 'A' || d.activePlayer === 'B')
+      && d.blocked && typeof d.blocked === 'object'
+      && Number.isInteger(d.questionIndex) && d.questionIndex >= 0;
+  }
+
   function applyOnlineSync(msg) {
+    if (!isValidSyncMessage(msg)) return;
     const prevBuild = uiState.buildLevel;
-    uiState.durum = { ...msg.durum, blocked: { ...msg.durum.blocked } };
-    uiState.buildLevel = msg.buildLevel;
-    uiState.prevPos = msg.prevPos;
-    uiState.turnNumber = msg.turnNumber;
-    uiState.gearRotation = msg.gearRotation;
-    uiState.stats = msg.stats;
+    uiState.durum = {
+      ...msg.durum,
+      blocked: { A: msg.durum.blocked.A === true, B: msg.durum.blocked.B === true }
+    };
+    uiState.buildLevel = Math.max(0, Math.min(BUILD_MAX, Number(msg.buildLevel) || 0));
+    uiState.prevPos = typeof msg.prevPos === 'number' ? msg.prevPos : uiState.durum.pos;
+    uiState.turnNumber = Number(msg.turnNumber) || 1;
+    uiState.gearRotation = Number(msg.gearRotation) || 0;
+    if (msg.stats && msg.stats.A && msg.stats.B) uiState.stats = msg.stats;
     uiState.inlineStatus = msg.inlineStatus || '';
     uiState.awaitingContinue = false;
 
@@ -1721,6 +1808,7 @@
       const ordered = msg.questionIds.map((id) => byId.get(id)).filter(Boolean);
       if (ordered.length) uiState.questions = ordered;
     }
+    if (uiState.durum.questionIndex >= uiState.questions.length) uiState.durum.questionIndex = 0;
 
     renderBuildProgress(uiState.buildLevel > prevBuild ? uiState.buildLevel : 0);
     renderClockAxis();
@@ -1737,17 +1825,73 @@
     }
   }
 
+  function handleOnlinePeerDisconnected(conn) {
+    // Bilerek kapatılan veya yerine yenisi açılan eski bağlantılar arayüzü bozmasın
+    if (uiState.online.conn !== conn) return;
+    stopOnlineHeartbeat();
+    uiState.online.conn = null;
+    try { conn.close(); } catch (_) {}
+    if (uiState.mode !== 'online') {
+      uiState.online.status = 'idle';
+      resetOnlineLobbyDom();
+      return;
+    }
+    if (uiState.online.role === 'A' && uiState.online.peer && !uiState.online.peer.destroyed) {
+      resetMatchStateOnly();
+      setOnlineUI('waiting', `Bekleniyor · ${uiState.online.roomCode}`, 'Rakip ayrıldı. Aynı kodla yeniden bağlanabilir.');
+    } else {
+      setOnlineUI('error', 'Rakip Ayrıldı', 'Bağlantı kesildi. Yeniden oda kurabilir veya kodla katılabilirsiniz.');
+    }
+  }
+
   function setupOnlineConnection(conn) {
+    stopOnlineHeartbeat();
     uiState.online.conn = conn;
     conn.on('open', () => {
+      if (uiState.online.conn !== conn) return;
+      uiState.online.lastPongAt = Date.now();
       setOnlineUI('connected', 'Bağlı', `Oda ${uiState.online.roomCode} aktif.`);
       if (uiState.online.role === 'A') {
         resetMatchStateOnly();
         broadcastOnlineSync();
       }
+      // Sekme ani kapandığında WebRTC close olayı gecikebileceği için kalp atışı + ICE izleme
+      const pc = conn.peerConnection;
+      if (pc && typeof pc.addEventListener === 'function') {
+        const onIceChange = () => {
+          if (pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'failed' || pc.iceConnectionState === 'closed') {
+            handleOnlinePeerDisconnected(conn);
+          }
+        };
+        uiState.online.icePc = pc;
+        uiState.online.iceHandler = onIceChange;
+        pc.addEventListener('iceconnectionstatechange', onIceChange);
+      }
+      uiState.online.heartbeatTimer = window.setInterval(() => {
+        if (uiState.online.conn !== conn || !conn.open) {
+          handleOnlinePeerDisconnected(conn);
+          return;
+        }
+        if (Date.now() - uiState.online.lastPongAt > 6500) {
+          handleOnlinePeerDisconnected(conn);
+          return;
+        }
+        try { conn.send({ type: 'PING' }); } catch (_) { handleOnlinePeerDisconnected(conn); }
+      }, 2000);
     });
     conn.on('data', (msg) => {
+      if (uiState.online.conn !== conn) return;
       if (!msg || typeof msg !== 'object') return;
+      uiState.online.lastPongAt = Date.now();
+      if (msg.type === 'PING') {
+        try { if (conn.open) conn.send({ type: 'PONG' }); } catch (_) {}
+        return;
+      }
+      if (msg.type === 'PONG') return;
+      if (msg.type === 'PEER_LEFT') {
+        handleOnlinePeerDisconnected(conn);
+        return;
+      }
       if (msg.type === 'PLAYER_ACTION' && uiState.online.role === 'A' && uiState.durum.activePlayer === 'B') {
         processPlayerAction(msg.secenekId, true);
         broadcastOnlineSync();
@@ -1758,14 +1902,21 @@
         broadcastOnlineSync();
       }
     });
-    conn.on('close', () => setOnlineUI('error', 'Rakip Ayrıldı', 'Bağlantı kesildi.'));
+    conn.on('close', () => handleOnlinePeerDisconnected(conn));
+    conn.on('error', () => {
+      if (uiState.online.conn !== conn) return;
+      stopOnlineHeartbeat();
+      uiState.online.conn = null;
+      setOnlineUI('error', 'Bağlantı Hatası', 'Bağlantı kurulamadı, tekrar deneyin.');
+    });
   }
 
-  function createOnlineRoom() {
+  function createOnlineRoom(retryCount = 0) {
     if (typeof window.Peer === 'undefined') {
       setOnlineUI('error', 'İnternet Gerekli', 'Çevrimiçi mod için internet bağlantısı gereklidir.');
       return;
     }
+    if (typeof retryCount !== 'number') retryCount = 0;
     disconnectOnline(true);
     const code = generateRoomCode();
     uiState.online.role = 'A';
@@ -1776,10 +1927,20 @@
     uiState.online.peer = peer;
     peer.on('open', () => setOnlineUI('waiting', `Bekleniyor · ${code}`, `Kodu arkadaşınıza gönderin: ${code}`));
     peer.on('connection', (conn) => {
+      if (uiState.online.peer !== peer) { try { conn.close(); } catch (_) {} return; }
       if (uiState.online.conn && uiState.online.conn.open) { conn.close(); return; }
       setupOnlineConnection(conn);
     });
-    peer.on('error', () => setOnlineUI('error', 'Hata', 'Oda açılamadı, tekrar deneyin.'));
+    peer.on('error', (err) => {
+      if (uiState.online.peer !== peer) return;
+      // Aynı oda kodu başka biri tarafından kullanılıyorsa otomatik yeni kod dene
+      if (err && err.type === 'unavailable-id' && retryCount < 3) {
+        createOnlineRoom(retryCount + 1);
+        return;
+      }
+      if (uiState.online.status === 'connected') return;
+      setOnlineUI('error', 'Hata', 'Oda açılamadı, tekrar deneyin.');
+    });
   }
 
   function joinOnlineRoom(rawCode) {
@@ -1799,8 +1960,14 @@
 
     const peer = new window.Peer();
     uiState.online.peer = peer;
-    peer.on('open', () => setupOnlineConnection(peer.connect(codeToPeerId(code), { reliable: true })));
-    peer.on('error', () => setOnlineUI('error', 'Bulunamadı', 'Oda bulunamadı, kodu kontrol edin.'));
+    peer.on('open', () => {
+      if (uiState.online.peer !== peer) return;
+      setupOnlineConnection(peer.connect(codeToPeerId(code), { reliable: true }));
+    });
+    peer.on('error', () => {
+      if (uiState.online.peer !== peer || uiState.online.status === 'connected') return;
+      setOnlineUI('error', 'Bulunamadı', 'Oda bulunamadı, kodu kontrol edin.');
+    });
   }
 
   /* ==========================================================================
@@ -1896,6 +2063,7 @@
 
     closeSettingsModal();
     closeVictoryModal();
+    uiState.currentRoute = route;
 
     if (route === '#/mod-sec') {
       showStartScreen('modes', { skipHistory: true });
@@ -1917,7 +2085,10 @@
         resetMatchStateOnly();
         setMode(matchedMode, { skipHistory: true });
       }
-      uiState.currentRoute = route;
+      // Masaüstünde mobil-bölmeli rotası düelloya dönüşürse adres çubuğu da eşleşsin
+      const actualRoute = MODE_TO_ROUTE[uiState.mode] || route;
+      if (actualRoute !== route) pushRoute(actualRoute, true);
+      else uiState.currentRoute = route;
       return;
     }
 
@@ -1929,10 +2100,9 @@
     dom.startModeView.classList.toggle('is-active-view', viewName === 'modes');
     dom.startSoloTimeView.classList.toggle('is-active-view', viewName === 'solo-time');
 
-    if (!skipHistory) {
-      const routeMap = { home: '#/ana-menu', modes: '#/mod-sec', 'solo-time': '#/solo-sure' };
-      pushRoute(routeMap[viewName] || '#/ana-menu');
-    }
+    const routeMap = { home: '#/ana-menu', modes: '#/mod-sec', 'solo-time': '#/solo-sure' };
+    if (!skipHistory) pushRoute(routeMap[viewName] || '#/ana-menu');
+    else uiState.currentRoute = routeMap[viewName] || '#/ana-menu';
   }
 
   function showStartScreen(viewName = 'home', opts = {}) {
@@ -1988,6 +2158,10 @@
     dom.zoneHeaderBottomText.textContent = isSolo ? 'BAŞLANGIÇ: 0/6 (FİL)' : 'OYUNCU B · −5 (FİL)';
 
     if (!isOnline && uiState.online.status !== 'idle') disconnectOnline(true);
+    else if (isOnline && uiState.online.status === 'idle') resetOnlineLobbyDom();
+    if (!isSplit && !dom.victoryModal.classList.contains('is-hidden')) {
+      dom.inspectBoardBtn.classList.remove('is-hidden');
+    }
     if (!opts.skipHistory) pushRoute(MODE_TO_ROUTE[newMode] || '#/oyun/duello');
 
     renderBuildProgress(0);
@@ -2077,7 +2251,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=4', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=6', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -2142,7 +2316,12 @@
     });
 
     // Oyun içi kontroller
-    window.addEventListener('resize', () => { if (uiState.mode === 'split' && !isMobileViewport()) setMode('duel'); });
+    window.addEventListener('resize', () => {
+      if (uiState.mode === 'split' && !isMobileViewport() && !dom.appShell.classList.contains('is-hidden')) {
+        setMode('duel', { skipHistory: true });
+        pushRoute(MODE_TO_ROUTE.duel, true);
+      }
+    });
     window.addEventListener('popstate', () => {
       applyRouteFromBrowser(window.location.hash || '#/ana-menu');
     });
@@ -2158,14 +2337,25 @@
     dom.postGameReplayBtn?.addEventListener('click', resetGame);
     dom.postGameHomeBtn?.addEventListener('click', () => showStartScreen('home'));
 
+    // Sekme kapanırken çevrimiçi rakibe anında ayrılma sinyali gönder
+    const notifyPeerUnload = () => {
+      try {
+        if (uiState.online.conn && uiState.online.conn.open) {
+          uiState.online.conn.send({ type: 'PEER_LEFT' });
+        }
+      } catch (_) {}
+    };
+    window.addEventListener('pagehide', notifyPeerUnload);
+    window.addEventListener('beforeunload', notifyPeerUnload);
+
     // Online
-    dom.onlineCreateBtn.addEventListener('click', createOnlineRoom);
+    dom.onlineCreateBtn.addEventListener('click', () => createOnlineRoom(0));
     dom.onlineJoinBtn.addEventListener('click', () => joinOnlineRoom(dom.onlineRoomInput.value));
     dom.onlineRoomInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') joinOnlineRoom(dom.onlineRoomInput.value); });
     dom.onlineDisconnectBtn.addEventListener('click', () => disconnectOnline(false));
     dom.onlineCopyCodeBtn.addEventListener('click', () => {
       if (!uiState.online.roomCode) return;
-      navigator.clipboard?.writeText(uiState.online.roomCode);
+      copyTextSafely(uiState.online.roomCode);
       dom.onlineCopyCodeBtn.textContent = 'Kopyalandı ✓';
       window.setTimeout(() => { dom.onlineCopyCodeBtn.textContent = 'Kodu Kopyala'; }, 1300);
     });
@@ -2173,7 +2363,7 @@
       if (!uiState.online.roomCode) return;
       const baseHref = window.location.href.split('?')[0].split('#')[0];
       const url = `${baseHref}?oda=${encodeURIComponent(uiState.online.roomCode)}`;
-      navigator.clipboard?.writeText(url);
+      copyTextSafely(url);
       dom.onlineCopyLinkBtn.textContent = 'Kopyalandı ✓';
       window.setTimeout(() => { dom.onlineCopyLinkBtn.textContent = 'Davet Linki'; }, 1300);
     });
@@ -2210,10 +2400,19 @@
         }
         return;
       }
+      // Odaktaki başka bir butonda (Ana Menü, Sıfırla vb.) Enter/Boşluk o butonun kendi işlevini çalıştırsın
+      const active = document.activeElement;
+      const isActivationKey = e.key === 'Enter' || e.key === ' ';
+      if (isActivationKey && active && active.tagName === 'BUTTON'
+        && active !== dom.nextTurnBtn && active !== dom.resolveBlockBtn
+        && !active.classList.contains('option-btn')) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (uiState.mode === 'solo') {
         if (uiState.solo.running && ['1', '2', '3', '4'].includes(e.key)) handleSoloAnswer(Number(e.key) - 1);
         return;
       }
+      // Mobil 2 bölmeli modda klavye kısayolları bekleyen "Devam" adımı oluşturup akışı kilitlememeli
+      if (uiState.mode === 'split') return;
       if (uiState.durum.status !== STATUS_PLAYING) return;
       if (uiState.awaitingContinue && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault();
