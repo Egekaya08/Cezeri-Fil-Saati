@@ -1408,9 +1408,12 @@
       if (uiState.online.status !== 'connected' || uiState.durum.activePlayer !== uiState.online.role) return;
       if (uiState.online.role === 'B') {
         // Çift tıklama yarışını engellemek için misafir butonlarını yanıt dönene dek kilitle
+        const useShield = uiState.jokers.armedShield === true;
+        uiState.jokers.armedShield = false;
+        uiState.jokers.eliminatedIndices = [];
         dom.optionsList.querySelectorAll('.option-btn').forEach((b) => { b.disabled = true; });
         dom.inlineStatusNote.textContent = 'Hamle gönderiliyor...';
-        sendOnlineMessage({ type: 'PLAYER_ACTION', secenekId: idx });
+        sendOnlineMessage({ type: 'PLAYER_ACTION', secenekId: idx, useShield });
         return;
       }
       processPlayerAction(idx, true);
@@ -2097,6 +2100,10 @@
         return;
       }
       if (msg.type === 'PLAYER_ACTION' && uiState.online.role === 'A' && uiState.durum.activePlayer === 'B') {
+        if (msg.useShield === true && uiState.jokers.B.shield) {
+          uiState.jokers.B.shield = false;
+          uiState.jokers.armedShield = true;
+        }
         processPlayerAction(msg.secenekId, true);
         broadcastOnlineSync();
       } else if (msg.type === 'SYNC_STATE' && uiState.online.role === 'B') {
@@ -2275,6 +2282,7 @@
 
     closeSettingsModal();
     closeVictoryModal();
+    stopMechSim();
     uiState.currentRoute = route;
 
     if (route === '#/mod-sec') {
@@ -2853,7 +2861,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=7', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=8', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -3079,7 +3087,10 @@
         && !active.classList.contains('option-btn')) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (uiState.mode === 'solo') {
-        if (uiState.solo.running && ['1', '2', '3', '4'].includes(e.key)) handleSoloAnswer(Number(e.key) - 1);
+        if (uiState.solo.running && ['1', '2', '3', '4'].includes(e.key)) {
+          const idx = Number(e.key) - 1;
+          if (!uiState.jokers.eliminatedIndices.includes(idx)) handleSoloAnswer(idx);
+        }
         return;
       }
       // Mobil 2 bölmeli modda klavye kısayolları bekleyen "Devam" adımı oluşturup akışı kilitlememeli
@@ -3091,7 +3102,8 @@
       } else if (!uiState.awaitingContinue && uiState.durum.blocked[uiState.durum.activePlayer]) {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleResolveBlockClick(); }
       } else if (!uiState.awaitingContinue && ['1', '2', '3', '4'].includes(e.key)) {
-        handleUserOptionClick(Number(e.key) - 1);
+        const idx = Number(e.key) - 1;
+        if (!uiState.jokers.eliminatedIndices.includes(idx)) handleUserOptionClick(idx);
       }
     }, true);
   }
