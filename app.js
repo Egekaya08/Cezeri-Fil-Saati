@@ -2354,6 +2354,7 @@
       turnNumber: uiState.turnNumber,
       gearRotation: uiState.gearRotation,
       stats: uiState.stats,
+      missedQuestions: uiState.missedQuestions,
       inlineStatus: uiState.inlineStatus,
       questionIds: uiState.questions.map((q) => q.id)
     });
@@ -2385,8 +2386,22 @@
     uiState.turnNumber = Number(msg.turnNumber) || 1;
     uiState.gearRotation = Number(msg.gearRotation) || 0;
     if (msg.stats && msg.stats.A && msg.stats.B) uiState.stats = msg.stats;
+    uiState.missedQuestions = Array.isArray(msg.missedQuestions) ? msg.missedQuestions : [];
     uiState.inlineStatus = msg.inlineStatus || '';
     uiState.awaitingContinue = false;
+
+    const isFreshMatch = uiState.turnNumber === 1
+      && uiState.buildLevel === 0
+      && uiState.durum.pos === 0
+      && uiState.stats.A.correct === 0 && uiState.stats.A.wrong === 0
+      && uiState.stats.B.correct === 0 && uiState.stats.B.wrong === 0;
+    if (isFreshMatch) {
+      resetJokers();
+      stopMechSim();
+    } else {
+      uiState.jokers.armedShield = false;
+      uiState.jokers.eliminatedIndices = [];
+    }
 
     if (Array.isArray(msg.questionIds) && msg.questionIds.length) {
       const byId = new Map(uiState.allQuestions.map((q) => [q.id, q]));
@@ -2787,6 +2802,24 @@
     document.querySelectorAll('[data-start-sec]').forEach((c) => c.classList.toggle('is-selected', Number(c.dataset.startSec) === clamped));
   }
 
+  function updateZoneHeaderTexts() {
+    const isSolo = uiState.mode === 'solo';
+    const isBot = uiState.mode === 'bot';
+    const isInspect = uiState.mode === 'inspect';
+    dom.zoneHeaderTopText.textContent = isInspect
+      ? 'CEZERİ FİL SAATİ · 1206'
+      : isSolo
+        ? 'HEDEF: 6/6 PARÇA (KUŞ)'
+        : `OYUNCU A · +${N} (KUŞ)`;
+    dom.zoneHeaderBottomText.textContent = isInspect
+      ? 'MEKANİK İNCELEME (6/6)'
+      : isSolo
+        ? 'BAŞLANGIÇ: 0/6 (FİL)'
+        : isBot
+          ? `BOT (ÇIRAK) · −${N} (FİL)`
+          : `OYUNCU B · −${N} (FİL)`;
+  }
+
   function setMode(newMode, opts = {}) {
     if (newMode === 'split' && !isMobileViewport()) newMode = 'duel';
     if (newMode === 'sim' && uiState.settings.kioskMode) newMode = 'duel';
@@ -2816,18 +2849,7 @@
     dom.simPanel.classList.toggle('is-hidden', !isSim);
     dom.playersStrip.classList.toggle('is-hidden', isSolo || isInspect);
 
-    dom.zoneHeaderTopText.textContent = isInspect
-      ? 'CEZERİ FİL SAATİ · 1206'
-      : isSolo
-        ? 'HEDEF: 6/6 PARÇA (KUŞ)'
-        : `OYUNCU A · +${N} (KUŞ)`;
-    dom.zoneHeaderBottomText.textContent = isInspect
-      ? 'MEKANİK İNCELEME (6/6)'
-      : isSolo
-        ? 'BAŞLANGIÇ: 0/6 (FİL)'
-        : isBot
-          ? `BOT (ÇIRAK) · −${N} (FİL)`
-          : `OYUNCU B · −${N} (FİL)`;
+    updateZoneHeaderTexts();
 
     if (!isOnline && uiState.online.status !== 'idle') disconnectOnline(true);
     else if (isOnline && uiState.online.status === 'idle') resetOnlineLobbyDom();
@@ -2927,6 +2949,7 @@
       b.classList.toggle('is-selected', Number(b.dataset.winTarget) === valid);
     });
     buildScaleTicks();
+    updateZoneHeaderTexts();
     renderClockAxis();
     renderPlayerCards();
     renderSplitArena();
@@ -3423,7 +3446,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=14', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=15', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
