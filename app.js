@@ -3679,27 +3679,63 @@
   }
 
   // "Günün Ustaları" Liderlik Tablosu
+  function normalizeLeaderboardNameKey(name) {
+    return String(name || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr-TR');
+  }
+
   function loadLeaderboard() {
     try {
       const raw = JSON.parse(window.localStorage.getItem(LEADERBOARD_STORAGE_KEY) || '[]');
       if (!Array.isArray(raw)) return [];
-      return raw
+      const valid = raw
         .filter((e) => e && typeof e.name === 'string' && Number.isFinite(Number(e.elapsedMs)) && Number(e.elapsedMs) > 0)
-        .map((e) => ({ name: e.name.slice(0, 22), elapsedMs: Number(e.elapsedMs), durationSec: Number(e.durationSec) || 90 }));
+        .map((e) => ({
+          name: e.name.trim().replace(/\s+/g, ' ').slice(0, 22),
+          elapsedMs: Number(e.elapsedMs),
+          durationSec: Number(e.durationSec) || 90
+        }))
+        .filter((e) => e.name.length > 0);
+
+      // Daha önce kaydolmuş tekrar eden adları en hızlı süre kalacak şekilde temizle
+      valid.sort((a, b) => a.elapsedMs - b.elapsedMs);
+      const seen = new Set();
+      const unique = [];
+      for (const entry of valid) {
+        const key = normalizeLeaderboardNameKey(entry.name);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        unique.push(entry);
+      }
+      const top5 = unique.slice(0, 5);
+      if (top5.length !== raw.length) {
+        try { window.localStorage.setItem(LEADERBOARD_STORAGE_KEY, JSON.stringify(top5)); } catch (_) {}
+      }
+      return top5;
     } catch (_) {
       return [];
     }
   }
 
   function saveLeaderboardEntry(name, elapsedMs, durationSec) {
-    const cleanName = String(name || '').trim().slice(0, 22) || 'İsimsiz Usta';
+    const cleanName = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 22);
+    if (!cleanName) {
+      return { ok: false, reason: 'empty', message: '✕ Lütfen bir ad veya rumuz girin.' };
+    }
     const list = loadLeaderboard();
+    const targetKey = normalizeLeaderboardNameKey(cleanName);
+    if (list.some((e) => normalizeLeaderboardNameKey(e.name) === targetKey)) {
+      return {
+        ok: false,
+        reason: 'duplicate',
+        message: '✕ Bu ad listede zaten mevcut, lütfen farklı bir ad veya rumuz seçin.'
+      };
+    }
     list.push({ name: cleanName, elapsedMs: Math.max(1000, Number(elapsedMs) || 1000), durationSec });
     list.sort((a, b) => a.elapsedMs - b.elapsedMs);
     const top5 = list.slice(0, 5);
     try { window.localStorage.setItem(LEADERBOARD_STORAGE_KEY, JSON.stringify(top5)); } catch (_) {}
     renderHomeLeaderboard();
-    return top5;
+    return { ok: true, list: top5 };
   }
 
   function renderHomeLeaderboard() {
@@ -3824,7 +3860,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=21', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=22', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -3976,12 +4012,23 @@
 
     const handleSaveSoloScore = () => {
       if (uiState.soloScoreSaved) return;
-      saveLeaderboardEntry(dom.soloPlayerNameInput?.value, uiState.lastSoloElapsedMs, uiState.solo.durationSec);
+      const result = saveLeaderboardEntry(dom.soloPlayerNameInput?.value, uiState.lastSoloElapsedMs, uiState.solo.durationSec);
+      if (!result.ok) {
+        if (dom.soloSaveStatus) {
+          dom.soloSaveStatus.textContent = result.message;
+          dom.soloSaveStatus.classList.remove('is-hidden');
+          dom.soloSaveStatus.classList.add('is-error');
+        }
+        playMechanicalSound('wrong');
+        dom.soloPlayerNameInput?.focus();
+        dom.soloPlayerNameInput?.select?.();
+        return;
+      }
       uiState.soloScoreSaved = true;
       dom.soloLeaderboardForm?.classList.add('is-hidden');
       if (dom.soloSaveStatus) {
         dom.soloSaveStatus.textContent = '✓ Günün Ustaları listesine kaydedildi!';
-        dom.soloSaveStatus.classList.remove('is-hidden');
+        dom.soloSaveStatus.classList.remove('is-hidden', 'is-error');
       }
       playMechanicalSound('correct');
     };

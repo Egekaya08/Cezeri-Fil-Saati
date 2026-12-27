@@ -3619,6 +3619,10 @@ body[data-theme="ink"] {
   color: var(--verdigris);
 }
 
+.solo-save-status.is-error {
+  color: var(--cinnabar-dark);
+}
+
 .missed-summary-details {
   margin: 12px 0 14px;
   padding: 9px 12px;
