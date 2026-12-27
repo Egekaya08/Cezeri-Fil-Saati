@@ -1,11 +1,11 @@
-const CACHE_NAME = 'cezeri-fil-saati-v13';
+const CACHE_NAME = 'cezeri-fil-saati-v14';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=13',
-  './qr.js?v=13',
-  './app.js?v=13',
-  './questions.json?v=13',
+  './styles.css?v=14',
+  './qr.js?v=14',
+  './app.js?v=14',
+  './questions.json?v=14',
   './manifest.json',
   './icon.svg'
 ];
@@ -33,6 +33,25 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  const isHtmlNavigation = req.mode === 'navigate'
+    || url.pathname.endsWith('/')
+    || url.pathname.endsWith('.html');
+
+  // HTML için önce ağ (güncel sürüm anında gelsin), çevrimdışında önbellek
+  if (isHtmlNavigation) {
+    event.respondWith(
+      fetch(req).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy)).catch(() => {});
+        }
+        return res;
+      }).catch(() => caches.match(req).then((c) => c || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Sürümlü statik dosyalar (?v=14) için önce önbellek + arka planda yenileme
   event.respondWith(
     caches.match(req, { ignoreSearch: false }).then((cached) => {
       const networkFetch = fetch(req).then((res) => {
@@ -41,7 +60,7 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
         }
         return res;
-      }).catch(() => cached || caches.match('./index.html'));
+      }).catch(() => cached);
 
       return cached || networkFetch;
     })

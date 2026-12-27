@@ -2159,9 +2159,10 @@
       renderSplitArena();
     } else {
       uiState.awaitingContinue = true;
+      const isBotNext = uiState.mode === 'bot' && rakip === 'B';
       dom.nextTurnBtn.textContent = durum.blocked[rakip]
-        ? `Devam (Oyuncu ${rakip} Kilitli) →`
-        : `Sıra ${oyuncuLocative(rakip)} →`;
+        ? (isBotNext ? 'Devam (Bot Kilitli) →' : `Devam (Oyuncu ${rakip} Kilitli) →`)
+        : (isBotNext ? "Sıra Cezeri'nin Çırağı'nda →" : `Sıra ${oyuncuLocative(rakip)} →`);
       renderPlayerCards();
       dom.nextTurnBtn.focus();
     }
@@ -2211,8 +2212,8 @@
 
     if (dom.finalAxisEndB) dom.finalAxisEndB.textContent = `−${N} Fil (B)`;
     if (dom.finalAxisEndA) dom.finalAxisEndA.textContent = `+${N} Kuş (A)`;
-    if (dom.finalCardTitleA) dom.finalCardTitleA.textContent = `Oyuncu A (+${N})`;
-    if (dom.finalCardTitleB) dom.finalCardTitleB.textContent = `Oyuncu B (−${N})`;
+    if (dom.finalCardTitleA) dom.finalCardTitleA.textContent = uiState.mode === 'bot' ? `Oyuncu A — Sen (+${N})` : `Oyuncu A (+${N})`;
+    if (dom.finalCardTitleB) dom.finalCardTitleB.textContent = uiState.mode === 'bot' ? `Cezeri'nin Çırağı (−${N})` : `Oyuncu B (−${N})`;
 
     dom.finalAxisMarker.style.left = `${((pos + N) / (2 * N)) * 100}%`;
     dom.finalAxisMarker.textContent = formatSigned(pos);
@@ -3422,7 +3423,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=13', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=14', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
