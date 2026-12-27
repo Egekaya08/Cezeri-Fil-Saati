@@ -3413,6 +3413,7 @@ body[data-theme="ink"] {
 .joker-bar {
   margin-left: auto;
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
@@ -3807,6 +3808,15 @@ body[data-theme="observatory"] .joker-btn.is-armed .joker-sub {
   .start-modes-featured,
   .start-modes-secondary {
     grid-template-columns: 1fr;
+  }
+
+  .joker-bar {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .joker-btn {
+    flex: 1 1 auto;
   }
 }
 

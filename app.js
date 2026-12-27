@@ -1858,7 +1858,13 @@
     if (fallbackHards.length > 0) return fallbackHards[Math.floor(Math.random() * fallbackHards.length)];
 
     const base = uiState.allQuestions.length ? uiState.allQuestions : FALLBACK_QUESTIONS;
-    const externalHards = base.filter((q) => q && q.difficulty === 'Zor' && !uiState.usedQuestionIds.has(q.id));
+    const catFilter = uiState.filters.cat;
+    const sameCatHards = base.filter((q) => q && q.difficulty === 'Zor'
+      && (catFilter === 'all' || getCategoryGroup(q) === catFilter)
+      && !uiState.usedQuestionIds.has(q.id));
+    const externalHards = sameCatHards.length > 0
+      ? sameCatHards
+      : base.filter((q) => q && q.difficulty === 'Zor' && !uiState.usedQuestionIds.has(q.id));
     if (externalHards.length > 0) {
       const picked = externalHards[Math.floor(Math.random() * externalHards.length)];
       const existingIdx = uiState.questions.findIndex((q) => q.id === picked.id);
@@ -1869,9 +1875,13 @@
     return (uiState.durum.questionIndex + 1) % Math.max(1, uiState.questions.length);
   }
 
-  function advanceToUnusedQuestionIfNeeded() {
+  function advanceToUnusedQuestionIfNeeded(lastAnsweredId = null) {
     const list = uiState.questions;
-    if (!list.length || uiState.usedQuestionIds.size >= list.length) return;
+    if (!list.length) return;
+    if (list.every((q) => q && uiState.usedQuestionIds.has(q.id))) {
+      uiState.usedQuestionIds.clear();
+      if (lastAnsweredId && list.length > 1) uiState.usedQuestionIds.add(lastAnsweredId);
+    }
     let guard = 0;
     while (guard < list.length && list[uiState.durum.questionIndex] && uiState.usedQuestionIds.has(list[uiState.durum.questionIndex].id)) {
       uiState.durum.questionIndex = (uiState.durum.questionIndex + 1) % list.length;
@@ -2095,7 +2105,9 @@
     }
 
     uiState.turnNumber += 1;
+    if (q.id) uiState.usedQuestionIds.add(q.id);
     uiState.durum.questionIndex = (uiState.durum.questionIndex + 1) % uiState.questions.length;
+    advanceToUnusedQuestionIfNeeded(q.id);
     renderClockAxis();
     updateSoloTimerUI();
     renderActiveStage();
@@ -2250,7 +2262,7 @@
         durum.winner = 'B';
       } else {
         durum.questionIndex = (durum.questionIndex + 1) % uiState.questions.length;
-        advanceToUnusedQuestionIfNeeded();
+        advanceToUnusedQuestionIfNeeded(answeredQuestion?.id);
         durum.activePlayer = rakip;
       }
 
@@ -2312,7 +2324,7 @@
 
     const dogruId = answeredQuestion.dogruId !== undefined ? answeredQuestion.dogruId : answeredQuestion.correctIndex;
     if (answeredQuestion && answeredQuestion.id) uiState.usedQuestionIds.add(answeredQuestion.id);
-    if (durum.status === STATUS_PLAYING) advanceToUnusedQuestionIfNeeded();
+    if (durum.status === STATUS_PLAYING) advanceToUnusedQuestionIfNeeded(answeredQuestion?.id);
     const isCorrect = secenekId === dogruId;
     const shieldUsed = uiState.jokers.armedShield === true;
     uiState.jokers.armedShield = false;
@@ -2554,6 +2566,7 @@
 
   function normalizeRoomCode(raw) {
     const clean = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (/^\d{4}$/.test(clean)) return `CEZ-${clean}`;
     return clean.startsWith('CEZ') && clean.length >= 7 ? `CEZ-${clean.slice(3, 7)}` : clean;
   }
 
@@ -3811,7 +3824,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=19', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=20', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -4124,13 +4137,14 @@
       navigator.serviceWorker.register('./service-worker.js').catch(() => {});
     }
 
-    const inviteCode = new URLSearchParams(window.location.search).get('oda');
-    if (inviteCode) {
+    const rawInvite = new URLSearchParams(window.location.search).get('oda');
+    const normalizedInvite = normalizeRoomCode(rawInvite);
+    if (normalizedInvite && normalizedInvite.length >= 4) {
       hideStartScreen();
       setMode('online', { skipHistory: true });
       pushRoute('#/oyun/online', true);
-      dom.onlineRoomInput.value = normalizeRoomCode(inviteCode);
-      dom.onlineHintText.textContent = `Davet kodu algılandı (${dom.onlineRoomInput.value}). "Katıl" butonuna basın.`;
+      dom.onlineRoomInput.value = normalizedInvite;
+      dom.onlineHintText.textContent = `Davet kodu algılandı (${normalizedInvite}). "Katıl" butonuna basın.`;
     } else {
       const initialHash = window.location.hash;
       if (initialHash === '#/mod-sec') {
