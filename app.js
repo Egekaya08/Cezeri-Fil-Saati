@@ -919,12 +919,17 @@
       thinking: false
     },
     jokers: {
-      A: { shield: true, hint: true },
-      B: { shield: true, hint: true },
+      A: { shield: true, hint: true, sabotage: true },
+      B: { shield: true, hint: true, sabotage: true },
       armedShield: false,
       eliminatedIndices: []
     },
+    streaks: { A: 0, B: 0 },
+    forcingLock: false,
+    sabotageTarget: null,
+    sabotageActiveFor: null,
     missedQuestions: [],
+    usedQuestionIds: new Set(),
     mechSim: {
       active: false,
       step: 0,
@@ -949,6 +954,9 @@
     solo: {
       durationSec: 90,
       remainingMs: 90000,
+      variant: 'classic',
+      faultRemainingMs: 15000,
+      faultCount: 0,
       running: false,
       finished: false,
       won: false,
@@ -995,6 +1003,7 @@
     startSettingsBtn: document.getElementById('startSettingsBtn'),
     startPhoneQrBtn: document.getElementById('startPhoneQrBtn'),
     howToModal: document.getElementById('howToModal'),
+    howToWinRuleTitle: document.getElementById('howToWinRuleTitle'),
     closeHowToBtn: document.getElementById('closeHowToBtn'),
     closeHowToXBtn: document.getElementById('closeHowToXBtn'),
     phoneQrModal: document.getElementById('phoneQrModal'),
@@ -1009,6 +1018,7 @@
     startSoloPreviewTime: document.getElementById('startSoloPreviewTime'),
     startSoloSecReadout: document.getElementById('startSoloSecReadout'),
     startSoloRange: document.getElementById('startSoloRange'),
+    startSoloVariantDesc: document.getElementById('startSoloVariantDesc'),
     startSoloLaunchBtn: document.getElementById('startSoloLaunchBtn'),
 
     // Sade Üst Çubuk
@@ -1073,6 +1083,7 @@
     soloTimerDisplay: document.getElementById('soloTimerDisplay'),
     soloTimerFill: document.getElementById('soloTimerFill'),
     soloPartsCount: document.getElementById('soloPartsCount'),
+    soloFaultBadge: document.getElementById('soloFaultBadge'),
     soloWrongCount: document.getElementById('soloWrongCount'),
     soloBestRecord: document.getElementById('soloBestRecord'),
 
@@ -1106,6 +1117,8 @@
     cardB: document.getElementById('cardPlayerB'),
     turnTagA: document.getElementById('turnTagA'),
     turnTagB: document.getElementById('turnTagB'),
+    streakBadgeA: document.getElementById('streakBadgeA'),
+    streakBadgeB: document.getElementById('streakBadgeB'),
     lockBadgeA: document.getElementById('lockBadgeA'),
     lockBadgeB: document.getElementById('lockBadgeB'),
     distLabelA: document.getElementById('distLabelA'),
@@ -1130,6 +1143,7 @@
     blockedTurnTitle: document.getElementById('blockedTurnTitle'),
     blockedTurnDesc: document.getElementById('blockedTurnDesc'),
     resolveBlockBtn: document.getElementById('resolveBlockBtn'),
+    forceLockBtn: document.getElementById('forceLockBtn'),
     questionContentWrap: document.getElementById('questionContentWrap'),
     questionNumberTag: document.getElementById('questionNumberTag'),
     questionCategoryTag: document.getElementById('questionCategoryTag'),
@@ -1137,6 +1151,7 @@
     jokerBar: document.getElementById('jokerBar'),
     jokerShieldBtn: document.getElementById('jokerShieldBtn'),
     jokerHintBtn: document.getElementById('jokerHintBtn'),
+    jokerSabotageBtn: document.getElementById('jokerSabotageBtn'),
     soloNoteBanner: document.getElementById('soloNoteBanner'),
     questionText: document.getElementById('questionText'),
     optionsList: document.getElementById('optionsList'),
@@ -1542,6 +1557,10 @@
     dom.cardB.classList.toggle('is-locked', blocked.B);
     dom.lockBadgeA.classList.toggle('is-hidden', !blocked.A);
     dom.lockBadgeB.classList.toggle('is-hidden', !blocked.B);
+    dom.streakBadgeA?.classList.toggle('is-hidden', isFinished || uiState.streaks.A < 2);
+    dom.streakBadgeB?.classList.toggle('is-hidden', isFinished || uiState.streaks.B < 2);
+    if (dom.streakBadgeA && uiState.streaks.A >= 2) dom.streakBadgeA.textContent = `⚙ ${uiState.streaks.A}/3 Seri`;
+    if (dom.streakBadgeB && uiState.streaks.B >= 2) dom.streakBadgeB.textContent = `⚙ ${uiState.streaks.B}/3 Seri`;
 
     updateSimControls();
   }
@@ -1587,7 +1606,7 @@
       if (dom.postGameCard) {
         dom.postGameCard.classList.remove('is-hidden');
         dom.postGameTitle.textContent = isInspectMode
-          ? 'Cezeri Fil Saati · Etkileşimli İnceleme'
+          ? 'Fil Saati İnceleme'
           : isSoloOver
             ? (uiState.solo.won ? 'Fil Saati Tamamlandı!' : 'Süre Doldu')
             : (uiState.mode === 'bot' && uiState.durum.winner === 'B'
@@ -1620,7 +1639,7 @@
     }
 
     const { status, activePlayer, blocked, questionIndex } = uiState.durum;
-    if (uiState.mode !== 'solo' && status === STATUS_PLAYING && blocked[activePlayer]) {
+    if (uiState.mode !== 'solo' && status === STATUS_PLAYING && blocked[activePlayer] && !uiState.forcingLock) {
       const nextPlayer = Rakip(activePlayer);
       const isBotTurn = uiState.mode === 'bot' && activePlayer === 'B';
       const isMyTurn = !isBotTurn && (uiState.mode !== 'online' || uiState.online.role === activePlayer);
@@ -1630,12 +1649,16 @@
         ? "Cezeri'nin Çırağı bu turda kilitli"
         : `Oyuncu ${activePlayer} bu turda kilitli`;
       dom.blockedTurnDesc.textContent = isMyTurn
-        ? `Yanlış cevap nedeniyle bu tur pas geçiliyor. Devam etmek için tıkla (${oyuncuDative(nextPlayer)} geçer).`
+        ? `Yanlış cevap nedeniyle bu tur pas geçiliyor. Devam etmek için tıkla (${oyuncuDative(nextPlayer)} geçer) ya da zor soruyla kilidi zorla (bilirsen +1, bilemezsen −1 gerileme)!`
         : isBotTurn
           ? 'Yanlış cevap nedeniyle bot bu tur pas geçiyor...'
           : `Yanlış cevap nedeniyle rakip bu tur pas geçiyor; devam etmesi bekleniyor...`;
       dom.resolveBlockBtn.disabled = !isMyTurn;
       dom.resolveBlockBtn.textContent = isMyTurn ? `Devam Et → Oyuncu ${nextPlayer}` : 'Bekleniyor...';
+      if (dom.forceLockBtn) {
+        dom.forceLockBtn.classList.toggle('is-hidden', !isMyTurn);
+        dom.forceLockBtn.disabled = !isMyTurn;
+      }
       if (isBotTurn) scheduleBotTurn();
       return;
     }
@@ -1644,9 +1667,17 @@
     if (!q) return;
 
     dom.questionNumberTag.textContent = `Soru #${questionIndex + 1}`;
-    dom.questionCategoryTag.textContent = q.category;
+    dom.questionCategoryTag.textContent = uiState.forcingLock
+      ? `${q.category} · ⚡ Kilit Zorlama`
+      : uiState.sabotageActiveFor === activePlayer
+        ? `${q.category} · ⛨ Sabotaj`
+        : q.category;
 
-    if (uiState.mode === 'online' && uiState.online.role) {
+    if (uiState.forcingLock) {
+      dom.inlineStatusNote.textContent = '⚡ KİLİDİ ZORLA — Bil: +1 · Yanlış: −1 Gerile!';
+    } else if (uiState.sabotageActiveFor === activePlayer) {
+      dom.inlineStatusNote.textContent = '⛨ Kum Tıkacı: Rakip sana Üstat (Zor) sorusu gönderdi!';
+    } else if (uiState.mode === 'online' && uiState.online.role) {
       dom.inlineStatusNote.textContent = activePlayer === uiState.online.role
         ? 'Sıra Sende'
         : `Rakip (Oyuncu ${activePlayer}) yanıtlıyor...`;
@@ -1728,13 +1759,17 @@
         return;
       }
 
-      if (isTurn && isLocked) {
+      if (isTurn && isLocked && !uiState.forcingLock) {
         statusEl.textContent = '🔒 Kilitli';
         bodyEl.innerHTML = `
-          <div class="split-wait-msg"><strong>🔒 Bu Turda Kilitlisin</strong>Yanlış cevap nedeniyle bu tur pas geçiliyor. Devam etmek için tıkla.</div>
-          <button class="primary-brass-btn" type="button" data-split-unlock="${player}">Devam Et →</button>
+          <div class="split-wait-msg"><strong>🔒 Bu Turda Kilitlisin</strong>Yanlış cevap nedeniyle bu tur pas geçiliyor. Devam etmek için tıkla veya kilidi zorla!</div>
+          <div class="split-lock-actions">
+            <button class="primary-brass-btn" type="button" data-split-unlock="${player}">Devam Et →</button>
+            <button class="risk-cinnabar-btn" type="button" data-split-force="${player}">⚡ Kilidi Zorla</button>
+          </div>
         `;
         bodyEl.querySelector('[data-split-unlock]')?.addEventListener('click', () => processPlayerAction(null, true));
+        bodyEl.querySelector('[data-split-force]')?.addEventListener('click', handleForceLockClick);
         return;
       }
 
@@ -1777,11 +1812,12 @@
       if (uiState.online.role === 'B') {
         // Çift tıklama yarışını engellemek için misafir butonlarını yanıt dönene dek kilitle
         const useShield = uiState.jokers.armedShield === true;
+        const useSabotage = uiState.sabotageTarget === 'A';
         uiState.jokers.armedShield = false;
         uiState.jokers.eliminatedIndices = [];
         dom.optionsList.querySelectorAll('.option-btn').forEach((b) => { b.disabled = true; });
         dom.inlineStatusNote.textContent = 'Hamle gönderiliyor...';
-        sendOnlineMessage({ type: 'PLAYER_ACTION', secenekId: idx, useShield });
+        sendOnlineMessage({ type: 'PLAYER_ACTION', secenekId: idx, useShield, useSabotage });
         return;
       }
       processPlayerAction(idx, true);
@@ -1803,6 +1839,80 @@
       return;
     }
     processPlayerAction(null, false);
+  }
+
+  function pickHardQuestionIndex() {
+    const unusedHards = [];
+    const fallbackHards = [];
+    uiState.questions.forEach((q, idx) => {
+      if (q && q.difficulty === 'Zor' && idx !== uiState.durum.questionIndex) {
+        if (!uiState.usedQuestionIds.has(q.id)) unusedHards.push(idx);
+        else fallbackHards.push(idx);
+      }
+    });
+    if (unusedHards.length > 0) return unusedHards[Math.floor(Math.random() * unusedHards.length)];
+    if (fallbackHards.length > 0) return fallbackHards[Math.floor(Math.random() * fallbackHards.length)];
+
+    const base = uiState.allQuestions.length ? uiState.allQuestions : FALLBACK_QUESTIONS;
+    const externalHards = base.filter((q) => q && q.difficulty === 'Zor' && !uiState.usedQuestionIds.has(q.id));
+    if (externalHards.length > 0) {
+      const picked = externalHards[Math.floor(Math.random() * externalHards.length)];
+      const existingIdx = uiState.questions.findIndex((q) => q.id === picked.id);
+      if (existingIdx >= 0) return existingIdx;
+      uiState.questions.push(picked);
+      return uiState.questions.length - 1;
+    }
+    return (uiState.durum.questionIndex + 1) % Math.max(1, uiState.questions.length);
+  }
+
+  function advanceToUnusedQuestionIfNeeded() {
+    const list = uiState.questions;
+    if (!list.length || uiState.usedQuestionIds.size >= list.length) return;
+    let guard = 0;
+    while (guard < list.length && list[uiState.durum.questionIndex] && uiState.usedQuestionIds.has(list[uiState.durum.questionIndex].id)) {
+      uiState.durum.questionIndex = (uiState.durum.questionIndex + 1) % list.length;
+      guard += 1;
+    }
+  }
+
+  function applyPendingSabotageForActivePlayer() {
+    const durum = uiState.durum;
+    if (durum.status !== STATUS_PLAYING) return;
+    if (uiState.sabotageTarget && durum.activePlayer === uiState.sabotageTarget && !durum.blocked[durum.activePlayer]) {
+      durum.questionIndex = pickHardQuestionIndex();
+      uiState.sabotageActiveFor = uiState.sabotageTarget;
+      uiState.sabotageTarget = null;
+    } else {
+      uiState.sabotageActiveFor = null;
+    }
+  }
+
+  function activateForceLockLocally() {
+    const durum = uiState.durum;
+    if (durum.status !== STATUS_PLAYING || !durum.blocked[durum.activePlayer] || uiState.forcingLock) return;
+    uiState.forcingLock = true;
+    uiState.jokers.armedShield = false;
+    uiState.jokers.eliminatedIndices = [];
+    durum.questionIndex = pickHardQuestionIndex();
+    playMechanicalSound('unlock');
+    renderActiveStage();
+    renderSplitArena();
+  }
+
+  function handleForceLockClick() {
+    const durum = uiState.durum;
+    if (durum.status !== STATUS_PLAYING || !durum.blocked[durum.activePlayer]) return;
+    if (uiState.mode === 'online') {
+      if (uiState.online.status !== 'connected' || durum.activePlayer !== uiState.online.role) return;
+      if (uiState.online.role === 'B') {
+        sendOnlineMessage({ type: 'FORCE_LOCK' });
+        return;
+      }
+      activateForceLockLocally();
+      broadcastOnlineSync();
+      return;
+    }
+    activateForceLockLocally();
   }
 
   /* ==========================================================================
@@ -1843,6 +1953,15 @@
     dom.soloTimerFill.classList.toggle('is-urgent', urgent);
     dom.soloWrongCount.textContent = String(uiState.solo.wrongCount);
     dom.soloBestRecord.textContent = loadSoloBestText();
+    if (dom.soloFaultBadge) {
+      const showFault = uiState.mode === 'solo' && uiState.solo.variant === 'fault' && uiState.solo.running;
+      dom.soloFaultBadge.classList.toggle('is-hidden', !showFault);
+      if (showFault) {
+        const secLeft = Math.max(1, Math.ceil(uiState.solo.faultRemainingMs / 1000));
+        dom.soloFaultBadge.textContent = `⚠ Arıza: ${secLeft} sn`;
+        dom.soloFaultBadge.classList.toggle('is-urgent', secLeft <= 5);
+      }
+    }
   }
 
   function stopSoloTimer() {
@@ -1861,6 +1980,7 @@
     uiState.turnNumber = 1;
     uiState.durum = createInitialDurum();
     uiState.missedQuestions = [];
+    uiState.usedQuestionIds = new Set();
     uiState.soloScoreSaved = false;
     resetJokers();
     if (dom.soloNoteBanner) {
@@ -1871,6 +1991,8 @@
     uiState.questions = shuffleArray(pool);
 
     uiState.solo.remainingMs = uiState.solo.durationSec * 1000;
+    uiState.solo.faultRemainingMs = 15000;
+    uiState.solo.faultCount = 0;
     uiState.solo.running = true;
     uiState.solo.finished = false;
     uiState.solo.won = false;
@@ -1881,8 +2003,28 @@
     uiState.solo.timerId = window.setInterval(() => {
       if (!uiState.solo.running) return;
       const now = Date.now();
-      uiState.solo.remainingMs -= (now - lastTick);
+      const deltaMs = now - lastTick;
       lastTick = now;
+      uiState.solo.remainingMs -= deltaMs;
+
+      if (uiState.solo.variant === 'fault' && uiState.solo.remainingMs > 0) {
+        uiState.solo.faultRemainingMs -= deltaMs;
+        if (uiState.solo.faultRemainingMs <= 0) {
+          uiState.solo.faultRemainingMs = 15000;
+          uiState.solo.faultCount += 1;
+          if (uiState.buildLevel > 0) {
+            uiState.buildLevel = Math.max(0, uiState.buildLevel - 1);
+            renderBuildProgress(0);
+            renderClockAxis();
+            playMechanicalSound('wrong');
+            if (dom.soloNoteBanner) {
+              dom.soloNoteBanner.className = 'solo-note-banner is-bad';
+              dom.soloNoteBanner.textContent = `⚠ Mekanik Arıza (#${uiState.solo.faultCount})! 1 parça gevşedi (${uiState.buildLevel}/${BUILD_MAX}) — hızlıca onar!`;
+            }
+          }
+        }
+      }
+
       if (uiState.solo.remainingMs <= 0) {
         uiState.solo.remainingMs = 0;
         finishSoloRun(false);
@@ -1909,6 +2051,7 @@
     if (secenekId === dogruId) {
       playMechanicalSound('correct');
       uiState.solo.correctCount += 1;
+      uiState.solo.faultRemainingMs = 15000;
       uiState.buildLevel = Math.min(BUILD_MAX, uiState.buildLevel + 1);
       uiState.gearRotation += 45;
       triggerTempClass(dom.clockStage, 'is-pulsing-up', 420);
@@ -2022,21 +2165,135 @@
     const oyuncu = durum.activePlayer;
     const rakip = Rakip(oyuncu);
     const wasBlocked = durum.blocked[oyuncu] === true;
+    const wasForcingLock = uiState.forcingLock === true && wasBlocked;
     const answeredQuestion = AktifSoru(durum, uiState.questions);
     const oldPos = durum.pos;
 
     uiState.prevPos = oldPos;
     uiState.inlineStatus = '';
+    uiState.forcingLock = false;
+    uiState.sabotageActiveFor = null;
+
+    if (wasForcingLock) {
+      // ⚡ Kilidi Zorla Riski: Doğru → kilidi kır +1 ilerle; Yanlış → kilidi aç ama rakip yönüne −1 gerile!
+      if (answeredQuestion && answeredQuestion.id) uiState.usedQuestionIds.add(answeredQuestion.id);
+      const dogruId = answeredQuestion.dogruId !== undefined ? answeredQuestion.dogruId : answeredQuestion.correctIndex;
+      const forceRight = secenekId === dogruId;
+      durum.blocked[oyuncu] = false;
+      uiState.jokers.armedShield = false;
+      uiState.jokers.eliminatedIndices = [];
+
+      dom.optionsList.querySelectorAll('.option-btn').forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === dogruId) btn.classList.add('is-correct');
+        else if (idx === secenekId && !forceRight) btn.classList.add('is-wrong');
+        else btn.classList.add('is-muted');
+      });
+
+      clearDeltaChips();
+      let newlyBuilt = 0;
+      const actorLabel = (uiState.mode === 'bot' && oyuncu === 'B') ? "Cezeri'nin Çırağı" : `Oyuncu ${oyuncu}`;
+
+      if (forceRight) {
+        playMechanicalSound('correct');
+        uiState.stats[oyuncu].correct += 1;
+        uiState.streaks[oyuncu] = 1;
+        if (oyuncu === 'A') durum.pos = Math.min(N, durum.pos + 1);
+        else durum.pos = Math.max(-N, durum.pos - 1);
+        if (uiState.buildLevel < BUILD_MAX) {
+          uiState.buildLevel += 1;
+          newlyBuilt = uiState.buildLevel;
+        }
+        uiState.gearRotation += (oyuncu === 'A' ? 60 : -60);
+        showDeltaChip(oyuncu === 'A' ? dom.deltaFlashA : dom.deltaFlashB, '⚡ +1', 'is-advance');
+        showDeltaChip(oyuncu === 'A' ? dom.deltaFlashB : dom.deltaFlashA, '−1', 'is-regress');
+        uiState.inlineStatus = `⚡ ${actorLabel} kilidi kırdı (+1)!`;
+        uiState.splitFeedback = { player: oyuncu, text: `⚡ Kilit Kırıldı! (${formatSigned(oldPos)} → ${formatSigned(durum.pos)})`, good: true };
+        dom.feedbackBox.classList.remove('is-hidden', 'feedback-wrong');
+        dom.feedbackBox.classList.add('feedback-correct');
+        dom.feedbackTitle.textContent = `⚡ Kilit Kırıldı — ${actorLabel}`;
+        dom.feedbackImpact.textContent = `Konum: ${formatSigned(durum.pos)} · Parça ${uiState.buildLevel}/${BUILD_MAX}`;
+        dom.feedbackExplanation.textContent = answeredQuestion.explanation;
+      } else {
+        playMechanicalSound('wrong');
+        uiState.stats[oyuncu].wrong += 1;
+        uiState.streaks[oyuncu] = 0;
+        recordMissedQuestion(answeredQuestion, actorLabel, secenekId);
+        // Rakip yönüne −1 gerileme cezası
+        if (oyuncu === 'A') durum.pos = Math.max(-N, durum.pos - 1);
+        else durum.pos = Math.min(N, durum.pos + 1);
+        uiState.gearRotation += (oyuncu === 'A' ? -45 : 45);
+        showDeltaChip(oyuncu === 'A' ? dom.deltaFlashA : dom.deltaFlashB, '⚡ −1 Gerileme', 'is-regress');
+        showDeltaChip(oyuncu === 'A' ? dom.deltaFlashB : dom.deltaFlashA, '+1', 'is-advance');
+        uiState.inlineStatus = `⚡ ${actorLabel} kilidi kıramadı (−1 geriledi)!`;
+        uiState.splitFeedback = { player: oyuncu, text: `⚡ Risk Kaybedildi (${formatSigned(oldPos)} → ${formatSigned(durum.pos)})`, good: false };
+        dom.feedbackBox.classList.remove('is-hidden', 'feedback-correct');
+        dom.feedbackBox.classList.add('feedback-wrong');
+        dom.feedbackTitle.textContent = `⚡ Kilit Zorlaması Başarısız — ${actorLabel} (−1)`;
+        dom.feedbackImpact.textContent = `Konum geriledi (${formatSigned(durum.pos)})`;
+        dom.feedbackExplanation.textContent = `Doğru: "${answeredQuestion.options[dogruId]}". ${answeredQuestion.explanation}`;
+      }
+
+      if (durum.pos >= N) {
+        durum.status = STATUS_FINISHED;
+        durum.winner = 'A';
+      } else if (durum.pos <= -N) {
+        durum.status = STATUS_FINISHED;
+        durum.winner = 'B';
+      } else {
+        durum.questionIndex = (durum.questionIndex + 1) % uiState.questions.length;
+        advanceToUnusedQuestionIfNeeded();
+        durum.activePlayer = rakip;
+      }
+
+      renderBuildProgress(newlyBuilt);
+      renderClockAxis();
+      if (durum.status === STATUS_FINISHED) {
+        uiState.awaitingContinue = false;
+        stopAutoSim();
+        playMechanicalSound('win');
+        const finalStage = uiState.buildLevel < BUILD_MAX ? BUILD_MAX : 0;
+        uiState.buildLevel = BUILD_MAX;
+        renderBuildProgress(finalStage);
+        renderClockAxis();
+        renderPlayerCards();
+        renderActiveStage();
+        renderSplitArena();
+        dom.feedbackBox.classList.add('is-hidden');
+        clearVictoryTimer();
+        uiState.victoryTimerId = window.setTimeout(openDuelVictoryModal, instantAdvance ? 280 : 480);
+        return;
+      }
+      if (instantAdvance) {
+        uiState.turnNumber += 1;
+        uiState.awaitingContinue = false;
+        applyPendingSabotageForActivePlayer();
+        renderPlayerCards();
+        renderActiveStage();
+        renderSplitArena();
+      } else {
+        uiState.awaitingContinue = true;
+        const isBotNext = uiState.mode === 'bot' && rakip === 'B';
+        dom.nextTurnBtn.textContent = durum.blocked[rakip]
+          ? (isBotNext ? 'Devam (Bot Kilitli) →' : `Devam (Oyuncu ${rakip} Kilitli) →`)
+          : (isBotNext ? "Sıra Cezeri'nin Çırağı'nda →" : `Sıra ${oyuncuLocative(rakip)} →`);
+        renderPlayerCards();
+        dom.nextTurnBtn.focus();
+      }
+      return;
+    }
 
     CevapIsle(durum, oyuncu, secenekId, uiState.questions);
 
     if (wasBlocked) {
       playMechanicalSound('unlock');
+      uiState.streaks[oyuncu] = 0;
       clearDeltaChips();
       triggerTempClass(oyuncu === 'A' ? dom.cardA : dom.cardB, 'is-block-triggered', 560);
       uiState.inlineStatus = `Oyuncu ${oyuncu} kilidi açıldı → Sıra ${durum.activePlayer}`;
       uiState.splitFeedback = { player: oyuncu, text: '🔓 Kilit Açıldı · Sıra Devredildi', good: true };
       uiState.turnNumber += 1;
+      applyPendingSabotageForActivePlayer();
 
       renderClockAxis();
       renderPlayerCards();
@@ -2046,6 +2303,8 @@
     }
 
     const dogruId = answeredQuestion.dogruId !== undefined ? answeredQuestion.dogruId : answeredQuestion.correctIndex;
+    if (answeredQuestion && answeredQuestion.id) uiState.usedQuestionIds.add(answeredQuestion.id);
+    if (durum.status === STATUS_PLAYING) advanceToUnusedQuestionIfNeeded();
     const isCorrect = secenekId === dogruId;
     const shieldUsed = uiState.jokers.armedShield === true;
     uiState.jokers.armedShield = false;
@@ -2064,40 +2323,68 @@
     if (isCorrect) {
       playMechanicalSound('correct');
       uiState.stats[oyuncu].correct += 1;
+      uiState.streaks[oyuncu] += 1;
+      let streakBoosted = false;
+
+      if (uiState.streaks[oyuncu] >= 3 && durum.status === STATUS_PLAYING) {
+        // ⚙ 3'lü Seri: Çarklar Hızlandı (+2 toplam adım!)
+        streakBoosted = true;
+        uiState.streaks[oyuncu] = 0;
+        if (oyuncu === 'A') durum.pos = Math.min(N, durum.pos + 1);
+        else durum.pos = Math.max(-N, durum.pos - 1);
+        if (durum.pos >= N) {
+          durum.status = STATUS_FINISHED;
+          durum.winner = 'A';
+        } else if (durum.pos <= -N) {
+          durum.status = STATUS_FINISHED;
+          durum.winner = 'B';
+        }
+        playMechanicalSound('win');
+      }
+
       if (uiState.buildLevel < BUILD_MAX) {
         uiState.buildLevel += 1;
         newlyBuilt = uiState.buildLevel;
       }
 
+      const stepTag = streakBoosted ? '+2 ⚡' : '+1';
+      const oppTag = streakBoosted ? '−2' : '−1';
       if (oyuncu === 'A') {
-        uiState.gearRotation += 45;
+        uiState.gearRotation += streakBoosted ? 90 : 45;
         triggerTempClass(dom.clockStage, 'is-pulsing-up', 460);
-        showDeltaChip(dom.deltaFlashA, '+1', 'is-advance');
-        showDeltaChip(dom.deltaFlashB, '−1', 'is-regress');
+        showDeltaChip(dom.deltaFlashA, stepTag, 'is-advance');
+        showDeltaChip(dom.deltaFlashB, oppTag, 'is-regress');
         triggerTempClass(dom.cardB, 'is-regressed', 620);
       } else {
-        uiState.gearRotation -= 45;
+        uiState.gearRotation -= streakBoosted ? 90 : 45;
         triggerTempClass(dom.clockStage, 'is-pulsing-down', 460);
-        showDeltaChip(dom.deltaFlashB, '+1', 'is-advance');
-        showDeltaChip(dom.deltaFlashA, '−1', 'is-regress');
+        showDeltaChip(dom.deltaFlashB, stepTag, 'is-advance');
+        showDeltaChip(dom.deltaFlashA, oppTag, 'is-regress');
         triggerTempClass(dom.cardA, 'is-regressed', 620);
       }
 
       uiState.splitFeedback = {
         player: oyuncu,
-        text: `✓ Doğru! (${formatSigned(oldPos)} → ${formatSigned(durum.pos)})`,
+        text: streakBoosted
+          ? `⚙ 3'lü Seri! Çarklar Hızlandı (${formatSigned(oldPos)} → ${formatSigned(durum.pos)})`
+          : `✓ Doğru! (${formatSigned(oldPos)} → ${formatSigned(durum.pos)})`,
         good: true
       };
 
       const actorLabel = (uiState.mode === 'bot' && oyuncu === 'B') ? "Cezeri'nin Çırağı" : `Oyuncu ${oyuncu}`;
-      uiState.inlineStatus = `✓ ${actorLabel} bildi (${formatSigned(durum.pos)})`;
+      uiState.inlineStatus = streakBoosted
+        ? `⚙ 3'lü Seri! ${actorLabel} çarkları hızlandırdı (+2 → ${formatSigned(durum.pos)})`
+        : `✓ ${actorLabel} bildi (${formatSigned(durum.pos)})`;
       dom.feedbackBox.classList.remove('is-hidden', 'feedback-wrong');
       dom.feedbackBox.classList.add('feedback-correct');
-      dom.feedbackTitle.textContent = `Doğru — ${actorLabel}`;
+      dom.feedbackTitle.textContent = streakBoosted
+        ? `⚙ 3'lü Seri! Çarklar Hızlandı (+2) — ${actorLabel}`
+        : `Doğru — ${actorLabel}`;
       dom.feedbackImpact.textContent = `Konum: ${formatSigned(durum.pos)} · Parça ${uiState.buildLevel}/${BUILD_MAX}`;
       dom.feedbackExplanation.textContent = answeredQuestion.explanation;
     } else {
       uiState.stats[oyuncu].wrong += 1;
+      uiState.streaks[oyuncu] = 0;
       const actorLabel = (uiState.mode === 'bot' && oyuncu === 'B') ? "Cezeri'nin Çırağı" : `Oyuncu ${oyuncu}`;
       recordMissedQuestion(answeredQuestion, actorLabel, secenekId);
 
@@ -2158,6 +2445,7 @@
     if (instantAdvance) {
       uiState.turnNumber += 1;
       uiState.awaitingContinue = false;
+      applyPendingSabotageForActivePlayer();
       renderPlayerCards();
       renderActiveStage();
       renderSplitArena();
@@ -2176,6 +2464,7 @@
     if (!uiState.awaitingContinue || uiState.durum.status !== STATUS_PLAYING) return;
     uiState.awaitingContinue = false;
     uiState.turnNumber += 1;
+    applyPendingSabotageForActivePlayer();
     renderClockAxis();
     renderPlayerCards();
     renderActiveStage();
@@ -2358,6 +2647,10 @@
       turnNumber: uiState.turnNumber,
       gearRotation: uiState.gearRotation,
       stats: uiState.stats,
+      streaks: uiState.streaks,
+      forcingLock: uiState.forcingLock,
+      sabotageTarget: uiState.sabotageTarget,
+      sabotageActiveFor: uiState.sabotageActiveFor,
       missedQuestions: uiState.missedQuestions,
       inlineStatus: uiState.inlineStatus,
       questionIds: uiState.questions.map((q) => q.id)
@@ -2390,6 +2683,12 @@
     uiState.turnNumber = Number(msg.turnNumber) || 1;
     uiState.gearRotation = Number(msg.gearRotation) || 0;
     if (msg.stats && msg.stats.A && msg.stats.B) uiState.stats = msg.stats;
+    if (msg.streaks && typeof msg.streaks.A === 'number' && typeof msg.streaks.B === 'number') {
+      uiState.streaks = { A: msg.streaks.A, B: msg.streaks.B };
+    }
+    uiState.forcingLock = msg.forcingLock === true;
+    uiState.sabotageTarget = msg.sabotageTarget || null;
+    uiState.sabotageActiveFor = msg.sabotageActiveFor || null;
     uiState.missedQuestions = Array.isArray(msg.missedQuestions) ? msg.missedQuestions : [];
     uiState.inlineStatus = msg.inlineStatus || '';
     uiState.awaitingContinue = false;
@@ -2501,7 +2800,14 @@
           uiState.jokers.B.shield = false;
           uiState.jokers.armedShield = true;
         }
+        if (msg.useSabotage === true && uiState.jokers.B.sabotage) {
+          uiState.jokers.B.sabotage = false;
+          uiState.sabotageTarget = 'A';
+        }
         processPlayerAction(msg.secenekId, true);
+        broadcastOnlineSync();
+      } else if (msg.type === 'FORCE_LOCK' && uiState.online.role === 'A' && uiState.durum.activePlayer === 'B') {
+        activateForceLockLocally();
         broadcastOnlineSync();
       } else if (msg.type === 'SYNC_STATE' && uiState.online.role === 'B') {
         applyOnlineSync(msg);
@@ -2928,6 +3234,11 @@
     uiState.inlineStatus = '';
     uiState.splitFeedback = null;
     uiState.missedQuestions = [];
+    uiState.usedQuestionIds = new Set();
+    uiState.streaks = { A: 0, B: 0 };
+    uiState.forcingLock = false;
+    uiState.sabotageTarget = null;
+    uiState.sabotageActiveFor = null;
     resetJokers();
     if (dom.soloNoteBanner) {
       dom.soloNoteBanner.classList.add('is-hidden');
@@ -2952,6 +3263,9 @@
     document.querySelectorAll('[data-win-target]').forEach((b) => {
       b.classList.toggle('is-selected', Number(b.dataset.winTarget) === valid);
     });
+    if (dom.howToWinRuleTitle) {
+      dom.howToWinRuleTitle.textContent = `Hedefe İlk Ulaşan Kazanır (±${valid} · ${valid === 3 ? 'Hızlı' : 'Standart'})`;
+    }
     buildScaleTicks();
     updateZoneHeaderTexts();
     renderClockAxis();
@@ -3064,8 +3378,8 @@
 
   function resetJokers() {
     uiState.jokers = {
-      A: { shield: true, hint: true },
-      B: { shield: true, hint: true },
+      A: { shield: true, hint: true, sabotage: true },
+      B: { shield: true, hint: true, sabotage: true },
       armedShield: false,
       eliminatedIndices: []
     };
@@ -3085,16 +3399,51 @@
       || uiState.awaitingContinue;
 
     const owner = getJokerOwner();
-    const bag = uiState.jokers[owner] || { shield: false, hint: false };
+    const bag = uiState.jokers[owner] || { shield: false, hint: false, sabotage: false };
 
     dom.jokerShieldBtn.classList.toggle('is-armed', uiState.jokers.armedShield);
-    dom.jokerShieldBtn.disabled = isBlockedInput || (!bag.shield && !uiState.jokers.armedShield);
+    dom.jokerShieldBtn.disabled = isBlockedInput || uiState.forcingLock || (!bag.shield && !uiState.jokers.armedShield);
     const shieldTitleEl = dom.jokerShieldBtn.querySelector('.joker-title');
     if (shieldTitleEl) {
       shieldTitleEl.textContent = uiState.jokers.armedShield ? 'Denge Aktif' : 'Denge Çarkı';
     }
 
     dom.jokerHintBtn.disabled = isBlockedInput || !bag.hint || uiState.jokers.eliminatedIndices.length > 0;
+
+    if (dom.jokerSabotageBtn) {
+      const hideSabotage = uiState.mode === 'solo';
+      dom.jokerSabotageBtn.classList.toggle('is-hidden', hideSabotage);
+      const isArmed = uiState.sabotageTarget === Rakip(owner);
+      dom.jokerSabotageBtn.classList.toggle('is-armed', isArmed);
+      dom.jokerSabotageBtn.disabled = hideSabotage || isBlockedInput || (!bag.sabotage && !isArmed);
+      const sabTitle = dom.jokerSabotageBtn.querySelector('.joker-title');
+      if (sabTitle) sabTitle.textContent = isArmed ? 'Tıkaç Hazır' : 'Kum Tıkacı';
+    }
+  }
+
+  function useSabotageJoker() {
+    if (uiState.mode === 'solo') return;
+    const owner = getJokerOwner();
+    const opponent = Rakip(owner);
+    const bag = uiState.jokers[owner];
+    if (!bag || !bag.sabotage || uiState.sabotageTarget === opponent) return;
+    bag.sabotage = false;
+    uiState.sabotageTarget = opponent;
+    playMechanicalSound('unlock');
+    renderJokerBar();
+  }
+
+  function setSoloVariant(variant) {
+    const clean = variant === 'fault' ? 'fault' : 'classic';
+    uiState.solo.variant = clean;
+    document.querySelectorAll('[data-solo-variant]').forEach((b) => {
+      b.classList.toggle('is-selected', b.dataset.soloVariant === clean);
+    });
+    if (dom.startSoloVariantDesc) {
+      dom.startSoloVariantDesc.textContent = clean === 'fault'
+        ? 'Her 15 sn doğru bilmezsen 1 parça gevşer — hızlı çözüp saati onar!'
+        : '6 parçayı süre dolmadan sırayla inşa et.';
+    }
   }
 
   function useShieldJoker() {
@@ -3203,7 +3552,8 @@
       const q = AktifSoru(uiState.durum, uiState.questions);
       if (!q) return;
       const dogruId = q.dogruId !== undefined ? q.dogruId : q.correctIndex;
-      const willBeRight = Math.random() < cfg.accuracy;
+      const effectiveAcc = uiState.sabotageActiveFor === 'B' ? Math.max(0.3, cfg.accuracy - 0.18) : cfg.accuracy;
+      const willBeRight = Math.random() < effectiveAcc;
       const choice = willBeRight ? dogruId : (dogruId + 1 + Math.floor(Math.random() * (q.options.length - 1))) % q.options.length;
       processPlayerAction(choice, true);
     }, cfg.delayMs);
@@ -3453,7 +3803,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=16', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=17', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -3494,6 +3844,9 @@
 
     document.querySelectorAll('[data-start-sec]').forEach((chip) => {
       chip.addEventListener('click', () => updateStartSoloTime(Number(chip.dataset.startSec)));
+    });
+    document.querySelectorAll('[data-solo-variant]').forEach((btn) => {
+      btn.addEventListener('click', () => setSoloVariant(btn.dataset.soloVariant));
     });
     dom.startSoloRange.addEventListener('input', (e) => updateStartSoloTime(Number(e.target.value)));
     dom.startSoloLaunchBtn.addEventListener('click', () => {
@@ -3589,6 +3942,8 @@
     // Jokerler & Mekanizma Simülatörü & Solo Liderlik Kaydı
     dom.jokerShieldBtn?.addEventListener('click', useShieldJoker);
     dom.jokerHintBtn?.addEventListener('click', useHintJoker);
+    dom.jokerSabotageBtn?.addEventListener('click', useSabotageJoker);
+    dom.forceLockBtn?.addEventListener('click', handleForceLockClick);
     dom.mechSimStartBtn?.addEventListener('click', startMechSim);
     dom.mechSimPrevBtn?.addEventListener('click', () => applyMechSimStep(uiState.mechSim.step - 1));
     dom.mechSimNextBtn?.addEventListener('click', () => applyMechSimStep(uiState.mechSim.step + 1));

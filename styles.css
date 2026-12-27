@@ -4106,3 +4106,129 @@ body[data-theme="observatory"] .mech-physics-badge,
 body[data-theme="observatory"] .mech-sim-title {
   color: var(--brass-bright);
 }
+
+/* ==========================================================================
+   V17 GERİLİM & STRATEJİ MEKANİKLERİ: KİLİDİ ZORLA, 3'LÜ SERİ, SABOTAJ, ARIZA
+   ========================================================================== */
+
+/* Bloklu Tur Risk Butonları */
+.blocked-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.risk-cinnabar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 15px;
+  background: var(--cinnabar);
+  color: #FAF4E6;
+  border: 1px solid var(--cinnabar-dark);
+  box-shadow: inset 0 0 0 1px rgba(244, 224, 180, 0.35);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.12s ease;
+}
+
+.risk-cinnabar-btn:hover:not(:disabled) {
+  background: var(--cinnabar-dark);
+  transform: translateY(-1px);
+}
+
+.risk-cinnabar-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* 3'lü Seri ("Çarklar Hızlandı") Rozeti */
+.pill-streak {
+  background: var(--ochre-soft);
+  border: 1px solid var(--brass);
+  color: var(--brass-dark);
+}
+
+/* Sabotaj ("Kum Tıkacı") Joker Kartı */
+.joker-btn.joker-sabotage {
+  border-color: var(--cinnabar-border);
+  color: var(--cinnabar-dark);
+}
+
+.joker-btn.joker-sabotage.is-armed {
+  background: var(--cinnabar);
+  border-color: var(--cinnabar-dark);
+  color: #FAF4E6;
+}
+
+.joker-btn.joker-sabotage.is-armed .joker-sub {
+  color: #F8DFD9;
+}
+
+/* Solo Arıza Modu Seçici & Geri Sayım Rozeti */
+.solo-variant-bar {
+  margin: 10px 0 4px;
+  padding: 9px 11px;
+  background: var(--parchment-card);
+  border: 1px solid var(--brass-hairline);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 8px;
+}
+
+.solo-variant-desc {
+  width: 100%;
+  font-size: 0.76rem;
+  color: var(--ink-secondary);
+}
+
+.solo-fault-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 2px;
+  border: 1px solid var(--cinnabar-border);
+  background: var(--cinnabar-soft);
+  color: var(--cinnabar-dark);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.solo-fault-badge.is-urgent {
+  background: var(--cinnabar);
+  color: #FAF4E6;
+}
+
+.split-lock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+
+.split-lock-actions .primary-brass-btn,
+.split-lock-actions .risk-cinnabar-btn {
+  padding: 7px 10px;
+  font-size: 0.78rem;
+}
+
+body[data-theme="observatory"] .joker-btn.joker-sabotage {
+  color: var(--cinnabar-dark);
+  border-color: var(--cinnabar-border);
+}
+
+body[data-theme="observatory"] .pill-streak {
+  color: var(--brass-bright);
+  border-color: var(--brass);
+}
