@@ -126,7 +126,7 @@
   const AXIS_HALF_SPAN_PX = 254;
 
   // questions.json ile otomatik senkronize edilir
-  const FALLBACK_QUESTIONS =[
+  const FALLBACK_QUESTIONS = [
     {
       "id": "s01",
       "category": "Sıralama Mantığı",
@@ -1297,7 +1297,8 @@
   }
 
   function formatTimeMs(ms) {
-    const clamped = Math.max(0, Math.ceil(ms / 1000));
+    const safeMs = Number.isFinite(Number(ms)) ? Number(ms) : 0;
+    const clamped = Math.max(0, Math.ceil(safeMs / 1000));
     const min = Math.floor(clamped / 60);
     const sec = clamped % 60;
     return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
@@ -1813,17 +1814,20 @@
 
   function loadSoloBestText() {
     try {
-      const val = window.localStorage.getItem(getSoloBestKey(uiState.solo.durationSec));
-      if (val) return formatTimeMs(Number(val));
+      const num = Number(window.localStorage.getItem(getSoloBestKey(uiState.solo.durationSec)));
+      if (Number.isFinite(num) && num > 0) return formatTimeMs(num);
     } catch (_) {}
     return '—';
   }
 
   function saveSoloBestIfBetter(elapsedMs) {
     try {
+      if (!Number.isFinite(elapsedMs) || elapsedMs <= 0) return;
       const key = getSoloBestKey(uiState.solo.durationSec);
-      const prev = window.localStorage.getItem(key);
-      if (!prev || elapsedMs < Number(prev)) window.localStorage.setItem(key, String(elapsedMs));
+      const prev = Number(window.localStorage.getItem(key));
+      if (!Number.isFinite(prev) || prev <= 0 || elapsedMs < prev) {
+        window.localStorage.setItem(key, String(Math.round(elapsedMs)));
+      }
     } catch (_) {}
   }
 
@@ -3307,7 +3311,10 @@
   function loadLeaderboard() {
     try {
       const raw = JSON.parse(window.localStorage.getItem(LEADERBOARD_STORAGE_KEY) || '[]');
-      return Array.isArray(raw) ? raw : [];
+      if (!Array.isArray(raw)) return [];
+      return raw
+        .filter((e) => e && typeof e.name === 'string' && Number.isFinite(Number(e.elapsedMs)) && Number(e.elapsedMs) > 0)
+        .map((e) => ({ name: e.name.slice(0, 22), elapsedMs: Number(e.elapsedMs), durationSec: Number(e.durationSec) || 90 }));
     } catch (_) {
       return [];
     }
@@ -3446,7 +3453,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=15', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=16', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
