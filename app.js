@@ -1674,9 +1674,13 @@
         : q.category;
 
     if (uiState.forcingLock) {
-      dom.inlineStatusNote.textContent = '⚡ KİLİDİ ZORLA — Bil: +1 · Yanlış: −1 Gerile!';
+      dom.inlineStatusNote.textContent = (uiState.mode === 'online' && uiState.online.role !== activePlayer)
+        ? `⚡ Rakip (Oyuncu ${activePlayer}) kilidi zorluyor...`
+        : '⚡ KİLİDİ ZORLA — Bil: +1 · Yanlış: −1 Gerile!';
     } else if (uiState.sabotageActiveFor === activePlayer) {
-      dom.inlineStatusNote.textContent = '⛨ Kum Tıkacı: Rakip sana Üstat (Zor) sorusu gönderdi!';
+      dom.inlineStatusNote.textContent = (uiState.mode === 'online' && uiState.online.role !== activePlayer)
+        ? `⛨ Rakip (Oyuncu ${activePlayer}) sabotaj sorusunu yanıtlıyor...`
+        : '⛨ Kum Tıkacı: Rakip sana Üstat (Zor) sorusu gönderdi!';
     } else if (uiState.mode === 'online' && uiState.online.role) {
       dom.inlineStatusNote.textContent = activePlayer === uiState.online.role
         ? 'Sıra Sende'
@@ -1782,7 +1786,7 @@
         return;
       }
 
-      statusEl.textContent = 'Sıra Sende';
+      statusEl.textContent = uiState.forcingLock ? '⚡ Kilit Zorlama' : 'Sıra Sende';
       if (!q) return;
 
       bodyEl.innerHTML = `<p class="split-question">#${questionIndex + 1} · ${escapeHtml(q.question)}</p><div class="split-options"></div>`;
@@ -2125,14 +2129,18 @@
     dom.soloFinalCard.classList.remove('is-hidden');
     dom.inspectBoardBtn.classList.remove('is-hidden');
 
-    dom.victoryEyebrow.textContent = won ? 'SOLO TAMAMLANDI' : 'SÜRE DOLDU';
+    const isFaultMode = uiState.solo.variant === 'fault';
+    dom.victoryEyebrow.textContent = won
+      ? (isFaultMode ? 'ARIZA MODU TAMAMLANDI' : 'SOLO TAMAMLANDI')
+      : (isFaultMode ? 'SÜRE DOLDU · ARIZA MODU' : 'SÜRE DOLDU');
     dom.victoryCrest.textContent = won ? '✦' : '⏱';
     dom.victoryCrest.className = `victory-crest ${won ? '' : 'winner-b'}`;
     dom.victoryTitle.textContent = won ? 'Fil Saati Kuruldu!' : 'Süre Doldu';
     dom.victoryTitle.className = `victory-title ${won ? '' : 'winner-b'}`;
+    const faultSuffix = isFaultMode ? ` · Arıza: ${uiState.solo.faultCount}` : '';
     dom.victorySubtitle.textContent = won
-      ? `${formatTimeMs(elapsedMs)} sürede 6/6 parça tamamlandı.`
-      : `${uiState.buildLevel} / ${BUILD_MAX} parça inşa edildi.`;
+      ? `${formatTimeMs(elapsedMs)} sürede 6/6 parça tamamlandı${faultSuffix}.`
+      : `${uiState.buildLevel} / ${BUILD_MAX} parça inşa edildi${faultSuffix}.`;
 
     dom.soloFinalParts.textContent = `${uiState.buildLevel} / ${BUILD_MAX}`;
     dom.soloFinalElapsed.textContent = formatTimeMs(elapsedMs);
@@ -3803,7 +3811,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=18', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=19', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
