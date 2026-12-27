@@ -222,18 +222,20 @@
       upward = !upward;
     }
 
-    // Format bilgisi (EC-L, Mask 0)
+    // Format bilgisi (EC-L, Mask 0 — ISO/IEC 18004 Kopya 1 ve Kopya 2)
     const fmt = FORMAT_L[0];
     const fmtBit = (i) => (fmt >>> i) & 1;
     const rowCoords = [0, 1, 2, 3, 4, 5, 7, 8];
     for (let i = 0; i < 8; i += 1) {
       modules[8][rowCoords[i]] = fmtBit(14 - i);
-      modules[size - 1 - i][8] = fmtBit(i);
     }
     const colCoords = [7, 5, 4, 3, 2, 1, 0];
     for (let i = 0; i < 7; i += 1) {
       modules[colCoords[i]][8] = fmtBit(6 - i);
+      modules[size - 1 - i][8] = fmtBit(14 - i);
     }
+    // (size - 8, 8) sabit koyu modül korunur
+    modules[size - 8][8] = 1;
     for (let i = 0; i < 8; i += 1) {
       modules[8][size - 8 + i] = fmtBit(7 - i);
     }
@@ -244,7 +246,7 @@
   function renderQRToSvg(svgEl, text) {
     if (!svgEl) return;
     const { size, modules } = encodeMatrix(text);
-    const quiet = 3;
+    const quiet = 4;
     const total = size + quiet * 2;
     let d = '';
     for (let r = 0; r < size; r += 1) {

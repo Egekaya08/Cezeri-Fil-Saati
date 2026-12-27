@@ -2788,6 +2788,7 @@
 
   function setMode(newMode, opts = {}) {
     if (newMode === 'split' && !isMobileViewport()) newMode = 'duel';
+    if (newMode === 'sim' && uiState.settings.kioskMode) newMode = 'duel';
 
     stopAutoSim();
     stopBotTurn();
@@ -3421,7 +3422,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=11', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=12', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
