@@ -3194,7 +3194,7 @@
     if (durum.status !== STATUS_PLAYING) return;
     if (uiState.awaitingContinue) continueToNextTurn();
     if (expectedPlayer && durum.activePlayer !== expectedPlayer) return;
-    if (durum.blocked[durum.activePlayer]) { processPlayerAction(null, true); return; }
+    if (durum.blocked[durum.activePlayer] && !uiState.forcingLock) { processPlayerAction(null, true); return; }
     const q = AktifSoru(durum, uiState.questions);
     if (!q) return;
     const dogruId = q.dogruId !== undefined ? q.dogruId : q.correctIndex;
@@ -3803,7 +3803,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=17', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=18', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -4086,13 +4086,13 @@
         }
         return;
       }
-      // Mobil 2 bölmeli modda klavye kısayolları bekleyen "Devam" adımı oluşturup akışı kilitlememeli
-      if (uiState.mode === 'split') return;
+      // Mobil 2 bölmeli ve İnceleme modunda oyun içi klavye kısayolları devre dışı
+      if (uiState.mode === 'split' || uiState.mode === 'inspect') return;
       if (uiState.durum.status !== STATUS_PLAYING) return;
       if (uiState.awaitingContinue && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault();
         continueToNextTurn();
-      } else if (!uiState.awaitingContinue && uiState.durum.blocked[uiState.durum.activePlayer]) {
+      } else if (!uiState.awaitingContinue && uiState.durum.blocked[uiState.durum.activePlayer] && !uiState.forcingLock) {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleResolveBlockClick(); }
       } else if (!uiState.awaitingContinue && ['1', '2', '3', '4'].includes(e.key)) {
         const idx = Number(e.key) - 1;
