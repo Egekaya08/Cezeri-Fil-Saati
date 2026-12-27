@@ -2350,12 +2350,14 @@ body[data-theme="observatory"] {
 }
 
 body[data-theme="observatory"] .player-card.is-active-turn.player-a,
-body[data-theme="observatory"] .turn-banner.banner-player-a {
+body[data-theme="observatory"] .turn-banner.banner-player-a,
+body[data-theme="observatory"] .split-half.is-active.split-half-a {
   background: #1B314F;
 }
 
 body[data-theme="observatory"] .player-card.is-active-turn.player-b,
-body[data-theme="observatory"] .turn-banner.banner-player-b {
+body[data-theme="observatory"] .turn-banner.banner-player-b,
+body[data-theme="observatory"] .split-half.is-active.split-half-b {
   background: #332026;
 }
 
@@ -3708,18 +3710,18 @@ body[data-theme="ink"] {
 body[data-theme="observatory"] .missed-summary-details summary,
 body[data-theme="observatory"] .leaderboard-time,
 body[data-theme="observatory"] .mech-sim-head strong {
-  color: var(--brass-light);
+  color: var(--brass-bright);
 }
 
 body[data-theme="observatory"] .joker-btn {
-  color: var(--brass-light);
+  color: var(--brass-bright);
   border-color: var(--brass);
 }
 
 body[data-theme="observatory"] .filter-pill.is-selected,
 body[data-theme="observatory"] .joker-btn.is-armed {
   background: var(--brass);
-  border-color: var(--brass-light);
+  border-color: var(--brass-bright);
   color: #101A28;
 }
 
@@ -3877,7 +3879,7 @@ body[data-theme="observatory"] .joker-btn.is-armed .joker-sub {
 
 body[data-theme="observatory"] .filter-accordion-summary,
 body[data-theme="observatory"] .mode-featured-tag {
-  color: var(--brass-light);
+  color: var(--brass-bright);
 }
 
 /* ==========================================================================
@@ -4102,5 +4104,5 @@ body.is-kiosk-mode .start-dev-footer {
 body[data-theme="observatory"] .phone-qr-trigger-btn,
 body[data-theme="observatory"] .mech-physics-badge,
 body[data-theme="observatory"] .mech-sim-title {
-  color: var(--brass-light);
+  color: var(--brass-bright);
 }
