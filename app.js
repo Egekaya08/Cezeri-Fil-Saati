@@ -2036,15 +2036,20 @@
       }
 
       if (!isTurn) {
-        statusEl.textContent = isLocked ? '🔒 Kilitli' : 'Bekliyor';
+        const streakTag = uiState.streaks[player] >= 2 ? ' · ⚙ 2/3 Seri' : '';
+        statusEl.textContent = isLocked ? '🔒 Kilitli' : `Bekliyor${streakTag}`;
         const fbHtml = (uiState.splitFeedback && uiState.splitFeedback.player === player)
-          ? `<div class="split-feedback-pill ${uiState.splitFeedback.good ? 'is-good' : 'is-bad'}">${uiState.splitFeedback.text}</div>`
+          ? `<div class="split-feedback-pill ${uiState.splitFeedback.good ? 'is-good' : 'is-bad'}">${escapeHtml(uiState.splitFeedback.text)}</div>`
           : '';
         bodyEl.innerHTML = `${fbHtml}<div class="split-wait-msg"><strong>Sıra ${oyuncuLocative(activePlayer)}</strong>Hedefe ${player === 'A' ? N - pos : pos + N} adım</div>`;
         return;
       }
 
-      statusEl.textContent = uiState.forcingLock ? '⚡ Kilit Zorlama' : 'Sıra Sende';
+      statusEl.textContent = uiState.forcingLock
+        ? '⚡ Kilit Zorlama'
+        : uiState.streaks[player] >= 2
+          ? '⚙ 2/3 Seri · Sıra Sende'
+          : 'Sıra Sende';
       if (!q) return;
 
       bodyEl.innerHTML = `<p class="split-question">#${questionIndex + 1} · ${escapeHtml(q.question)}</p><div class="split-options"></div>`;
@@ -2400,6 +2405,7 @@
   }
 
   function openSoloResultModal(won, elapsedMs) {
+    closeSettingsModal();
     dom.finalAxisBar.classList.add('is-hidden');
     dom.finalComparisonGrid.classList.add('is-hidden');
     dom.soloFinalCard.classList.remove('is-hidden');
@@ -2786,6 +2792,7 @@
   }
 
   function openDuelVictoryModal() {
+    closeSettingsModal();
     dom.finalAxisBar.classList.remove('is-hidden');
     dom.finalComparisonGrid.classList.remove('is-hidden');
     dom.soloFinalCard.classList.add('is-hidden');
@@ -4401,7 +4408,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=25', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=26', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -4427,9 +4434,11 @@
     dom.closePhoneQrXBtn?.addEventListener('click', closePhoneQrModal);
     dom.phoneQrModal?.addEventListener('click', (e) => { if (e.target === dom.phoneQrModal) closePhoneQrModal(); });
     dom.phoneQrCopyBtn?.addEventListener('click', () => {
-      copyTextSafely(getPhoneShareUrl());
-      dom.phoneQrCopyBtn.textContent = 'Kopyalandı ✓';
-      window.setTimeout(() => { dom.phoneQrCopyBtn.textContent = 'Linki Kopyala'; }, 1300);
+      copyTextSafely(getPhoneShareUrl()).then((ok) => {
+        if (!dom.phoneQrCopyBtn) return;
+        dom.phoneQrCopyBtn.textContent = ok ? 'Kopyalandı ✓' : 'Kopyalanamadı';
+        window.setTimeout(() => { if (dom.phoneQrCopyBtn) dom.phoneQrCopyBtn.textContent = 'Linki Kopyala'; }, 1300);
+      });
     });
     dom.startSettingsBtn.addEventListener('click', openSettingsModal);
     dom.modeViewSettingsBtn.addEventListener('click', openSettingsModal);
@@ -4487,6 +4496,10 @@
     });
     dom.settingsEduHintsToggle?.addEventListener('change', (e) => {
       uiState.settings.eduHints = e.target.checked;
+      if (!uiState.settings.eduHints && dom.soloNoteBanner) {
+        dom.soloNoteBanner.classList.add('is-hidden');
+        dom.soloNoteBanner.textContent = '';
+      }
       saveSettings();
     });
     dom.settingsKioskToggle?.addEventListener('change', (e) => {
@@ -4642,17 +4655,19 @@
     dom.onlineDisconnectBtn.addEventListener('click', () => disconnectOnline(false));
     dom.onlineCopyCodeBtn.addEventListener('click', () => {
       if (!uiState.online.roomCode) return;
-      copyTextSafely(uiState.online.roomCode);
-      dom.onlineCopyCodeBtn.textContent = 'Kopyalandı ✓';
-      window.setTimeout(() => { dom.onlineCopyCodeBtn.textContent = 'Kodu Kopyala'; }, 1300);
+      copyTextSafely(uiState.online.roomCode).then((ok) => {
+        dom.onlineCopyCodeBtn.textContent = ok ? 'Kopyalandı ✓' : 'Kopyalanamadı';
+        window.setTimeout(() => { dom.onlineCopyCodeBtn.textContent = 'Kodu Kopyala'; }, 1300);
+      });
     });
     dom.onlineCopyLinkBtn.addEventListener('click', () => {
       if (!uiState.online.roomCode) return;
       const baseHref = window.location.href.split('?')[0].split('#')[0];
       const url = `${baseHref}?oda=${encodeURIComponent(uiState.online.roomCode)}`;
-      copyTextSafely(url);
-      dom.onlineCopyLinkBtn.textContent = 'Kopyalandı ✓';
-      window.setTimeout(() => { dom.onlineCopyLinkBtn.textContent = 'Davet Linki'; }, 1300);
+      copyTextSafely(url).then((ok) => {
+        dom.onlineCopyLinkBtn.textContent = ok ? 'Kopyalandı ✓' : 'Kopyalanamadı';
+        window.setTimeout(() => { dom.onlineCopyLinkBtn.textContent = 'Davet Linki'; }, 1300);
+      });
     });
 
     // Simüle
@@ -4722,8 +4737,21 @@
         }
         return;
       }
-      // Mobil 2 bölmeli ve İnceleme modunda oyun içi klavye kısayolları devre dışı
-      if (uiState.mode === 'split' || uiState.mode === 'inspect') return;
+      // İnceleme modunda Sağ/Sol ok tuşlarıyla 6 adımlı mekanizma sunumu
+      if (uiState.mode === 'inspect') {
+        if (uiState.scienceTab === 'mech') {
+          if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            applyMechSimStep(uiState.mechSim.step + 1);
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            applyMechSimStep(uiState.mechSim.step - 1);
+          }
+        }
+        return;
+      }
+      // Mobil 2 bölmeli modunda oyun içi klavye kısayolları devre dışı
+      if (uiState.mode === 'split') return;
       if (uiState.durum.status !== STATUS_PLAYING) return;
       if (uiState.awaitingContinue && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault();
