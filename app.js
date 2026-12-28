@@ -4420,7 +4420,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=27', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=28', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -4742,23 +4742,24 @@
         && active !== dom.nextTurnBtn && active !== dom.resolveBlockBtn
         && !active.classList.contains('option-btn')) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      // Hem #/incele hem oyun sonu "Saati İncele" simülatöründe Sağ/Sol ok tuşuyla adım geçişi
+      if (uiState.mechSim.active && uiState.scienceTab === 'mech') {
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          applyMechSimStep(uiState.mechSim.step + 1);
+          return;
+        }
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          applyMechSimStep(uiState.mechSim.step - 1);
+          return;
+        }
+      }
+      if (uiState.mode === 'inspect') return;
       if (uiState.mode === 'solo') {
         if (uiState.solo.running && ['1', '2', '3', '4'].includes(e.key)) {
           const idx = Number(e.key) - 1;
           if (!uiState.jokers.eliminatedIndices.includes(idx)) handleSoloAnswer(idx);
-        }
-        return;
-      }
-      // İnceleme modunda Sağ/Sol ok tuşlarıyla 6 adımlı mekanizma sunumu
-      if (uiState.mode === 'inspect') {
-        if (uiState.scienceTab === 'mech') {
-          if (e.key === 'ArrowRight') {
-            e.preventDefault();
-            applyMechSimStep(uiState.mechSim.step + 1);
-          } else if (e.key === 'ArrowLeft') {
-            e.preventDefault();
-            applyMechSimStep(uiState.mechSim.step - 1);
-          }
         }
         return;
       }

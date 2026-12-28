@@ -464,13 +464,13 @@ body {
 }
 
 .player-card.is-active-turn.player-a {
-  background: #F4F7FA;
+  background: var(--lapis-soft);
   border-color: var(--lapis-border);
   box-shadow: 0 0 0 1px rgba(26, 54, 93, 0.16);
 }
 
 .player-card.is-active-turn.player-b {
-  background: #FAF3F1;
+  background: var(--cinnabar-soft);
   border-color: var(--cinnabar-border);
   box-shadow: 0 0 0 1px rgba(139, 46, 36, 0.16);
 }
@@ -695,7 +695,7 @@ body {
    A/B SİMÜLE ET PANELİ (Hızlı Test Modu)
    ========================================================================== */
 .sim-panel {
-  background: #F4EBD6;
+  background: var(--parchment-deep);
   border: 1.5px solid var(--brass);
   border-radius: var(--radius-sm);
   padding: 12px 14px;
@@ -1692,7 +1692,7 @@ body {
    SOLO MOD (SÜRELİ İNŞA) PANELİ
    ========================================================================== */
 .solo-panel {
-  background: #F4EBD6;
+  background: var(--parchment-deep);
   border: 1.5px solid var(--brass);
   border-radius: var(--radius-sm);
   padding: 13px 15px;
@@ -1865,7 +1865,7 @@ body {
    ÇEVRİMİÇİ (ONLINE) MULTIPLAYER PANELİ (Masaüstü & Mobil)
    ========================================================================== */
 .online-panel {
-  background: #F4EBD6;
+  background: var(--parchment-deep);
   border: 1.5px solid var(--lapis-border);
   border-radius: var(--radius-sm);
   padding: 13px 15px;
