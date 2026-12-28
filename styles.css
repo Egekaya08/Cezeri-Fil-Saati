@@ -3697,9 +3697,10 @@ body[data-theme="ink"] {
 
 .kiosk-toast {
   position: fixed;
-  right: 16px;
+  left: 16px;
   bottom: 16px;
-  z-index: 60;
+  z-index: 155;
+  max-width: min(320px, calc(100vw - 32px));
   padding: 9px 14px;
   background: var(--lapis);
   color: #FAF4E6;
@@ -3709,6 +3710,7 @@ body[data-theme="ink"] {
   font-size: 0.78rem;
   font-weight: 600;
   box-shadow: var(--shadow-plate);
+  pointer-events: none;
 }
 
 /* Gece Rasathanesi Koyu Tema Kontrast Uyumu */
@@ -4480,7 +4482,7 @@ body[data-theme="observatory"] .pill-streak {
   position: fixed;
   right: 16px;
   bottom: 16px;
-  z-index: 140;
+  z-index: 160;
   max-width: min(330px, calc(100vw - 32px));
   display: flex;
   align-items: center;

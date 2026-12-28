@@ -2621,18 +2621,20 @@
       }
       let streakBoosted = false;
 
-      if (uiState.streaks[oyuncu] >= 3 && durum.status === STATUS_PLAYING) {
-        // ⚙ 3'lü Seri: Çarklar Hızlandı (+2 toplam adım!)
-        streakBoosted = true;
+      if (uiState.streaks[oyuncu] >= 3) {
+        // ⚙ 3'lü Seri: Çarklar Hızlandı (+2 toplam adım; ±3 süpürmede de rozet açılır)
         uiState.streaks[oyuncu] = 0;
-        if (oyuncu === 'A') durum.pos = Math.min(N, durum.pos + 1);
-        else durum.pos = Math.max(-N, durum.pos - 1);
-        if (durum.pos >= N) {
-          durum.status = STATUS_FINISHED;
-          durum.winner = 'A';
-        } else if (durum.pos <= -N) {
-          durum.status = STATUS_FINISHED;
-          durum.winner = 'B';
+        if (durum.status === STATUS_PLAYING) {
+          streakBoosted = true;
+          if (oyuncu === 'A') durum.pos = Math.min(N, durum.pos + 1);
+          else durum.pos = Math.max(-N, durum.pos - 1);
+          if (durum.pos >= N) {
+            durum.status = STATUS_FINISHED;
+            durum.winner = 'A';
+          } else if (durum.pos <= -N) {
+            durum.status = STATUS_FINISHED;
+            durum.winner = 'B';
+          }
         }
         playMechanicalSound('streak');
         if (isHumanActor(oyuncu)) unlockAchievement('fast_gears');
@@ -2973,6 +2975,10 @@
       setWinTarget(msg.winTarget);
     }
     const prevBuild = uiState.buildLevel;
+    const prevStatus = uiState.durum.status;
+    const prevGuestCorrect = uiState.stats?.B?.correct || 0;
+    const prevGuestWrong = uiState.stats?.B?.wrong || 0;
+    const prevQuestion = AktifSoru(uiState.durum, uiState.questions);
     uiState.durum = {
       ...msg.durum,
       blocked: { A: msg.durum.blocked.A === true, B: msg.durum.blocked.B === true }
@@ -2982,6 +2988,19 @@
     uiState.turnNumber = Number(msg.turnNumber) || 1;
     uiState.gearRotation = Number(msg.gearRotation) || 0;
     if (msg.stats && msg.stats.A && msg.stats.B) uiState.stats = msg.stats;
+    if (uiState.online.role === 'B') {
+      const newGuestCorrect = uiState.stats?.B?.correct || 0;
+      const newGuestWrong = uiState.stats?.B?.wrong || 0;
+      if (newGuestCorrect > prevGuestCorrect) {
+        recordFairAnswer(true);
+        recordCorrectForAchievements(prevQuestion);
+      } else if (newGuestWrong > prevGuestWrong) {
+        recordFairAnswer(false);
+      }
+      if (prevStatus !== STATUS_FINISHED && uiState.durum.status === STATUS_FINISHED) {
+        recordFairGameComplete();
+      }
+    }
     if (msg.streaks && typeof msg.streaks.A === 'number' && typeof msg.streaks.B === 'number') {
       uiState.streaks = { A: msg.streaks.A, B: msg.streaks.B };
     }
@@ -3212,6 +3231,11 @@
     document.documentElement.dataset.font = font;
     document.body.dataset.theme = theme;
     document.body.dataset.font = font;
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      const themeColors = { parchment: '#1A365D', observatory: '#0E1726', iznik: '#165952', ink: '#222C3A' };
+      themeMeta.setAttribute('content', themeColors[theme] || '#1A365D');
+    }
 
     document.querySelectorAll('[data-theme-choice]').forEach((b) => b.classList.toggle('is-selected', b.dataset.themeChoice === theme));
     document.querySelectorAll('[data-font-choice]').forEach((b) => b.classList.toggle('is-selected', b.dataset.fontChoice === font));
@@ -3908,6 +3932,12 @@
     }
     const info = MECH_SIM_STEPS[uiState.mechSim.step] || MECH_SIM_STEPS[0];
     if (!info) return;
+    // Otomatik simülatör açıksa sesli anlatımın bölünmemesi için duraklat
+    if (uiState.mechSim.timerId) {
+      window.clearInterval(uiState.mechSim.timerId);
+      uiState.mechSim.timerId = null;
+      if (dom.mechSimAutoBtn) dom.mechSimAutoBtn.textContent = '▶ Otomatik';
+    }
     try {
       window.speechSynthesis.cancel();
       const text = `Adım ${uiState.mechSim.step + 1}. ${info.physics}. ${info.title}. ${info.desc}`;
@@ -4037,6 +4067,7 @@
   function isHumanActor(oyuncu) {
     if (uiState.mode === 'sim') return false;
     if (uiState.mode === 'bot' && oyuncu === 'B') return false;
+    if (uiState.mode === 'online' && uiState.online.role && oyuncu !== uiState.online.role) return false;
     return true;
   }
 
@@ -4370,7 +4401,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=24', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=25', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -4589,8 +4620,9 @@
     });
     dom.postGameHomeBtn?.addEventListener('click', () => showStartScreen('home'));
 
-    // Sekme kapanırken çevrimiçi rakibe anında ayrılma sinyali gönder
+    // Sekme kapanırken çevrimiçi rakibe ayrılma sinyali gönder ve sesli anlatımı sustur
     const notifyPeerUnload = () => {
+      stopSpeechNarration();
       try {
         if (uiState.online.conn && uiState.online.conn.open) {
           uiState.online.conn.send({ type: 'PEER_LEFT' });
@@ -4599,6 +4631,9 @@
     };
     window.addEventListener('pagehide', notifyPeerUnload);
     window.addEventListener('beforeunload', notifyPeerUnload);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopSpeechNarration();
+    });
 
     // Online
     dom.onlineCreateBtn.addEventListener('click', () => createOnlineRoom(0));
