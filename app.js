@@ -3142,12 +3142,13 @@
       : isSolo
         ? 'HEDEF: 6/6 PARÇA (KUŞ)'
         : `OYUNCU A · +${N} (KUŞ)`;
+    const botTier = uiState.bot.level === 'ustat' ? 'ÜSTAT' : uiState.bot.level === 'cirak' ? 'ÇIRAK' : 'KALFA';
     dom.zoneHeaderBottomText.textContent = isInspect
       ? 'MEKANİK İNCELEME (6/6)'
       : isSolo
         ? 'BAŞLANGIÇ: 0/6 (FİL)'
         : isBot
-          ? `BOT (ÇIRAK) · −${N} (FİL)`
+          ? `BOT (${botTier}) · −${N} (FİL)`
           : `OYUNCU B · −${N} (FİL)`;
   }
 
@@ -3860,7 +3861,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=22', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=23', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -3996,6 +3997,7 @@
           b.classList.toggle('is-selected', b.dataset.botLevel === uiState.bot.level);
         });
         if (dom.botStatusLabel) dom.botStatusLabel.textContent = `Rakip: ${BOT_CONFIG[uiState.bot.level]?.label || 'Bot'}`;
+        updateZoneHeaderTexts();
         renderPlayerCards();
       });
     });
