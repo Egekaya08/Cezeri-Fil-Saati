@@ -2045,12 +2045,12 @@ body {
 }
 
 .split-half.is-active.split-half-a {
-  background: #F2F6FA;
+  background: var(--lapis-soft);
   border-color: var(--lapis);
 }
 
 .split-half.is-active.split-half-b {
-  background: #FAF1EF;
+  background: var(--cinnabar-soft);
   border-color: var(--cinnabar);
 }
 
@@ -2101,7 +2101,7 @@ body {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 7px;
   overflow-y: auto;
 }
@@ -2145,6 +2145,7 @@ body {
 }
 
 .split-wait-msg {
+  margin: auto 0;
   text-align: center;
   padding: 12px 8px;
   color: var(--ink-secondary);
@@ -2161,7 +2162,7 @@ body {
 
 /* Orta Denge & İnşa Şeridi */
 .split-center-bar {
-  background: #F4EBD6;
+  background: var(--parchment-deep);
   border: 1.5px solid var(--brass);
   border-radius: 3px;
   padding: 7px 10px;
@@ -2263,12 +2264,19 @@ body {
 }
 
 /* Mobil 2 bölmeli aktifken başlığı gizle, tüm ekranı oyuna ver */
+body.is-split-active {
+  overflow: hidden;
+  height: 100dvh;
+}
+
 body.is-split-active .folio-header {
   display: none;
 }
 
 body.is-split-active .manuscript-page {
   padding: 6px;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 body.is-split-active .folio-frame {

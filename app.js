@@ -2095,6 +2095,7 @@
   }
 
   function handleResolveBlockClick() {
+    if (uiState.mode === 'bot' && uiState.durum.activePlayer === 'B') return;
     if (uiState.mode === 'online') {
       if (uiState.online.status !== 'connected' || uiState.durum.activePlayer !== uiState.online.role) return;
       if (uiState.online.role === 'B') {
@@ -2179,6 +2180,7 @@
   function handleForceLockClick() {
     const durum = uiState.durum;
     if (durum.status !== STATUS_PLAYING || !durum.blocked[durum.activePlayer]) return;
+    if (uiState.mode === 'bot' && durum.activePlayer === 'B') return;
     if (uiState.mode === 'online') {
       if (uiState.online.status !== 'connected' || durum.activePlayer !== uiState.online.role) return;
       if (uiState.online.role === 'B') {
@@ -3756,8 +3758,17 @@
     }
   }
 
+  function canUseJokerNow() {
+    if (uiState.mode === 'inspect' || uiState.mode === 'split') return false;
+    if (uiState.mode === 'solo') return uiState.solo.running && !uiState.solo.finished;
+    if (uiState.durum.status !== STATUS_PLAYING || uiState.awaitingContinue) return false;
+    if (uiState.mode === 'bot' && uiState.durum.activePlayer === 'B') return false;
+    if (uiState.mode === 'online' && (uiState.online.status !== 'connected' || uiState.online.role !== uiState.durum.activePlayer)) return false;
+    return true;
+  }
+
   function useSabotageJoker() {
-    if (uiState.mode === 'solo') return;
+    if (uiState.mode === 'solo' || !canUseJokerNow()) return;
     const owner = getJokerOwner();
     const opponent = Rakip(owner);
     const bag = uiState.jokers[owner];
@@ -3782,7 +3793,7 @@
   }
 
   function useShieldJoker() {
-    if (uiState.jokers.armedShield) return;
+    if (uiState.jokers.armedShield || uiState.forcingLock || !canUseJokerNow()) return;
     const owner = getJokerOwner();
     const bag = uiState.jokers[owner];
     if (!bag || !bag.shield) return;
@@ -3793,6 +3804,7 @@
   }
 
   function useHintJoker() {
+    if (!canUseJokerNow()) return;
     const owner = getJokerOwner();
     const bag = uiState.jokers[owner];
     if (!bag || !bag.hint || uiState.jokers.eliminatedIndices.length > 0) return;
@@ -4408,7 +4420,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=26', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=27', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
