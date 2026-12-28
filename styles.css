@@ -3905,11 +3905,13 @@ body.is-kiosk-mode .start-dev-footer {
   display: none !important;
 }
 
-/* Ana Menü Alt QR Kısayolu */
+/* Ana Menü Alt QR & Rozet Kısayolları */
 .home-qr-footer {
   margin-top: 12px;
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
+  gap: 8px;
 }
 
 .phone-qr-trigger-btn {
@@ -4245,4 +4247,314 @@ body[data-theme="observatory"] .joker-btn.joker-sabotage {
 body[data-theme="observatory"] .pill-streak {
   color: var(--brass-bright);
   border-color: var(--brass);
+}
+
+/* ==========================================================================
+   V24 TÜBİTAK GELİŞTİRMELERİ: KİTAB-ÜL HİYEL FOLYOSU, ROZETLER & FUAR SAYACI
+   ========================================================================== */
+
+/* Kitâb-ül Hiyel 3 Sekmeli Bilgi Folyosu */
+.science-tabs-bar {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--brass-hairline);
+}
+
+.science-tab-btn {
+  padding: 5px 11px;
+  border-radius: 2px;
+  border: 1px solid var(--brass-rule);
+  background: var(--parchment-card);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.science-tab-btn:hover {
+  border-color: var(--lapis);
+  background: var(--parchment-deep);
+}
+
+.science-tab-btn.is-active {
+  background: var(--lapis);
+  border-color: var(--lapis-dark);
+  color: #FAF4E6;
+}
+
+.science-tab-pane {
+  width: 100%;
+}
+
+/* Çok Kültürlü 5 Sembol Kartları */
+.symbols-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+  text-align: left;
+}
+
+.symbol-card {
+  padding: 8px 10px;
+  background: var(--parchment-card);
+  border: 1px solid var(--brass-hairline);
+  border-top: 2px solid var(--brass);
+  border-radius: var(--radius-sm);
+}
+
+.symbol-card.is-wide {
+  grid-column: 1 / -1;
+  border-top-color: var(--lapis);
+}
+
+.symbol-origin {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--brass-dark);
+  margin-bottom: 2px;
+}
+
+.symbol-card strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  color: var(--lapis-dark);
+  margin-bottom: 2px;
+}
+
+.symbol-card p {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.36;
+  color: var(--ink-secondary);
+}
+
+/* Mühendislik & Matematik Not Listesi */
+.math-notes-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  text-align: left;
+}
+
+.math-note-item {
+  padding: 8px 11px;
+  background: var(--parchment-card);
+  border: 1px solid var(--brass-hairline);
+  border-left: 3px solid var(--lapis);
+  border-radius: var(--radius-sm);
+}
+
+.math-note-item strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  color: var(--lapis-dark);
+  margin-bottom: 2px;
+}
+
+.math-note-item span {
+  display: block;
+  font-size: 0.8rem;
+  line-height: 1.38;
+  color: var(--ink-secondary);
+}
+
+.math-note-item code {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  padding: 1px 4px;
+  background: var(--parchment-deep);
+  border-radius: 2px;
+  color: var(--ink-primary);
+}
+
+/* Sesli Anlat Aktif Durumu */
+#mechSimSpeakBtn.is-speaking {
+  background: var(--lapis);
+  border-color: var(--lapis-dark);
+  color: #FAF4E6;
+}
+
+/* Cezeri'nin Mührü: Rozetler Penceresi */
+.badges-panel {
+  max-width: 560px;
+}
+
+.badges-grid {
+  padding: 14px 18px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.badge-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--brass-hairline);
+  background: var(--parchment-deep);
+  opacity: 0.72;
+  text-align: left;
+}
+
+.badge-card.is-unlocked {
+  opacity: 1;
+  border-style: solid;
+  border-color: var(--brass);
+  border-left: 4px solid var(--brass-dark);
+  background: var(--parchment-card);
+  box-shadow: var(--shadow-paper);
+}
+
+.badge-seal {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  border: 1px solid var(--brass-rule);
+  background: var(--parchment-page);
+  color: var(--ink-muted);
+}
+
+.badge-card.is-unlocked .badge-seal {
+  background: var(--lapis);
+  border-color: var(--brass-bright);
+  color: #FAF4E6;
+}
+
+.badge-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.badge-copy strong {
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  color: var(--ink-primary);
+  line-height: 1.2;
+}
+
+.badge-copy span {
+  font-size: 0.76rem;
+  line-height: 1.32;
+  color: var(--ink-secondary);
+}
+
+.badge-status-tag {
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.badge-card.is-unlocked .badge-status-tag {
+  color: var(--verdigris);
+}
+
+/* Rozet Kazanma Bildirimi (Toast) */
+.achievement-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 140;
+  max-width: min(330px, calc(100vw - 32px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--parchment-page);
+  border: 1.5px solid var(--brass);
+  border-left: 4px solid var(--lapis);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-plate);
+  color: var(--ink-primary);
+  pointer-events: none;
+  animation: startViewFade 0.24s ease;
+}
+
+.achievement-toast-icon {
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.achievement-toast-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  text-align: left;
+}
+
+.achievement-toast-copy small {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  color: var(--brass-dark);
+}
+
+.achievement-toast-copy strong {
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  color: var(--lapis-dark);
+}
+
+/* Fuar Standı Canlı İstatistik Satırı (Ayarlar İçi) */
+.fair-stats-line {
+  margin-top: 4px;
+  padding: 6px 9px;
+  border-radius: 2px;
+  border: 1px solid var(--brass-hairline);
+  background: var(--parchment-page);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .symbols-grid,
+  .badges-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+body[data-theme="observatory"] .symbol-origin,
+body[data-theme="observatory"] .symbol-card strong,
+body[data-theme="observatory"] .math-note-item strong,
+body[data-theme="observatory"] .achievement-toast-copy small,
+body[data-theme="observatory"] .achievement-toast-copy strong {
+  color: var(--brass-bright);
+}
+
+body[data-theme="observatory"] .fair-stats-line {
+  color: var(--ink-primary);
+  border-color: var(--brass-rule);
+}
+
+body[data-theme="observatory"] .badge-card.is-unlocked {
+  border-left-color: var(--brass-bright);
 }

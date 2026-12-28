@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=23">
+  <link rel="stylesheet" href="styles.css?v=24">
 </head>
 <body>
   <!-- ============================================================
@@ -58,6 +58,10 @@
           <button id="startPhoneQrBtn" class="phone-qr-trigger-btn" type="button">
             <span aria-hidden="true">📱</span>
             <span>Telefonda Aç (QR)</span>
+          </button>
+          <button id="startBadgesBtn" class="phone-qr-trigger-btn badges-trigger-btn" type="button">
+            <span aria-hidden="true">🏅</span>
+            <span>Rozetler (<span id="homeBadgesCount">0/6</span>)</span>
           </button>
         </div>
 
@@ -129,7 +133,7 @@
         <details id="filterAccordion" class="filter-accordion">
           <summary class="filter-accordion-summary">
             <span>▾ Konu &amp; Zorluk Seç</span>
-            <span id="filterSummaryTag" class="filter-summary-tag">Tümü · 50 soru</span>
+            <span id="filterSummaryTag" class="filter-summary-tag">Tümü · 60 soru</span>
           </summary>
           <div id="questionFilterBar" class="question-filter-bar" aria-label="Soru havuzu filtresi">
             <div class="filter-row">
@@ -150,7 +154,7 @@
                 <button class="filter-pill" data-filter-cat="sayi" type="button">Sayı &amp; Problem</button>
                 <button class="filter-pill" data-filter-cat="sekil" type="button">Şekil</button>
               </div>
-              <span id="filterPoolCount" class="filter-pool-count">50 soru</span>
+              <span id="filterPoolCount" class="filter-pool-count">60 soru</span>
             </div>
           </div>
         </details>
@@ -659,33 +663,96 @@
               </div>
             </div>
 
-            <!-- Oyun Bittiğinde İnceleme Modu Kartı + Yarım Saati Simüle Et -->
+            <!-- Oyun Bittiğinde İnceleme Modu Kartı + Yarım Saati Simüle Et + Kitâb-ül Hiyel Bilgi Folyosu -->
             <div id="postGameCard" class="solo-start-gate is-hidden">
               <h3 id="postGameTitle">Oyun Tamamlandı</h3>
               <p id="postGameDesc">Fil Saatini inceleyebilir, mekanizmayı adım adım çalıştırabilir veya tekrar oynayabilirsiniz.</p>
 
-              <div id="mechSimPanel" class="mech-sim-panel is-hidden" aria-live="polite">
-                <div class="mech-sim-head">
-                  <span id="mechSimStepBadge" class="meta-chip meta-category">Adım 1/6</span>
-                  <span id="mechSimPhysicsBadge" class="mech-physics-badge">Hidrostatik Denge &amp; Batma</span>
+              <!-- Kitâb-ül Hiyel Bilgi Folyosu Sekmeleri -->
+              <div id="scienceTabsBar" class="science-tabs-bar is-hidden" role="tablist" aria-label="Fil Saati bilgi sekmeleri">
+                <button class="science-tab-btn is-active" data-science-tab="mech" type="button" role="tab" aria-selected="true">⚙ Mekanizma (6 Adım)</button>
+                <button class="science-tab-btn" data-science-tab="symbols" type="button" role="tab" aria-selected="false">🌍 5 Medeniyet</button>
+                <button class="science-tab-btn" data-science-tab="math" type="button" role="tab" aria-selected="false">∑ Mühendislik</button>
+              </div>
+
+              <div id="scienceTabMech" class="science-tab-pane is-active" role="tabpanel">
+                <div id="mechSimPanel" class="mech-sim-panel is-hidden" aria-live="polite">
+                  <div class="mech-sim-head">
+                    <span id="mechSimStepBadge" class="meta-chip meta-category">Adım 1/6</span>
+                    <span id="mechSimPhysicsBadge" class="mech-physics-badge">Hidrostatik Denge &amp; Batma</span>
+                  </div>
+                  <strong id="mechSimStepTitle" class="mech-sim-title">Delikli Kâse Suya Batar</strong>
+                  <p id="mechSimStepDesc" class="mech-sim-desc"></p>
+                  <div class="mech-sim-controls">
+                    <button id="mechSimPrevBtn" class="icon-btn" type="button">◀ Önceki</button>
+                    <button id="mechSimAutoBtn" class="primary-brass-btn" type="button">▶ Otomatik</button>
+                    <button id="mechSimNextBtn" class="icon-btn" type="button">Sonraki ▶</button>
+                    <button id="mechSimSpeakBtn" class="icon-btn" type="button" title="Bu adımı Türkçe sesli anlat">🔊 Sesli Anlat</button>
+                  </div>
                 </div>
-                <strong id="mechSimStepTitle" class="mech-sim-title">Delikli Kâse Suya Batar</strong>
-                <p id="mechSimStepDesc" class="mech-sim-desc"></p>
-                <div class="mech-sim-controls">
-                  <button id="mechSimPrevBtn" class="icon-btn" type="button">◀ Önceki</button>
-                  <button id="mechSimAutoBtn" class="primary-brass-btn" type="button">▶ Otomatik Oynat</button>
-                  <button id="mechSimNextBtn" class="icon-btn" type="button">Sonraki ▶</button>
+
+                <!-- Tıklanabilir Parça Müfettişi -->
+                <div id="partInspectorCard" class="part-inspector-card is-hidden" aria-live="polite">
+                  <div class="part-inspector-head">
+                    <span class="caption-code">PARÇA MÜFETTİŞİ</span>
+                    <span id="partInspectorPhysics" class="mech-physics-badge">Mekanik</span>
+                  </div>
+                  <strong id="partInspectorName" class="part-inspector-name">Çizimdeki bir parçaya dokun</strong>
+                  <p id="partInspectorDesc" class="part-inspector-desc">Soldaki Fil Saati çiziminde Kuş, Ejderha, Kâtip, Delikli Kâse, Fil Bakıcısı veya Filin üzerine tıklayarak görevini inceleyebilirsin.</p>
                 </div>
               </div>
 
-              <!-- Tıklanabilir Parça Müfettişi -->
-              <div id="partInspectorCard" class="part-inspector-card is-hidden" aria-live="polite">
-                <div class="part-inspector-head">
-                  <span class="caption-code">PARÇA MÜFETTİŞİ</span>
-                  <span id="partInspectorPhysics" class="mech-physics-badge">Mekanik</span>
+              <!-- Sekme 2: Çok Kültürlü 5 Sembol -->
+              <div id="scienceTabSymbols" class="science-tab-pane is-hidden" role="tabpanel">
+                <div class="symbols-grid">
+                  <article class="symbol-card">
+                    <span class="symbol-origin">HİNDİSTAN</span>
+                    <strong>Hint Fili Gövdesi</strong>
+                    <p>Saatin ana taşıyıcısı ve su deposu muhafazası; Asya uygarlıklarının mühendislik mirasına saygıdır.</p>
+                  </article>
+                  <article class="symbol-card">
+                    <span class="symbol-origin">ÇİN</span>
+                    <strong>İki Başlı Ejderha</strong>
+                    <p>Bilyenin potansiyel enerjisini eğilen kaldıraç kollarıyla alt mekanizmaya aktaran tork öğesidir.</p>
+                  </article>
+                  <article class="symbol-card">
+                    <span class="symbol-origin">MISIR</span>
+                    <strong>Anka Kuşu Figürü</strong>
+                    <p>Kubbe tepesinde her yarım saatte bir kendi ekseninde dönerek görsel zaman işareti verir.</p>
+                  </article>
+                  <article class="symbol-card">
+                    <span class="symbol-origin">YUNAN / ARŞİMET</span>
+                    <strong>Delikli Kâse (Tarcehar)</strong>
+                    <p>Arşimet hidrostatik prensibiyle 30 dakikada sabit debide su alıp batan hassas zaman ölçerdir.</p>
+                  </article>
+                  <article class="symbol-card is-wide">
+                    <span class="symbol-origin">İSLAM BİLİM DÜNYASI · 1206</span>
+                    <strong>Kâtip &amp; El-Cezeri'nin Kitâb-ül Hiyel'i</strong>
+                    <p>Artuklu sarayında (Diyarbakır) yazılan eserde kâtip elindeki kalemle dairesel kadranda dakikaları gösterir; 5 kültür tek saatte birleşir.</p>
+                  </article>
                 </div>
-                <strong id="partInspectorName" class="part-inspector-name">Çizimdeki bir parçaya dokun</strong>
-                <p id="partInspectorDesc" class="part-inspector-desc">Soldaki Fil Saati çiziminde Kuş, Ejderha, Kâtip, Delikli Kâse, Fil Bakıcısı veya Filin üzerine tıklayarak görevini inceleyebilirsin.</p>
+              </div>
+
+              <!-- Sekme 3: Mühendislik & Matematik -->
+              <div id="scienceTabMath" class="science-tab-pane is-hidden" role="tabpanel">
+                <ul class="math-notes-list">
+                  <li class="math-note-item">
+                    <strong>Hidrostatik Denge &amp; Sabit Periyot</strong>
+                    <span>Delik çapı ve kâse kütlesi öyle kalibre edilir ki batma süresi her döngüde tam <strong>30 dakika</strong> sürer.</span>
+                  </li>
+                  <li class="math-note-item">
+                    <strong>Günlük Döngü Matematiği (24 × 2 = 48)</strong>
+                    <span>24 saatte kâse <strong>48 kez</strong> batar, ejderhadan 48 bilye düşer ve fil bakıcısı gong'a 48 kez vurur.</span>
+                  </li>
+                  <li class="math-note-item">
+                    <strong>Geri Beslemeli Otomasyon (Sibernetik)</strong>
+                    <span>Kâse dibe vurunca bilye düşer, karşı ağırlık kâseyi yüzeye kaldırıp boşaltır; insan eli değmeden döngü başa sarar.</span>
+                  </li>
+                  <li class="math-note-item">
+                    <strong>Düello Algoritması (CevapIsle · [−N, +N])</strong>
+                    <span>Konum <code>p ∈ [−N, +N]</code> aralığında değişir; yanlışta 1 tur kilit veya zor soruda ±1 riskli kırılım işler.</span>
+                  </li>
+                </ul>
               </div>
 
               <div class="victory-actions">
@@ -916,6 +983,7 @@
               </div>
               <span id="clearLbErrorText" class="clear-lb-error is-hidden"></span>
             </div>
+            <div id="fairStatsLine" class="fair-stats-line" aria-live="polite">Fuar Sayacı: 0 Oyun · 0 Soru · %0 Başarı</div>
           </div>
         </div>
       </div>
@@ -993,11 +1061,31 @@
     </div>
   </div>
 
+  <!-- CEZERİ'NİN MÜHRÜ: BAŞARIM / ROZET PENCERESİ -->
+  <div id="achievementsModal" class="settings-backdrop" role="dialog" aria-modal="true" aria-labelledby="achievementsModalTitle" aria-hidden="true">
+    <div class="settings-panel badges-panel">
+      <div class="settings-header">
+        <div>
+          <span class="caption-code">CEZERİ'NİN MÜHRÜ</span>
+          <h2 id="achievementsModalTitle">Ustalık Rozetleri <span id="achievementsProgressTag" class="meta-chip meta-category">0 / 6</span></h2>
+        </div>
+        <button id="closeAchievementsXBtn" class="settings-close-x" type="button" aria-label="Rozetleri kapat">✕</button>
+      </div>
+      <div id="achievementsGrid" class="badges-grid" aria-live="polite"></div>
+      <div class="settings-footer">
+        <button id="closeAchievementsBtn" class="primary-brass-btn" type="button">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROZET KAZANMA BİLDİRİMİ -->
+  <div id="achievementToast" class="achievement-toast is-hidden" role="status" aria-live="polite"></div>
+
   <!-- FUAR / KİOSK GERİ SAYIM UYARISI -->
   <div id="kioskToast" class="kiosk-toast is-hidden" role="status" aria-live="polite"></div>
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
-  <script src="qr.js?v=23" defer></script>
-  <script src="app.js?v=23" defer></script>
+  <script src="qr.js?v=24" defer></script>
+  <script src="app.js?v=24" defer></script>
 </body>
 </html>

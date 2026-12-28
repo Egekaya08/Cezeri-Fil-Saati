@@ -698,5 +698,145 @@
     ],
     "correctIndex": 1,
     "explanation": "El-Cezeri, kitabında yalnızca fikirleri değil, her dişli, kâse ve bağlantı parçasının yapım aşamalarını renkli teknik çizimlerle sistematik olarak belgelemiştir."
+  },
+  {
+    "id": "s51",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Temel",
+    "question": "Fil Saati'nin gövdesini oluşturan Hint fili figürü, tarihsel ve sembolik olarak hangi kültürel mirası temsil eder?",
+    "options": [
+      "Hint uygarlığını",
+      "İskandinav denizciliğini",
+      "Antik Roma mimarisini",
+      "Maya takvim sistemini"
+    ],
+    "correctIndex": 0,
+    "explanation": "El-Cezeri'nin Fil Saati'nde Hint fili Hint kültürünü, ejderha Çin'i, Anka kuşu Mısır'ı, su mekaniği Yunan/Arşimet bilimini, kâtip ise İslam dünyasını simgeler."
+  },
+  {
+    "id": "s52",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Temel",
+    "question": "El-Cezeri'nin tasarladığı makinelerin en belirgin ortak çalışma kaynağı aşağıdakilerden hangisidir?",
+    "options": [
+      "Elektrik bataryaları ve kablolar",
+      "Su akışı, ağırlık, şamandıra ve dişli mekanizmaları",
+      "Petrol yakıtlı içten yanmalı motorlar",
+      "Güneş panelleri ve mikroçipler"
+    ],
+    "correctIndex": 1,
+    "explanation": "13. yüzyılda elektrik veya yakıtlı motorlar yoktu; El-Cezeri suyun kaldırma kuvveti, yerçekimi ağırlıkları, şamandıralar ve pirinç dişlilerle hassas otomasyon kurmuştur."
+  },
+  {
+    "id": "s53",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Temel",
+    "question": "Fil Saati'nde üst kubbenin altındaki yarım daire pencerelerde renk değiştiren diskler ziyaretçilere neyi gösterir?",
+    "options": [
+      "Hava sıcaklığını",
+      "Geçen tam ve yarım saat sayısını",
+      "Rüzgârın yönünü",
+      "Haznedeki suyun ağırlığını"
+    ],
+    "correctIndex": 1,
+    "explanation": "Üst kuledeki yarım daire açıklıklardaki dönen diskler, her yarım saatte bir renk/konum değiştirerek gün içinde kaç yarım saatin geçtiğini görsel olarak izletir."
+  },
+  {
+    "id": "s54",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Orta",
+    "question": "El-Cezeri'nin Fil Saati'nde bilye mekanizmasının üst haznesine günde kaç adet pirinç bilye yerleştirilerek saat kurulur?",
+    "options": [
+      "6 bilye",
+      "12 bilye",
+      "24 veya 30 bilye (gündüz/gece kurulumuna göre yarım saatlik seri)",
+      "100 bilye"
+    ],
+    "correctIndex": 2,
+    "explanation": "Her 30 dakikada bir bilye düştüğünden, 12 saatlik gündüz periyodu için 24 (mevsimsel saat ayarlarıyla 30'a kadar) bilyelik seri üst hazneye dizilerek saat kurulur."
+  },
+  {
+    "id": "s55",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Orta",
+    "question": "El-Cezeri, mekanik sistemlerde sürtünmeyi azaltmak ve parçaların uzun ömürlü olmasını sağlamak için hangi malzemeyi özellikle tercih etmiştir?",
+    "options": [
+      "Pişmemiş kil",
+      "Dövme pirinç ve bakır alaşımları",
+      "Yumuşak balmumu",
+      "Sadece ince kâğıt"
+    ],
+    "correctIndex": 1,
+    "explanation": "Suyla sürekli temas eden kâse, dişli, makara ve bilyelerde paslanmaya dayanıklı ve pürüzsüz işlenebilen pirinç ile bakır alaşımları kullanılmıştır."
+  },
+  {
+    "id": "s56",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Orta",
+    "question": "Fil Saati'ndeki tarcehar kâsesinin tamamen battıktan sonra suyun dibinde kalmayıp tekrar boşalabilmesi için kâse nasıl hareket eder?",
+    "options": [
+      "Altındaki delik kendiliğinden 10 kat büyür",
+      "Üstten düşen bilyenin ağırlığı kâseyi yana eğip suyunu boşaltır ve tekrar yüzmesini sağlar",
+      "Su haznesi tamamen buharlaşır",
+      "Filin hortumu suyu dışarı pompalar"
+    ],
+    "correctIndex": 1,
+    "explanation": "Düşen bilye mekanik kaldıraçla batan kâseyi eğerek içindeki suyun hazneye boşalmasını sağlar; hafifleyen kâse tekrar yüzeye çıkarak yeni 30 dakikalık ölçümü başlatır."
+  },
+  {
+    "id": "s57",
+    "category": "Cezeri & Mekanik",
+    "difficulty": "Zor",
+    "question": "El-Cezeri'nin Kitâb-ül Hiyel'de tanımladığı kam mili (eksantrik mil) ve su çarkı birleşimi mekanikte hangi temel dönüşümü sağlar?",
+    "options": [
+      "Sürekli dönme hareketini zamanlı ve periyodik vurma/kaldırma hareketine dönüştürür",
+      "Ses dalgalarını ışığa dönüştürür",
+      "Isı enerjisini doğrudan elektriğe çevirir",
+      "Sabit bir bloğu mıknatıslar"
+    ],
+    "correctIndex": 0,
+    "explanation": "Kam mili üzerindeki çıkıntılar eksen döndükçe belirli aralıklarla kolları itip bırakır; bu sayede düzenli dönme hareketi otomatik tokmak ve pompa vuruşlarına dönüşür."
+  },
+  {
+    "id": "s58",
+    "category": "Şekil Örüntüsü",
+    "difficulty": "Zor",
+    "question": "Bir dişli çark düzeneğinde 12 dişli A çarkı saat yönünde 3 tam tur dönerse, ona doğrudan bağlı 18 dişli B çarkı hangi yönde kaç tam tur döner?",
+    "options": [
+      "Saat yönünde 2 tur",
+      "Saat yönünün tersinde 2 tur",
+      "Saat yönünün tersinde 4,5 tur",
+      "Saat yönünde 3 tur"
+    ],
+    "correctIndex": 1,
+    "explanation": "Birbirine temas eden iki dişli zıt yönde döner. Toplam geçen diş sayısı 12 × 3 = 36 olduğundan, 18 dişli B çarkı saat yönünün tersinde 36 ÷ 18 = 2 tam tur döner."
+  },
+  {
+    "id": "s59",
+    "category": "Saat Yönü",
+    "difficulty": "Zor",
+    "question": "Bir saat kadranında kâtip kalemi 0. dakikada Kuzey'i (12'yi) gösteriyor ve her 5 dakikada saat yönünde 60° dönüyorsa, 25. dakikanın sonunda hangi yönü gösterir?",
+    "options": [
+      "Kuzey (0°)",
+      "Doğu (90°)",
+      "Güney (180°)",
+      "Kuzeybatı (300°)"
+    ],
+    "correctIndex": 3,
+    "explanation": "25 dakika içinde 25 ÷ 5 = 5 adım gerçekleşir. Toplam dönüş 5 × 60° = 300° (saat yönünde) olur; bu da Kuzey'den 60° gerideki 300° (Kuzeybatı / saat 10 yönü) demektir."
+  },
+  {
+    "id": "s60",
+    "category": "Şekil ve Örüntü Dizileri",
+    "difficulty": "Zor",
+    "question": "Bir çark üzerindeki 4 işaret sırayla K → L → M → N yönünde yerleşmiştir. Her hamlede çark saat yönünde 90° dönüyor ve her 3. hamlede fazladan 180° ters çevriliyor. 6. hamle sonunda başlangıçta üstte olan K işareti nereye gelir?",
+    "options": [
+      "Üstte (0°)",
+      "Sağda (90°)",
+      "Altta (180°)",
+      "Solda (270°)"
+    ],
+    "correctIndex": 2,
+    "explanation": "6 hamlede normal dönüş 6 × 90° = 540° ≡ 180°. Ayrıca 3. ve 6. hamlelerde iki kez 180° eklenir: 2 × 180° = 360° ≡ 0°. Toplam net dönüş 180° olduğundan K işareti altta yer alır."
   }
 ]

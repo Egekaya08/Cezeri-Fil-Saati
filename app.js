@@ -17,9 +17,20 @@
   const PEER_PREFIX = 'cezeri-filsaati-v1-';
   const SETTINGS_STORAGE_KEY = 'cezeri_filsaati_settings_v1';
   const LEADERBOARD_STORAGE_KEY = 'cezeri_filsaati_masters_v1';
+  const ACHIEVEMENTS_STORAGE_KEY = 'cezeri_filsaati_achievements_v1';
+  const FAIR_STATS_STORAGE_KEY = 'cezeri_filsaati_fair_stats_v1';
   const KIOSK_TIMEOUT_SEC = 45;
   const KIOSK_ADMIN_PIN = '1206';
   const LIVE_SITE_URL = 'https://egekaya08.github.io/Cezeri-Fil-Saati/#/ana-menu';
+
+  const ACHIEVEMENTS_CATALOG = [
+    { id: 'first_gear', icon: '⚙', title: 'İlk Çark', desc: 'İlk doğru cevabını vererek Fil Saatini harekete geçir.' },
+    { id: 'fast_gears', icon: '⚡', title: 'Hızlı Çark Ustası', desc: "3 üst üste doğru ile 'Çarklar Hızlandı (+2)' tetikle." },
+    { id: 'lock_breaker', icon: '🔓', title: 'Kilit Kıran', desc: '⚡ Kilidi Zorla zor sorusunu doğru çözüp kilidi kır.' },
+    { id: 'solo_architect', icon: '✦', title: 'Fil Saati Mimarı', desc: 'Solo modda 6/6 parçayı süre dolmadan tamamla.' },
+    { id: 'fault_fixer', icon: '🛠', title: 'Arıza Giderici', desc: 'Solo ⚠ Arıza Modu içinde 6/6 parçayı tamamla.' },
+    { id: 'cezeri_scholar', icon: '📜', title: 'Cezeri Bilgini', desc: 'Cezeri & Mekanik kategorisinden 5 farklı soruyu doğru bil.' }
+  ];
 
   const MODE_LABELS = {
     duel: '2 Kişilik Düello',
@@ -126,7 +137,7 @@
   const AXIS_HALF_SPAN_PX = 254;
 
   // questions.json ile otomatik senkronize edilir
-  const FALLBACK_QUESTIONS = [
+  const FALLBACK_QUESTIONS =[
     {
       "id": "s01",
       "category": "Sıralama Mantığı",
@@ -826,6 +837,146 @@
       ],
       "correctIndex": 1,
       "explanation": "El-Cezeri, kitabında yalnızca fikirleri değil, her dişli, kâse ve bağlantı parçasının yapım aşamalarını renkli teknik çizimlerle sistematik olarak belgelemiştir."
+    },
+    {
+      "id": "s51",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Temel",
+      "question": "Fil Saati'nin gövdesini oluşturan Hint fili figürü, tarihsel ve sembolik olarak hangi kültürel mirası temsil eder?",
+      "options": [
+        "Hint uygarlığını",
+        "İskandinav denizciliğini",
+        "Antik Roma mimarisini",
+        "Maya takvim sistemini"
+      ],
+      "correctIndex": 0,
+      "explanation": "El-Cezeri'nin Fil Saati'nde Hint fili Hint kültürünü, ejderha Çin'i, Anka kuşu Mısır'ı, su mekaniği Yunan/Arşimet bilimini, kâtip ise İslam dünyasını simgeler."
+    },
+    {
+      "id": "s52",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Temel",
+      "question": "El-Cezeri'nin tasarladığı makinelerin en belirgin ortak çalışma kaynağı aşağıdakilerden hangisidir?",
+      "options": [
+        "Elektrik bataryaları ve kablolar",
+        "Su akışı, ağırlık, şamandıra ve dişli mekanizmaları",
+        "Petrol yakıtlı içten yanmalı motorlar",
+        "Güneş panelleri ve mikroçipler"
+      ],
+      "correctIndex": 1,
+      "explanation": "13. yüzyılda elektrik veya yakıtlı motorlar yoktu; El-Cezeri suyun kaldırma kuvveti, yerçekimi ağırlıkları, şamandıralar ve pirinç dişlilerle hassas otomasyon kurmuştur."
+    },
+    {
+      "id": "s53",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Temel",
+      "question": "Fil Saati'nde üst kubbenin altındaki yarım daire pencerelerde renk değiştiren diskler ziyaretçilere neyi gösterir?",
+      "options": [
+        "Hava sıcaklığını",
+        "Geçen tam ve yarım saat sayısını",
+        "Rüzgârın yönünü",
+        "Haznedeki suyun ağırlığını"
+      ],
+      "correctIndex": 1,
+      "explanation": "Üst kuledeki yarım daire açıklıklardaki dönen diskler, her yarım saatte bir renk/konum değiştirerek gün içinde kaç yarım saatin geçtiğini görsel olarak izletir."
+    },
+    {
+      "id": "s54",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Orta",
+      "question": "El-Cezeri'nin Fil Saati'nde bilye mekanizmasının üst haznesine günde kaç adet pirinç bilye yerleştirilerek saat kurulur?",
+      "options": [
+        "6 bilye",
+        "12 bilye",
+        "24 veya 30 bilye (gündüz/gece kurulumuna göre yarım saatlik seri)",
+        "100 bilye"
+      ],
+      "correctIndex": 2,
+      "explanation": "Her 30 dakikada bir bilye düştüğünden, 12 saatlik gündüz periyodu için 24 (mevsimsel saat ayarlarıyla 30'a kadar) bilyelik seri üst hazneye dizilerek saat kurulur."
+    },
+    {
+      "id": "s55",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Orta",
+      "question": "El-Cezeri, mekanik sistemlerde sürtünmeyi azaltmak ve parçaların uzun ömürlü olmasını sağlamak için hangi malzemeyi özellikle tercih etmiştir?",
+      "options": [
+        "Pişmemiş kil",
+        "Dövme pirinç ve bakır alaşımları",
+        "Yumuşak balmumu",
+        "Sadece ince kâğıt"
+      ],
+      "correctIndex": 1,
+      "explanation": "Suyla sürekli temas eden kâse, dişli, makara ve bilyelerde paslanmaya dayanıklı ve pürüzsüz işlenebilen pirinç ile bakır alaşımları kullanılmıştır."
+    },
+    {
+      "id": "s56",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Orta",
+      "question": "Fil Saati'ndeki tarcehar kâsesinin tamamen battıktan sonra suyun dibinde kalmayıp tekrar boşalabilmesi için kâse nasıl hareket eder?",
+      "options": [
+        "Altındaki delik kendiliğinden 10 kat büyür",
+        "Üstten düşen bilyenin ağırlığı kâseyi yana eğip suyunu boşaltır ve tekrar yüzmesini sağlar",
+        "Su haznesi tamamen buharlaşır",
+        "Filin hortumu suyu dışarı pompalar"
+      ],
+      "correctIndex": 1,
+      "explanation": "Düşen bilye mekanik kaldıraçla batan kâseyi eğerek içindeki suyun hazneye boşalmasını sağlar; hafifleyen kâse tekrar yüzeye çıkarak yeni 30 dakikalık ölçümü başlatır."
+    },
+    {
+      "id": "s57",
+      "category": "Cezeri & Mekanik",
+      "difficulty": "Zor",
+      "question": "El-Cezeri'nin Kitâb-ül Hiyel'de tanımladığı kam mili (eksantrik mil) ve su çarkı birleşimi mekanikte hangi temel dönüşümü sağlar?",
+      "options": [
+        "Sürekli dönme hareketini zamanlı ve periyodik vurma/kaldırma hareketine dönüştürür",
+        "Ses dalgalarını ışığa dönüştürür",
+        "Isı enerjisini doğrudan elektriğe çevirir",
+        "Sabit bir bloğu mıknatıslar"
+      ],
+      "correctIndex": 0,
+      "explanation": "Kam mili üzerindeki çıkıntılar eksen döndükçe belirli aralıklarla kolları itip bırakır; bu sayede düzenli dönme hareketi otomatik tokmak ve pompa vuruşlarına dönüşür."
+    },
+    {
+      "id": "s58",
+      "category": "Şekil Örüntüsü",
+      "difficulty": "Zor",
+      "question": "Bir dişli çark düzeneğinde 12 dişli A çarkı saat yönünde 3 tam tur dönerse, ona doğrudan bağlı 18 dişli B çarkı hangi yönde kaç tam tur döner?",
+      "options": [
+        "Saat yönünde 2 tur",
+        "Saat yönünün tersinde 2 tur",
+        "Saat yönünün tersinde 4,5 tur",
+        "Saat yönünde 3 tur"
+      ],
+      "correctIndex": 1,
+      "explanation": "Birbirine temas eden iki dişli zıt yönde döner. Toplam geçen diş sayısı 12 × 3 = 36 olduğundan, 18 dişli B çarkı saat yönünün tersinde 36 ÷ 18 = 2 tam tur döner."
+    },
+    {
+      "id": "s59",
+      "category": "Saat Yönü",
+      "difficulty": "Zor",
+      "question": "Bir saat kadranında kâtip kalemi 0. dakikada Kuzey'i (12'yi) gösteriyor ve her 5 dakikada saat yönünde 60° dönüyorsa, 25. dakikanın sonunda hangi yönü gösterir?",
+      "options": [
+        "Kuzey (0°)",
+        "Doğu (90°)",
+        "Güney (180°)",
+        "Kuzeybatı (300°)"
+      ],
+      "correctIndex": 3,
+      "explanation": "25 dakika içinde 25 ÷ 5 = 5 adım gerçekleşir. Toplam dönüş 5 × 60° = 300° (saat yönünde) olur; bu da Kuzey'den 60° gerideki 300° (Kuzeybatı / saat 10 yönü) demektir."
+    },
+    {
+      "id": "s60",
+      "category": "Şekil ve Örüntü Dizileri",
+      "difficulty": "Zor",
+      "question": "Bir çark üzerindeki 4 işaret sırayla K → L → M → N yönünde yerleşmiştir. Her hamlede çark saat yönünde 90° dönüyor ve her 3. hamlede fazladan 180° ters çevriliyor. 6. hamle sonunda başlangıçta üstte olan K işareti nereye gelir?",
+      "options": [
+        "Üstte (0°)",
+        "Sağda (90°)",
+        "Altta (180°)",
+        "Solda (270°)"
+      ],
+      "correctIndex": 2,
+      "explanation": "6 hamlede normal dönüş 6 × 90° = 540° ≡ 180°. Ayrıca 3. ve 6. hamlelerde iki kez 180° eklenir: 2 × 180° = 360° ≡ 0°. Toplam net dönüş 180° olduğundan K işareti altta yer alır."
     }
   ];
 
@@ -935,6 +1086,18 @@
       step: 0,
       timerId: null
     },
+    scienceTab: 'mech',
+    speechActive: false,
+    achievements: {
+      unlocked: [],
+      cezeriCorrectIds: []
+    },
+    fairStats: {
+      totalGames: 0,
+      totalAnswered: 0,
+      totalCorrect: 0
+    },
+    achievementToastTimer: null,
     kiosk: {
       idleSec: 0,
       timerId: null
@@ -1002,6 +1165,14 @@
     startHowToBtn: document.getElementById('startHowToBtn'),
     startSettingsBtn: document.getElementById('startSettingsBtn'),
     startPhoneQrBtn: document.getElementById('startPhoneQrBtn'),
+    startBadgesBtn: document.getElementById('startBadgesBtn'),
+    homeBadgesCount: document.getElementById('homeBadgesCount'),
+    achievementsModal: document.getElementById('achievementsModal'),
+    achievementsProgressTag: document.getElementById('achievementsProgressTag'),
+    achievementsGrid: document.getElementById('achievementsGrid'),
+    closeAchievementsBtn: document.getElementById('closeAchievementsBtn'),
+    closeAchievementsXBtn: document.getElementById('closeAchievementsXBtn'),
+    achievementToast: document.getElementById('achievementToast'),
     howToModal: document.getElementById('howToModal'),
     howToWinRuleTitle: document.getElementById('howToWinRuleTitle'),
     closeHowToBtn: document.getElementById('closeHowToBtn'),
@@ -1044,6 +1215,7 @@
     clearLbConfirmBtn: document.getElementById('clearLbConfirmBtn'),
     clearLbCancelBtn: document.getElementById('clearLbCancelBtn'),
     clearLbErrorText: document.getElementById('clearLbErrorText'),
+    fairStatsLine: document.getElementById('fairStatsLine'),
     kioskToast: document.getElementById('kioskToast'),
 
     // Ana Menü Liderlik & Filtreler
@@ -1163,6 +1335,10 @@
     postGameCard: document.getElementById('postGameCard'),
     postGameTitle: document.getElementById('postGameTitle'),
     postGameDesc: document.getElementById('postGameDesc'),
+    scienceTabsBar: document.getElementById('scienceTabsBar'),
+    scienceTabMech: document.getElementById('scienceTabMech'),
+    scienceTabSymbols: document.getElementById('scienceTabSymbols'),
+    scienceTabMath: document.getElementById('scienceTabMath'),
     mechSimPanel: document.getElementById('mechSimPanel'),
     mechSimStepBadge: document.getElementById('mechSimStepBadge'),
     mechSimPhysicsBadge: document.getElementById('mechSimPhysicsBadge'),
@@ -1171,6 +1347,7 @@
     mechSimPrevBtn: document.getElementById('mechSimPrevBtn'),
     mechSimAutoBtn: document.getElementById('mechSimAutoBtn'),
     mechSimNextBtn: document.getElementById('mechSimNextBtn'),
+    mechSimSpeakBtn: document.getElementById('mechSimSpeakBtn'),
     mechSimStartBtn: document.getElementById('mechSimStartBtn'),
     partInspectorCard: document.getElementById('partInspectorCard'),
     partInspectorPhysics: document.getElementById('partInspectorPhysics'),
@@ -1256,6 +1433,84 @@
 
       const vol = Math.max(0.01, uiState.settings.volume);
       const now = audioCtx.currentTime;
+
+      const playBronzeGong = (startOffset = 0, level = 1) => {
+        const t0 = now + startOffset;
+        [
+          { freq: 196, amp: 0.14, dur: 1.15, wave: 'sine' },
+          { freq: 293.66, amp: 0.08, dur: 0.85, wave: 'triangle' },
+          { freq: 466.16, amp: 0.05, dur: 0.62, wave: 'sine' },
+          { freq: 618, amp: 0.03, dur: 0.4, wave: 'sine' }
+        ].forEach((p) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = p.wave;
+          o.frequency.setValueAtTime(p.freq, t0);
+          o.frequency.exponentialRampToValueAtTime(p.freq * 0.985, t0 + p.dur);
+          g.gain.setValueAtTime(0.001, t0);
+          g.gain.linearRampToValueAtTime(p.amp * vol * level, t0 + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0008, t0 + p.dur);
+          o.connect(g);
+          g.connect(audioCtx.destination);
+          o.start(t0);
+          o.stop(t0 + p.dur + 0.02);
+        });
+      };
+
+      if (type === 'gong') {
+        playBronzeGong(0, 1);
+        return;
+      }
+
+      if (type === 'water') {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(520, now);
+        o.frequency.exponentialRampToValueAtTime(1040, now + 0.085);
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.11 * vol, now + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start(now);
+        o.stop(now + 0.17);
+        return;
+      }
+
+      if (type === 'gear') {
+        [0, 0.055].forEach((offset, idx) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(idx === 0 ? 860 : 620, now + offset);
+          o.frequency.exponentialRampToValueAtTime(240, now + offset + 0.04);
+          g.gain.setValueAtTime(0.075 * vol, now + offset);
+          g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.045);
+          o.connect(g);
+          g.connect(audioCtx.destination);
+          o.start(now + offset);
+          o.stop(now + offset + 0.05);
+        });
+        return;
+      }
+
+      if (type === 'streak') {
+        [523.25, 659.25, 783.99].forEach((f, idx) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(f, now + idx * 0.065);
+          g.gain.setValueAtTime(0.095 * vol, now + idx * 0.065);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.34);
+          o.connect(g);
+          g.connect(audioCtx.destination);
+          o.start(now + idx * 0.065);
+          o.stop(now + idx * 0.065 + 0.36);
+        });
+        return;
+      }
+
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.connect(gain);
@@ -1286,12 +1541,13 @@
         osc.start(now);
         osc.stop(now + 0.19);
       } else if (type === 'win') {
+        playBronzeGong(0, 0.72);
         [440, 554.37, 659.25].forEach((f, idx) => {
           const o = audioCtx.createOscillator();
           const g = audioCtx.createGain();
           o.type = 'triangle';
           o.frequency.setValueAtTime(f, now + idx * 0.09);
-          g.gain.setValueAtTime(0.09 * vol, now + idx * 0.09);
+          g.gain.setValueAtTime(0.085 * vol, now + idx * 0.09);
           g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.65);
           o.connect(g);
           g.connect(audioCtx.destination);
@@ -1618,6 +1874,8 @@
             ? `İnşa edilen parça: ${uiState.buildLevel} / ${BUILD_MAX}.`
             : `Final konum: ${formatSigned(uiState.durum.pos)} · Fil Saati: ${uiState.buildLevel}/${BUILD_MAX} parça.`;
         dom.mechSimStartBtn?.classList.toggle('is-hidden', uiState.buildLevel < BUILD_MAX || isInspectMode);
+        dom.scienceTabsBar?.classList.toggle('is-hidden', !canInspectParts);
+        if (!canInspectParts) setScienceTab('mech');
         dom.partInspectorCard?.classList.toggle('is-hidden', !canInspectParts);
         if (dom.postGameReplayBtn) {
           dom.postGameReplayBtn.textContent = isInspectMode ? 'Oyuna Başla' : 'Tekrar Oyna';
@@ -2063,8 +2321,10 @@
     uiState.jokers.eliminatedIndices = [];
 
     if (secenekId === dogruId) {
-      playMechanicalSound('correct');
+      playMechanicalSound('water');
       uiState.solo.correctCount += 1;
+      recordFairAnswer(true);
+      recordCorrectForAchievements(q);
       uiState.solo.faultRemainingMs = 15000;
       uiState.buildLevel = Math.min(BUILD_MAX, uiState.buildLevel + 1);
       uiState.gearRotation += 45;
@@ -2082,6 +2342,7 @@
       }
     } else {
       uiState.solo.wrongCount += 1;
+      recordFairAnswer(false);
       recordMissedQuestion(q, 'Solo', secenekId);
       if (shieldUsed) {
         playMechanicalSound('unlock');
@@ -2121,9 +2382,12 @@
 
     const elapsedMs = Math.max(0, uiState.solo.durationSec * 1000 - uiState.solo.remainingMs);
     uiState.lastSoloElapsedMs = elapsedMs;
+    recordFairGameComplete();
     if (won) {
       playMechanicalSound('win');
       saveSoloBestIfBetter(elapsedMs);
+      unlockAchievement('solo_architect');
+      if (uiState.solo.variant === 'fault') unlockAchievement('fault_fixer');
     } else {
       playMechanicalSound('wrong');
     }
@@ -2218,6 +2482,11 @@
         playMechanicalSound('correct');
         uiState.stats[oyuncu].correct += 1;
         uiState.streaks[oyuncu] = 1;
+        if (isHumanActor(oyuncu)) {
+          recordFairAnswer(true);
+          recordCorrectForAchievements(answeredQuestion);
+          unlockAchievement('lock_breaker');
+        }
         if (oyuncu === 'A') durum.pos = Math.min(N, durum.pos + 1);
         else durum.pos = Math.max(-N, durum.pos - 1);
         if (uiState.buildLevel < BUILD_MAX) {
@@ -2238,6 +2507,7 @@
         playMechanicalSound('wrong');
         uiState.stats[oyuncu].wrong += 1;
         uiState.streaks[oyuncu] = 0;
+        if (isHumanActor(oyuncu)) recordFairAnswer(false);
         recordMissedQuestion(answeredQuestion, actorLabel, secenekId);
         // Rakip yönüne −1 gerileme cezası
         if (oyuncu === 'A') durum.pos = Math.max(-N, durum.pos - 1);
@@ -2272,6 +2542,7 @@
         uiState.awaitingContinue = false;
         stopAutoSim();
         playMechanicalSound('win');
+        if (uiState.mode !== 'sim') recordFairGameComplete();
         const finalStage = uiState.buildLevel < BUILD_MAX ? BUILD_MAX : 0;
         uiState.buildLevel = BUILD_MAX;
         renderBuildProgress(finalStage);
@@ -2344,6 +2615,10 @@
       playMechanicalSound('correct');
       uiState.stats[oyuncu].correct += 1;
       uiState.streaks[oyuncu] += 1;
+      if (isHumanActor(oyuncu)) {
+        recordFairAnswer(true);
+        recordCorrectForAchievements(answeredQuestion);
+      }
       let streakBoosted = false;
 
       if (uiState.streaks[oyuncu] >= 3 && durum.status === STATUS_PLAYING) {
@@ -2359,7 +2634,8 @@
           durum.status = STATUS_FINISHED;
           durum.winner = 'B';
         }
-        playMechanicalSound('win');
+        playMechanicalSound('streak');
+        if (isHumanActor(oyuncu)) unlockAchievement('fast_gears');
       }
 
       if (uiState.buildLevel < BUILD_MAX) {
@@ -2405,6 +2681,7 @@
     } else {
       uiState.stats[oyuncu].wrong += 1;
       uiState.streaks[oyuncu] = 0;
+      if (isHumanActor(oyuncu)) recordFairAnswer(false);
       const actorLabel = (uiState.mode === 'bot' && oyuncu === 'B') ? "Cezeri'nin Çırağı" : `Oyuncu ${oyuncu}`;
       recordMissedQuestion(answeredQuestion, actorLabel, secenekId);
 
@@ -2448,6 +2725,7 @@
       uiState.awaitingContinue = false;
       stopAutoSim();
       playMechanicalSound('win');
+      if (uiState.mode !== 'sim') recordFairGameComplete();
       // Kazanan +5 veya -5 hedefine ulaştığında Fil Saati inşası da 6/6 tamamlanır
       const finalStage = uiState.buildLevel < BUILD_MAX ? BUILD_MAX : 0;
       uiState.buildLevel = BUILD_MAX;
@@ -2953,6 +3231,7 @@
 
   function openSettingsModal() {
     closeClearLeaderboardConfirm();
+    renderFairStats();
     dom.settingsModal.classList.add('is-open');
     dom.settingsModal.setAttribute('aria-hidden', 'false');
     window.setTimeout(() => dom.closeSettingsXBtn.focus(), 30);
@@ -3050,6 +3329,7 @@
     closeSettingsModal();
     closeHowToModal();
     closePhoneQrModal();
+    closeAchievementsModal();
     closeVictoryModal();
     stopMechSim();
     uiState.currentRoute = route;
@@ -3304,6 +3584,7 @@
     uiState.buildLevel = BUILD_MAX;
     uiState.durum = createInitialDurum();
     setMode('inspect', opts);
+    setScienceTab('mech');
     renderBuildProgress(0);
     renderClockAxis();
     startMechSim();
@@ -3326,6 +3607,7 @@
     document.querySelectorAll('.is-inspected-part').forEach((el) => el.classList.remove('is-inspected-part'));
     const targetEl = document.getElementById(partId);
     if (targetEl) targetEl.classList.add('is-inspected-part');
+    if (uiState.scienceTab !== 'mech') setScienceTab('mech');
     if (dom.partInspectorCard) dom.partInspectorCard.classList.remove('is-hidden');
     if (dom.partInspectorPhysics) dom.partInspectorPhysics.textContent = info.physics;
     if (dom.partInspectorName) dom.partInspectorName.textContent = info.name;
@@ -3451,7 +3733,7 @@
     if (!bag || !bag.sabotage || uiState.sabotageTarget === opponent) return;
     bag.sabotage = false;
     uiState.sabotageTarget = opponent;
-    playMechanicalSound('unlock');
+    playMechanicalSound('gear');
     renderJokerBar();
   }
 
@@ -3475,7 +3757,7 @@
     if (!bag || !bag.shield) return;
     bag.shield = false;
     uiState.jokers.armedShield = true;
-    playMechanicalSound('unlock');
+    playMechanicalSound('gear');
     renderJokerBar();
   }
 
@@ -3491,7 +3773,7 @@
 
     bag.hint = false;
     uiState.jokers.eliminatedIndices = toEliminate;
-    playMechanicalSound('unlock');
+    playMechanicalSound('gear');
 
     dom.optionsList.querySelectorAll('.option-btn').forEach((btn, idx) => {
       if (toEliminate.includes(idx)) {
@@ -3581,8 +3863,74 @@
     }, cfg.delayMs);
   }
 
-  // Etkileşimli "Yarım Saati Simüle Et" Mekanizma Simülatörü (6 Adım)
+  // Etkileşimli "Yarım Saati Simüle Et" Mekanizma Simülatörü (6 Adım) + Sesli Rehber + Bilgi Sekmeleri
+  function setScienceTab(tabKey) {
+    const valid = ['mech', 'symbols', 'math'].includes(tabKey) ? tabKey : 'mech';
+    uiState.scienceTab = valid;
+    if (valid !== 'mech') stopSpeechNarration();
+    document.querySelectorAll('[data-science-tab]').forEach((btn) => {
+      const active = btn.dataset.scienceTab === valid;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    dom.scienceTabMech?.classList.toggle('is-hidden', valid !== 'mech');
+    dom.scienceTabSymbols?.classList.toggle('is-hidden', valid !== 'symbols');
+    dom.scienceTabMath?.classList.toggle('is-hidden', valid !== 'math');
+  }
+
+  function updateSpeakButtonUI() {
+    if (!dom.mechSimSpeakBtn) return;
+    dom.mechSimSpeakBtn.classList.toggle('is-speaking', uiState.speechActive);
+    dom.mechSimSpeakBtn.textContent = uiState.speechActive ? '⏹ Durdur' : '🔊 Sesli Anlat';
+  }
+
+  function stopSpeechNarration() {
+    uiState.speechActive = false;
+    try {
+      if ('speechSynthesis' in window && typeof window.speechSynthesis.cancel === 'function') {
+        window.speechSynthesis.cancel();
+      }
+    } catch (_) {}
+    updateSpeakButtonUI();
+  }
+
+  function toggleMechStepSpeech() {
+    if (uiState.speechActive) {
+      stopSpeechNarration();
+      return;
+    }
+    if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') {
+      if (dom.mechSimSpeakBtn) {
+        dom.mechSimSpeakBtn.textContent = 'Ses Desteklenmiyor';
+        window.setTimeout(updateSpeakButtonUI, 1400);
+      }
+      return;
+    }
+    const info = MECH_SIM_STEPS[uiState.mechSim.step] || MECH_SIM_STEPS[0];
+    if (!info) return;
+    try {
+      window.speechSynthesis.cancel();
+      const text = `Adım ${uiState.mechSim.step + 1}. ${info.physics}. ${info.title}. ${info.desc}`;
+      const utter = new window.SpeechSynthesisUtterance(text);
+      utter.lang = 'tr-TR';
+      utter.rate = 0.98;
+      utter.volume = Math.max(0.15, uiState.settings.volume);
+      const voices = typeof window.speechSynthesis.getVoices === 'function' ? window.speechSynthesis.getVoices() : [];
+      const trVoice = voices.find((v) => v && /^tr\b/i.test(v.lang));
+      if (trVoice) utter.voice = trVoice;
+      utter.onend = () => { uiState.speechActive = false; updateSpeakButtonUI(); };
+      utter.onerror = () => { uiState.speechActive = false; updateSpeakButtonUI(); };
+      uiState.speechActive = true;
+      updateSpeakButtonUI();
+      window.speechSynthesis.speak(utter);
+    } catch (_) {
+      uiState.speechActive = false;
+      updateSpeakButtonUI();
+    }
+  }
+
   function stopMechSim() {
+    stopSpeechNarration();
     if (uiState.mechSim.timerId) {
       window.clearInterval(uiState.mechSim.timerId);
       uiState.mechSim.timerId = null;
@@ -3590,7 +3938,7 @@
     uiState.mechSim.active = false;
     uiState.mechSim.step = 0;
     if (dom.mechSimPanel) dom.mechSimPanel.classList.add('is-hidden');
-    if (dom.mechSimAutoBtn) dom.mechSimAutoBtn.textContent = '▶ Otomatik Oynat';
+    if (dom.mechSimAutoBtn) dom.mechSimAutoBtn.textContent = '▶ Otomatik';
     if (dom.simFloatRope) dom.simFloatRope.setAttribute('opacity', '0');
     if (dom.simMarble) {
       dom.simMarble.setAttribute('opacity', '0');
@@ -3601,6 +3949,7 @@
   }
 
   function applyMechSimStep(stepIdx) {
+    stopSpeechNarration();
     const clamped = Math.max(0, Math.min(MECH_SIM_STEPS.length - 1, stepIdx));
     uiState.mechSim.step = clamped;
     uiState.mechSim.active = true;
@@ -3642,20 +3991,25 @@
     if (clamped === 5) {
       dom.mahoutFigure.setAttribute('transform', 'translate(84, 446) rotate(-14)');
       dom.simGongWave?.setAttribute('opacity', '1');
-      playMechanicalSound('win');
+      playMechanicalSound('gong');
+    } else if (clamped === 0) {
+      dom.mahoutFigure.setAttribute('transform', 'translate(84, 446) rotate(0)');
+      dom.simGongWave?.setAttribute('opacity', '0');
+      playMechanicalSound('water');
     } else {
       dom.mahoutFigure.setAttribute('transform', 'translate(84, 446) rotate(0)');
       dom.simGongWave?.setAttribute('opacity', '0');
-      playMechanicalSound('unlock');
+      playMechanicalSound('gear');
     }
   }
 
   function startMechSim() {
+    setScienceTab('mech');
     if (uiState.mechSim.timerId) {
       window.clearInterval(uiState.mechSim.timerId);
       uiState.mechSim.timerId = null;
     }
-    if (dom.mechSimAutoBtn) dom.mechSimAutoBtn.textContent = '▶ Otomatik Oynat';
+    if (dom.mechSimAutoBtn) dom.mechSimAutoBtn.textContent = '▶ Otomatik';
     applyMechSimStep(0);
   }
 
@@ -3663,7 +4017,7 @@
     if (uiState.mechSim.timerId) {
       window.clearInterval(uiState.mechSim.timerId);
       uiState.mechSim.timerId = null;
-      if (dom.mechSimAutoBtn) dom.mechSimAutoBtn.textContent = '▶ Otomatik Oynat';
+      if (dom.mechSimAutoBtn) dom.mechSimAutoBtn.textContent = '▶ Otomatik';
       return;
     }
     if (uiState.mechSim.step >= MECH_SIM_STEPS.length - 1) applyMechSimStep(0);
@@ -3672,11 +4026,159 @@
       if (uiState.mechSim.step >= MECH_SIM_STEPS.length - 1) {
         window.clearInterval(uiState.mechSim.timerId);
         uiState.mechSim.timerId = null;
-        if (dom.mechSimAutoBtn) dom.mechSimAutoBtn.textContent = '▶ Tekrar Oynat';
+        if (dom.mechSimAutoBtn) dom.mechSimAutoBtn.textContent = '▶ Tekrar';
         return;
       }
       applyMechSimStep(uiState.mechSim.step + 1);
     }, 1850);
+  }
+
+  // Cezeri'nin Mührü (6 Başarım / Rozet) & Fuar Standı Canlı Sayacı
+  function isHumanActor(oyuncu) {
+    if (uiState.mode === 'sim') return false;
+    if (uiState.mode === 'bot' && oyuncu === 'B') return false;
+    return true;
+  }
+
+  function loadAchievements() {
+    try {
+      const raw = JSON.parse(window.localStorage.getItem(ACHIEVEMENTS_STORAGE_KEY) || 'null');
+      if (raw && typeof raw === 'object') {
+        const validIds = new Set(ACHIEVEMENTS_CATALOG.map((b) => b.id));
+        uiState.achievements.unlocked = Array.isArray(raw.unlocked)
+          ? [...new Set(raw.unlocked.filter((id) => validIds.has(id)))]
+          : [];
+        uiState.achievements.cezeriCorrectIds = Array.isArray(raw.cezeriCorrectIds)
+          ? [...new Set(raw.cezeriCorrectIds.filter((id) => typeof id === 'string'))]
+          : [];
+      }
+    } catch (_) {}
+    renderAchievementsUI();
+  }
+
+  function saveAchievements() {
+    try {
+      window.localStorage.setItem(ACHIEVEMENTS_STORAGE_KEY, JSON.stringify(uiState.achievements));
+    } catch (_) {}
+  }
+
+  function showAchievementToast(badge) {
+    if (!dom.achievementToast || !badge) return;
+    if (uiState.achievementToastTimer) window.clearTimeout(uiState.achievementToastTimer);
+    dom.achievementToast.innerHTML = `
+      <span class="achievement-toast-icon" aria-hidden="true">${escapeHtml(badge.icon)}</span>
+      <div class="achievement-toast-copy">
+        <small>CEZERİ'NİN MÜHRÜ AÇILDI</small>
+        <strong>${escapeHtml(badge.title)}</strong>
+      </div>
+    `;
+    dom.achievementToast.classList.remove('is-hidden');
+    uiState.achievementToastTimer = window.setTimeout(() => {
+      dom.achievementToast?.classList.add('is-hidden');
+      uiState.achievementToastTimer = null;
+    }, 3500);
+  }
+
+  function unlockAchievement(id) {
+    const badge = ACHIEVEMENTS_CATALOG.find((b) => b.id === id);
+    if (!badge || uiState.achievements.unlocked.includes(id)) return;
+    uiState.achievements.unlocked.push(id);
+    saveAchievements();
+    renderAchievementsUI();
+    showAchievementToast(badge);
+  }
+
+  function recordCorrectForAchievements(q) {
+    unlockAchievement('first_gear');
+    if (q && q.id && getCategoryGroup(q) === 'cezeri') {
+      if (!uiState.achievements.cezeriCorrectIds.includes(q.id)) {
+        uiState.achievements.cezeriCorrectIds.push(q.id);
+        saveAchievements();
+      }
+      if (uiState.achievements.cezeriCorrectIds.length >= 5) {
+        unlockAchievement('cezeri_scholar');
+      }
+    }
+  }
+
+  function renderAchievementsUI() {
+    const count = uiState.achievements.unlocked.length;
+    const total = ACHIEVEMENTS_CATALOG.length;
+    if (dom.homeBadgesCount) dom.homeBadgesCount.textContent = `${count}/${total}`;
+    if (dom.achievementsProgressTag) dom.achievementsProgressTag.textContent = `${count} / ${total}`;
+    if (!dom.achievementsGrid) return;
+
+    dom.achievementsGrid.innerHTML = '';
+    ACHIEVEMENTS_CATALOG.forEach((badge) => {
+      const unlocked = uiState.achievements.unlocked.includes(badge.id);
+      const card = document.createElement('div');
+      card.className = `badge-card${unlocked ? ' is-unlocked' : ''}`;
+      let statusText = unlocked ? '✦ Kazanıldı' : '🔒 Kilitli';
+      if (!unlocked && badge.id === 'cezeri_scholar') {
+        statusText = `🔒 İlerleme: ${Math.min(5, uiState.achievements.cezeriCorrectIds.length)}/5`;
+      }
+      card.innerHTML = `
+        <span class="badge-seal" aria-hidden="true">${escapeHtml(badge.icon)}</span>
+        <div class="badge-copy">
+          <strong>${escapeHtml(badge.title)}</strong>
+          <span>${escapeHtml(badge.desc)}</span>
+          <span class="badge-status-tag">${statusText}</span>
+        </div>
+      `;
+      dom.achievementsGrid.appendChild(card);
+    });
+  }
+
+  function openAchievementsModal() {
+    if (!dom.achievementsModal) return;
+    renderAchievementsUI();
+    dom.achievementsModal.classList.add('is-open');
+    dom.achievementsModal.setAttribute('aria-hidden', 'false');
+    window.setTimeout(() => dom.closeAchievementsXBtn?.focus(), 30);
+  }
+
+  function closeAchievementsModal() {
+    if (!dom.achievementsModal) return;
+    dom.achievementsModal.classList.remove('is-open');
+    dom.achievementsModal.setAttribute('aria-hidden', 'true');
+  }
+
+  function loadFairStats() {
+    try {
+      const raw = JSON.parse(window.localStorage.getItem(FAIR_STATS_STORAGE_KEY) || 'null');
+      if (raw && typeof raw === 'object') {
+        uiState.fairStats.totalGames = Math.max(0, Number(raw.totalGames) || 0);
+        uiState.fairStats.totalAnswered = Math.max(0, Number(raw.totalAnswered) || 0);
+        uiState.fairStats.totalCorrect = Math.max(0, Number(raw.totalCorrect) || 0);
+      }
+    } catch (_) {}
+    renderFairStats();
+  }
+
+  function saveFairStats() {
+    try {
+      window.localStorage.setItem(FAIR_STATS_STORAGE_KEY, JSON.stringify(uiState.fairStats));
+    } catch (_) {}
+  }
+
+  function recordFairAnswer(isCorrect) {
+    uiState.fairStats.totalAnswered += 1;
+    if (isCorrect) uiState.fairStats.totalCorrect += 1;
+    saveFairStats();
+    renderFairStats();
+  }
+
+  function recordFairGameComplete() {
+    uiState.fairStats.totalGames += 1;
+    saveFairStats();
+    renderFairStats();
+  }
+
+  function renderFairStats() {
+    if (!dom.fairStatsLine) return;
+    const { totalGames, totalAnswered, totalCorrect } = uiState.fairStats;
+    const rate = totalAnswered > 0 ? Math.round((totalCorrect / totalAnswered) * 100) : 0;
+    dom.fairStatsLine.textContent = `Fuar Sayacı: ${totalGames} Oyun · ${totalAnswered} Soru · %${rate} Başarı`;
   }
 
   // "Günün Ustaları" Liderlik Tablosu
@@ -3758,8 +4260,13 @@
   }
 
   function clearLeaderboard() {
-    try { window.localStorage.removeItem(LEADERBOARD_STORAGE_KEY); } catch (_) {}
+    try {
+      window.localStorage.removeItem(LEADERBOARD_STORAGE_KEY);
+      window.localStorage.removeItem(FAIR_STATS_STORAGE_KEY);
+    } catch (_) {}
+    uiState.fairStats = { totalGames: 0, totalAnswered: 0, totalCorrect: 0 };
     renderHomeLeaderboard();
+    renderFairStats();
   }
 
   function openClearLeaderboardConfirm() {
@@ -3838,7 +4345,8 @@
         && dom.startHomeView.classList.contains('is-active-view')
         && !dom.settingsModal.classList.contains('is-open')
         && !(dom.howToModal && dom.howToModal.classList.contains('is-open'))
-        && !(dom.phoneQrModal && dom.phoneQrModal.classList.contains('is-open'));
+        && !(dom.phoneQrModal && dom.phoneQrModal.classList.contains('is-open'))
+        && !(dom.achievementsModal && dom.achievementsModal.classList.contains('is-open'));
       if (onHomeView) {
         resetKioskIdle();
         return;
@@ -3854,6 +4362,7 @@
         closeSettingsModal();
         closeHowToModal();
         closePhoneQrModal();
+        closeAchievementsModal();
         showStartScreen('home');
       }
     }, 1000);
@@ -3861,7 +4370,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=23', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=24', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -3879,6 +4388,10 @@
     dom.closeHowToXBtn?.addEventListener('click', closeHowToModal);
     dom.howToModal?.addEventListener('click', (e) => { if (e.target === dom.howToModal) closeHowToModal(); });
     dom.startPhoneQrBtn?.addEventListener('click', openPhoneQrModal);
+    dom.startBadgesBtn?.addEventListener('click', openAchievementsModal);
+    dom.closeAchievementsBtn?.addEventListener('click', closeAchievementsModal);
+    dom.closeAchievementsXBtn?.addEventListener('click', closeAchievementsModal);
+    dom.achievementsModal?.addEventListener('click', (e) => { if (e.target === dom.achievementsModal) closeAchievementsModal(); });
     dom.closePhoneQrBtn?.addEventListener('click', closePhoneQrModal);
     dom.closePhoneQrXBtn?.addEventListener('click', closePhoneQrModal);
     dom.phoneQrModal?.addEventListener('click', (e) => { if (e.target === dom.phoneQrModal) closePhoneQrModal(); });
@@ -4011,6 +4524,13 @@
     dom.mechSimPrevBtn?.addEventListener('click', () => applyMechSimStep(uiState.mechSim.step - 1));
     dom.mechSimNextBtn?.addEventListener('click', () => applyMechSimStep(uiState.mechSim.step + 1));
     dom.mechSimAutoBtn?.addEventListener('click', toggleMechSimAuto);
+    dom.mechSimSpeakBtn?.addEventListener('click', toggleMechStepSpeech);
+    document.querySelectorAll('[data-science-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playMechanicalSound('gear');
+        setScienceTab(btn.dataset.scienceTab);
+      });
+    });
 
     const handleSaveSoloScore = () => {
       if (uiState.soloScoreSaved) return;
@@ -4116,6 +4636,13 @@
     // Klavye (capture aşamasında Escape yakalanır, böylece fokuslu kontroller engellemez)
     window.addEventListener('keydown', (e) => {
       const isEsc = e.key === 'Escape' || e.key === 'Esc' || e.code === 'Escape';
+      if (dom.achievementsModal && dom.achievementsModal.classList.contains('is-open')) {
+        if (isEsc) {
+          e.preventDefault();
+          closeAchievementsModal();
+        }
+        return;
+      }
       if (dom.phoneQrModal && dom.phoneQrModal.classList.contains('is-open')) {
         if (isEsc) {
           e.preventDefault();
@@ -4177,6 +4704,8 @@
 
   async function init() {
     loadSettings();
+    loadAchievements();
+    loadFairStats();
     buildScaleTicks();
     bindEvents();
     uiState.allQuestions = await loadQuestions();
