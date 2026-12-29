@@ -1971,6 +1971,17 @@ body {
   color: var(--ink-primary);
 }
 
+.room-input::placeholder {
+  color: var(--ink-muted);
+  opacity: 0.9;
+}
+
+.room-input:focus {
+  outline: 2px solid var(--brass);
+  outline-offset: 1px;
+  border-color: var(--lapis);
+}
+
 .online-active-bar {
   display: flex;
   flex-wrap: wrap;

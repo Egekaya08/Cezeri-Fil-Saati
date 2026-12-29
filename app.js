@@ -2290,8 +2290,8 @@
         uiState.solo.faultRemainingMs -= deltaMs;
         if (uiState.solo.faultRemainingMs <= 0) {
           uiState.solo.faultRemainingMs = 15000;
-          uiState.solo.faultCount += 1;
           if (uiState.buildLevel > 0) {
+            uiState.solo.faultCount += 1;
             uiState.buildLevel = Math.max(0, uiState.buildLevel - 1);
             renderBuildProgress(0);
             renderClockAxis();
@@ -4420,7 +4420,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=28', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=29', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -4800,7 +4800,21 @@
     if (normalizedInvite && normalizedInvite.length >= 4) {
       hideStartScreen();
       setMode('online', { skipHistory: true });
-      pushRoute('#/oyun/online', true);
+      // Eski davet parametresini URL'den temizle ki Ana Menüye dönüp yenileyince tekrar odaya atmasın
+      try {
+        if (window.location.protocol !== 'file:') {
+          const params = new URLSearchParams(window.location.search);
+          params.delete('oda');
+          const rest = params.toString();
+          const cleanUrl = `${window.location.pathname}${rest ? `?${rest}` : ''}#/oyun/online`;
+          window.history.replaceState({ route: '#/oyun/online' }, '', cleanUrl);
+          uiState.currentRoute = '#/oyun/online';
+        } else {
+          pushRoute('#/oyun/online', true);
+        }
+      } catch (_) {
+        pushRoute('#/oyun/online', true);
+      }
       dom.onlineRoomInput.value = normalizedInvite;
       dom.onlineHintText.textContent = `Davet kodu algılandı (${normalizedInvite}). "Katıl" butonuna basın.`;
     } else {
