@@ -1060,7 +1060,8 @@
       eduHints: true,
       kioskMode: false,
       winTarget: 5,
-      soloDurationSec: 90
+      soloDurationSec: 90,
+      botLevel: 'kalfa'
     },
     filters: {
       diff: 'all',
@@ -2975,6 +2976,9 @@
     }
     uiState.online.role = null;
     uiState.online.roomCode = '';
+    if (uiState.winTarget !== uiState.settings.winTarget) {
+      setWinTarget(uiState.settings.winTarget, { persist: false });
+    }
     if (!silent) {
       setOnlineUI('idle', 'Bağlantı Yok', 'Oda koduyla başka bir cihazdan internet üzerinden bağlanın.');
     } else {
@@ -3297,6 +3301,10 @@
           uiState.solo.durationSec = sec;
           uiState.solo.remainingMs = sec * 1000;
         }
+        if (['cirak', 'kalfa', 'ustat'].includes(parsed.botLevel)) {
+          uiState.settings.botLevel = parsed.botLevel;
+          uiState.bot.level = parsed.botLevel;
+        }
       }
     } catch (_) {}
     applySettings();
@@ -3321,6 +3329,8 @@
 
     document.querySelectorAll('[data-theme-choice]').forEach((b) => b.classList.toggle('is-selected', b.dataset.themeChoice === theme));
     document.querySelectorAll('[data-font-choice]').forEach((b) => b.classList.toggle('is-selected', b.dataset.fontChoice === font));
+    document.querySelectorAll('[data-bot-level]').forEach((b) => b.classList.toggle('is-selected', b.dataset.botLevel === uiState.bot.level));
+    if (dom.botStatusLabel) dom.botStatusLabel.textContent = `Rakip: ${BOT_CONFIG[uiState.bot.level]?.label || 'Bot'}`;
 
     const pct = Math.round(volume * 100);
     dom.settingsSoundToggle.checked = soundEnabled;
@@ -4519,7 +4529,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=35', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=36', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -4664,6 +4674,8 @@
     document.querySelectorAll('[data-bot-level]').forEach((btn) => {
       btn.addEventListener('click', () => {
         uiState.bot.level = btn.dataset.botLevel;
+        uiState.settings.botLevel = uiState.bot.level;
+        saveSettings();
         document.querySelectorAll('[data-bot-level]').forEach((b) => {
           b.classList.toggle('is-selected', b.dataset.botLevel === uiState.bot.level);
         });
