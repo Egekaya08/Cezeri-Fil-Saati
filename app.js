@@ -1058,7 +1058,9 @@
       soundEnabled: true,
       volume: 0.8,
       eduHints: true,
-      kioskMode: false
+      kioskMode: false,
+      winTarget: 5,
+      soloDurationSec: 90
     },
     filters: {
       diff: 'all',
@@ -1768,7 +1770,10 @@
     dom.tarceharBowl.setAttribute('transform', `translate(152, ${476 + bowlSink})`);
     dom.mahoutFigure.setAttribute('transform', `translate(84, 446) rotate(${pos < 0 ? Math.abs(pos) * -2.2 : 0})`);
 
-    if (uiState.mode === 'solo') {
+    if (uiState.mode === 'inspect') {
+      dom.axisReadoutBadge.textContent = `Adım ${uiState.mechSim.step + 1}/${MECH_SIM_STEPS.length}`;
+      dom.axisReadoutBadge.className = 'axis-readout tone-a';
+    } else if (uiState.mode === 'solo') {
       dom.axisReadoutBadge.textContent = `%${Math.round((uiState.buildLevel / BUILD_MAX) * 100)}`;
       dom.axisReadoutBadge.className = 'axis-readout tone-a';
     } else {
@@ -3017,7 +3022,7 @@
   function applyOnlineSync(msg) {
     if (!isValidSyncMessage(msg)) return;
     if ((msg.winTarget === 3 || msg.winTarget === 5) && msg.winTarget !== N) {
-      setWinTarget(msg.winTarget);
+      setWinTarget(msg.winTarget, { persist: false });
     }
     const prevBuild = uiState.buildLevel;
     const prevStatus = uiState.durum.status;
@@ -3281,6 +3286,17 @@
         if (typeof parsed.volume === 'number' && parsed.volume >= 0 && parsed.volume <= 1) uiState.settings.volume = parsed.volume;
         if (typeof parsed.eduHints === 'boolean') uiState.settings.eduHints = parsed.eduHints;
         if (typeof parsed.kioskMode === 'boolean') uiState.settings.kioskMode = parsed.kioskMode;
+        if (parsed.winTarget === 3 || parsed.winTarget === 5) {
+          uiState.settings.winTarget = parsed.winTarget;
+          N = parsed.winTarget;
+          uiState.winTarget = parsed.winTarget;
+        }
+        if (Number.isFinite(Number(parsed.soloDurationSec))) {
+          const sec = Math.max(30, Math.min(300, Math.round(Number(parsed.soloDurationSec))));
+          uiState.settings.soloDurationSec = sec;
+          uiState.solo.durationSec = sec;
+          uiState.solo.remainingMs = sec * 1000;
+        }
       }
     } catch (_) {}
     applySettings();
@@ -3493,10 +3509,14 @@
     dom.appShell.classList.remove('is-hidden');
   }
 
-  function updateStartSoloTime(seconds) {
+  function updateStartSoloTime(seconds, opts = {}) {
     const clamped = Math.max(30, Math.min(300, Number(seconds) || 90));
     uiState.solo.durationSec = clamped;
     uiState.solo.remainingMs = clamped * 1000;
+    if (opts.persist !== false) {
+      uiState.settings.soloDurationSec = clamped;
+      saveSettings();
+    }
     dom.startSoloRange.value = String(clamped);
     dom.startSoloPreviewTime.textContent = formatTimeMs(clamped * 1000);
     dom.startSoloSecReadout.textContent = `${clamped} sn`;
@@ -3648,10 +3668,14 @@
     renderSplitArena();
   }
 
-  function setWinTarget(targetVal) {
+  function setWinTarget(targetVal, opts = {}) {
     const valid = Number(targetVal) === 3 ? 3 : 5;
     N = valid;
     uiState.winTarget = valid;
+    if (opts.persist !== false) {
+      uiState.settings.winTarget = valid;
+      saveSettings();
+    }
     document.querySelectorAll('[data-win-target]').forEach((b) => {
       b.classList.toggle('is-selected', Number(b.dataset.winTarget) === valid);
     });
@@ -4063,6 +4087,10 @@
 
     if (dom.mechSimPanel) dom.mechSimPanel.classList.remove('is-hidden');
     if (dom.mechSimStepBadge) dom.mechSimStepBadge.textContent = `Adım ${clamped + 1}/${MECH_SIM_STEPS.length}`;
+    if (uiState.mode === 'inspect' && dom.axisReadoutBadge) {
+      dom.axisReadoutBadge.textContent = `Adım ${clamped + 1}/${MECH_SIM_STEPS.length}`;
+      dom.axisReadoutBadge.className = 'axis-readout tone-a';
+    }
     if (dom.mechSimPhysicsBadge) dom.mechSimPhysicsBadge.textContent = info.physics || 'Mekanik İlke';
     if (dom.mechSimStepTitle) dom.mechSimStepTitle.textContent = info.title;
     if (dom.mechSimStepDesc) dom.mechSimStepDesc.textContent = info.desc;
@@ -4491,7 +4519,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=34', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=35', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -4859,8 +4887,9 @@
     buildScaleTicks();
     bindEvents();
     uiState.allQuestions = await loadQuestions();
+    setWinTarget(uiState.winTarget, { persist: false });
     resetMatchStateOnly();
-    updateStartSoloTime(uiState.solo.durationSec);
+    updateStartSoloTime(uiState.solo.durationSec, { persist: false });
     renderHomeLeaderboard();
     updateFilterUI();
 
