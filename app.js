@@ -4420,7 +4420,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=29', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=30', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -4503,7 +4503,10 @@
       saveSettings();
     });
     dom.settingsTestSoundBtn.addEventListener('click', () => {
-      if (!uiState.settings.soundEnabled) { uiState.settings.soundEnabled = true; applySettings(); saveSettings(); }
+      let changed = false;
+      if (!uiState.settings.soundEnabled) { uiState.settings.soundEnabled = true; changed = true; }
+      if (uiState.settings.volume <= 0) { uiState.settings.volume = 0.5; changed = true; }
+      if (changed) { applySettings(); saveSettings(); }
       playMechanicalSound('correct');
     });
     dom.settingsEduHintsToggle?.addEventListener('change', (e) => {

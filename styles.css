@@ -4579,3 +4579,30 @@ body[data-theme="observatory"] .fair-stats-line {
 body[data-theme="observatory"] .badge-card.is-unlocked {
   border-left-color: var(--brass-bright);
 }
+
+/* ==========================================================================
+   V30 ERİŞİLEBİLİRLİK: KLAVYE ODAĞI (:focus-visible) & AZALTILMIŞ HAREKET
+   ========================================================================== */
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+body[data-theme="observatory"] button:focus-visible,
+body[data-theme="observatory"] summary:focus-visible,
+body[data-theme="observatory"] input:focus-visible {
+  outline-color: var(--brass-bright);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
