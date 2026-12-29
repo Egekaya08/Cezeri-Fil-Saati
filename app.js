@@ -2861,7 +2861,17 @@
   }
 
   function normalizeRoomCode(raw) {
-    const clean = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const str = String(raw || '').trim();
+    const directMatch = str.match(/CEZ-?(\d{4})/i);
+    if (directMatch) return `CEZ-${directMatch[1]}`;
+    const paramMatch = str.match(/[?&]oda=([^&#]+)/i);
+    if (paramMatch) {
+      let decoded = paramMatch[1];
+      try { decoded = decodeURIComponent(decoded); } catch (_) {}
+      const nested = decoded.match(/CEZ-?(\d{4})/i) || decoded.match(/(\d{4})/);
+      if (nested) return `CEZ-${nested[1]}`;
+    }
+    const clean = str.toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (/^\d{4}$/.test(clean)) return `CEZ-${clean}`;
     return clean.startsWith('CEZ') && clean.length >= 7 ? `CEZ-${clean.slice(3, 7)}` : clean;
   }
@@ -3222,6 +3232,7 @@
       dom.onlineHintText.textContent = 'Geçerli bir oda kodu girin (örn: CEZ-4829).';
       return;
     }
+    if (dom.onlineRoomInput) dom.onlineRoomInput.value = code;
     disconnectOnline(true);
     uiState.online.role = 'B';
     uiState.online.roomCode = code;
@@ -4469,7 +4480,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=32', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=33', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -4779,7 +4790,6 @@
         return;
       }
       if (dom.startScreen.classList.contains('is-visible')) return;
-      if (document.activeElement === dom.onlineRoomInput || document.activeElement === dom.soloPlayerNameInput) return;
       if (!dom.victoryModal.classList.contains('is-hidden')) {
         if (isEsc) {
           e.preventDefault();
@@ -4787,6 +4797,7 @@
         }
         return;
       }
+      if (document.activeElement === dom.onlineRoomInput || document.activeElement === dom.soloPlayerNameInput) return;
       // Odaktaki başka bir butonda (Ana Menü, Sıfırla vb.) Enter/Boşluk o butonun kendi işlevini çalıştırsın
       const active = document.activeElement;
       const isActivationKey = e.key === 'Enter' || e.key === ' ';
