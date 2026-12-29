@@ -2443,6 +2443,10 @@
     }
     renderMissedSummary();
     dom.victoryModal.classList.remove('is-hidden');
+    window.setTimeout(() => {
+      if (won && !uiState.soloScoreSaved && dom.soloPlayerNameInput) dom.soloPlayerNameInput.focus();
+      else dom.playAgainBtn?.focus();
+    }, 30);
   }
 
   /* ==========================================================================
@@ -2841,6 +2845,7 @@
 
     renderMissedSummary();
     dom.victoryModal.classList.remove('is-hidden');
+    window.setTimeout(() => dom.playAgainBtn?.focus(), 30);
   }
 
   function closeVictoryModal() {
@@ -4350,10 +4355,17 @@
     try {
       window.localStorage.removeItem(LEADERBOARD_STORAGE_KEY);
       window.localStorage.removeItem(FAIR_STATS_STORAGE_KEY);
+      for (let i = window.localStorage.length - 1; i >= 0; i -= 1) {
+        const k = window.localStorage.key(i);
+        if (k && k.startsWith('cezeri_filsaati_solo_best_')) {
+          window.localStorage.removeItem(k);
+        }
+      }
     } catch (_) {}
     uiState.fairStats = { totalGames: 0, totalAnswered: 0, totalCorrect: 0 };
     renderHomeLeaderboard();
     renderFairStats();
+    updateSoloTimerUI();
   }
 
   function openClearLeaderboardConfirm() {
@@ -4457,7 +4469,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=31', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=32', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
