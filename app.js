@@ -1880,7 +1880,7 @@
           : isSoloOver
             ? `İnşa edilen parça: ${uiState.buildLevel} / ${BUILD_MAX}.`
             : `Final konum: ${formatSigned(uiState.durum.pos)} · Fil Saati: ${uiState.buildLevel}/${BUILD_MAX} parça.`;
-        dom.mechSimStartBtn?.classList.toggle('is-hidden', uiState.buildLevel < BUILD_MAX || isInspectMode);
+        dom.mechSimStartBtn?.classList.toggle('is-hidden', uiState.buildLevel < BUILD_MAX || isInspectMode || uiState.mechSim.active);
         dom.scienceTabsBar?.classList.toggle('is-hidden', !canInspectParts);
         if (!canInspectParts) setScienceTab('mech');
         dom.partInspectorCard?.classList.toggle('is-hidden', !canInspectParts);
@@ -4096,6 +4096,7 @@
     const info = MECH_SIM_STEPS[clamped];
 
     if (dom.mechSimPanel) dom.mechSimPanel.classList.remove('is-hidden');
+    if (dom.mechSimStartBtn) dom.mechSimStartBtn.classList.add('is-hidden');
     if (dom.mechSimStepBadge) dom.mechSimStepBadge.textContent = `Adım ${clamped + 1}/${MECH_SIM_STEPS.length}`;
     if (uiState.mode === 'inspect' && dom.axisReadoutBadge) {
       dom.axisReadoutBadge.textContent = `Adım ${clamped + 1}/${MECH_SIM_STEPS.length}`;
@@ -4529,7 +4530,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=36', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=37', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;

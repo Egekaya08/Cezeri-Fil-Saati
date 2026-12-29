@@ -1830,8 +1830,8 @@ body {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 10px;
-  padding: 26px 18px;
+  gap: 8px;
+  padding: 16px 16px;
   background: var(--parchment-page);
   border: 1px dashed var(--brass);
   border-radius: var(--radius-sm);
@@ -1840,7 +1840,7 @@ body {
 .solo-start-gate h3 {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 1.5rem;
+  font-size: 1.38rem;
   color: var(--lapis-dark);
 }
 
@@ -3569,8 +3569,8 @@ body[data-theme="ink"] {
 /* Etkileşimli Yarım Saat Mekanizma Simülatörü */
 .mech-sim-panel {
   width: 100%;
-  margin: 12px 0;
-  padding: 12px 14px;
+  margin: 4px 0 8px;
+  padding: 9px 12px;
   background: var(--parchment-page);
   border: 1px solid var(--brass);
   border-radius: var(--radius-sm);
@@ -3592,9 +3592,9 @@ body[data-theme="ink"] {
 }
 
 .mech-sim-desc {
-  margin: 0 0 10px;
-  font-size: 0.86rem;
-  line-height: 1.44;
+  margin: 0 0 8px;
+  font-size: 0.84rem;
+  line-height: 1.4;
   color: var(--ink-secondary);
 }
 
@@ -3995,8 +3995,8 @@ body.is-kiosk-mode .start-dev-footer {
 /* Tıklanabilir Parça Müfettişi */
 .part-inspector-card {
   width: 100%;
-  margin: 0 0 12px;
-  padding: 10px 13px;
+  margin: 0 0 8px;
+  padding: 8px 11px;
   background: var(--parchment-card);
   border: 1px dashed var(--brass);
   border-left: 4px solid var(--lapis);
@@ -4281,8 +4281,8 @@ body[data-theme="observatory"] .pill-streak {
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
-  margin-bottom: 10px;
-  padding-bottom: 8px;
+  margin-bottom: 6px;
+  padding-bottom: 6px;
   border-bottom: 1px solid var(--brass-hairline);
 }
 
