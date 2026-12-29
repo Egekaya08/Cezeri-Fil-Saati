@@ -1133,6 +1133,7 @@
       role: null,
       roomCode: '',
       status: 'idle',
+      connectTimer: null,
       heartbeatTimer: null,
       lastPongAt: 0,
       icePc: null,
@@ -1925,11 +1926,12 @@
     if (!q) return;
 
     dom.questionNumberTag.textContent = `Soru #${questionIndex + 1}`;
+    const diffName = q.difficulty === 'Zor' ? 'Üstat' : q.difficulty === 'Orta' ? 'Kalfa' : 'Çırak';
     dom.questionCategoryTag.textContent = uiState.forcingLock
-      ? `${q.category} · ⚡ Kilit Zorlama`
+      ? `${q.category} · ${diffName} · ⚡ Kilit Zorlama`
       : uiState.sabotageActiveFor === activePlayer
-        ? `${q.category} · ⛨ Sabotaj`
-        : q.category;
+        ? `${q.category} · ${diffName} · ⛨ Sabotaj`
+        : `${q.category} · ${diffName}`;
 
     if (uiState.forcingLock) {
       dom.inlineStatusNote.textContent = (uiState.mode === 'online' && uiState.online.role !== activePlayer)
@@ -2886,7 +2888,15 @@
     window.CezeriQR.renderQRToSvg(dom.onlineQrSvg, url);
   }
 
+  function clearOnlineConnectTimer() {
+    if (uiState.online.connectTimer) {
+      window.clearTimeout(uiState.online.connectTimer);
+      uiState.online.connectTimer = null;
+    }
+  }
+
   function stopOnlineHeartbeat() {
+    clearOnlineConnectTimer();
     if (uiState.online.heartbeatTimer) {
       window.clearInterval(uiState.online.heartbeatTimer);
       uiState.online.heartbeatTimer = null;
@@ -3079,6 +3089,7 @@
     uiState.online.conn = conn;
     conn.on('open', () => {
       if (uiState.online.conn !== conn) return;
+      clearOnlineConnectTimer();
       uiState.online.lastPongAt = Date.now();
       setOnlineUI('connected', 'Bağlı', `Oda ${uiState.online.roomCode} aktif.`);
       if (uiState.online.role === 'A') {
@@ -3166,7 +3177,18 @@
 
     const peer = new window.Peer(codeToPeerId(code));
     uiState.online.peer = peer;
-    peer.on('open', () => setOnlineUI('waiting', `Bekleniyor · ${code}`, `Kodu arkadaşınıza gönderin: ${code}`));
+    clearOnlineConnectTimer();
+    uiState.online.connectTimer = window.setTimeout(() => {
+      if (uiState.online.peer !== peer || uiState.online.status === 'connected') return;
+      if (peer.open) return;
+      disconnectOnline(true);
+      setOnlineUI('error', 'Zaman Aşımı', 'Oda sunucusuna ulaşılamadı. İnterneti kontrol edip tekrar deneyin.');
+    }, 12000);
+    peer.on('open', () => {
+      if (uiState.online.peer !== peer) return;
+      clearOnlineConnectTimer();
+      setOnlineUI('waiting', `Bekleniyor · ${code}`, `Kodu arkadaşınıza gönderin: ${code}`);
+    });
     peer.on('connection', (conn) => {
       if (uiState.online.peer !== peer) { try { conn.close(); } catch (_) {} return; }
       if (uiState.online.conn && uiState.online.conn.open) { conn.close(); return; }
@@ -3174,6 +3196,7 @@
     });
     peer.on('error', (err) => {
       if (uiState.online.peer !== peer) return;
+      clearOnlineConnectTimer();
       // Aynı oda kodu başka biri tarafından kullanılıyorsa otomatik yeni kod dene
       if (err && err.type === 'unavailable-id' && retryCount < 3) {
         createOnlineRoom(retryCount + 1);
@@ -3201,12 +3224,19 @@
 
     const peer = new window.Peer();
     uiState.online.peer = peer;
+    clearOnlineConnectTimer();
+    uiState.online.connectTimer = window.setTimeout(() => {
+      if (uiState.online.peer !== peer || uiState.online.status === 'connected') return;
+      disconnectOnline(true);
+      setOnlineUI('error', 'Zaman Aşımı', 'Odaya bağlanılamadı. Kodu kontrol edip tekrar deneyin.');
+    }, 12000);
     peer.on('open', () => {
       if (uiState.online.peer !== peer) return;
       setupOnlineConnection(peer.connect(codeToPeerId(code), { reliable: true }));
     });
     peer.on('error', () => {
       if (uiState.online.peer !== peer || uiState.online.status === 'connected') return;
+      clearOnlineConnectTimer();
       setOnlineUI('error', 'Bulunamadı', 'Oda bulunamadı, kodu kontrol edin.');
     });
   }
@@ -4245,7 +4275,8 @@
         .map((e) => ({
           name: e.name.trim().replace(/\s+/g, ' ').slice(0, 22),
           elapsedMs: Number(e.elapsedMs),
-          durationSec: Number(e.durationSec) || 90
+          durationSec: Number(e.durationSec) || 90,
+          variant: e.variant === 'fault' ? 'fault' : 'classic'
         }))
         .filter((e) => e.name.length > 0);
 
@@ -4269,7 +4300,7 @@
     }
   }
 
-  function saveLeaderboardEntry(name, elapsedMs, durationSec) {
+  function saveLeaderboardEntry(name, elapsedMs, durationSec, variant = 'classic') {
     const cleanName = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 22);
     if (!cleanName) {
       return { ok: false, reason: 'empty', message: '✕ Lütfen bir ad veya rumuz girin.' };
@@ -4283,7 +4314,12 @@
         message: '✕ Bu ad listede zaten mevcut, lütfen farklı bir ad veya rumuz seçin.'
       };
     }
-    list.push({ name: cleanName, elapsedMs: Math.max(1000, Number(elapsedMs) || 1000), durationSec });
+    list.push({
+      name: cleanName,
+      elapsedMs: Math.max(1000, Number(elapsedMs) || 1000),
+      durationSec,
+      variant: variant === 'fault' ? 'fault' : 'classic'
+    });
     list.sort((a, b) => a.elapsedMs - b.elapsedMs);
     const top5 = list.slice(0, 5);
     try { window.localStorage.setItem(LEADERBOARD_STORAGE_KEY, JSON.stringify(top5)); } catch (_) {}
@@ -4300,9 +4336,10 @@
     dom.homeLeaderboardList.innerHTML = '';
     list.forEach((entry, idx) => {
       const li = document.createElement('li');
+      const faultMark = entry.variant === 'fault' ? ' <span title="Arıza Modu (Bozulan Saat)">⚠</span>' : '';
       li.innerHTML = `
         <span class="leaderboard-rank">#${idx + 1}</span>
-        <span class="leaderboard-name">${escapeHtml(entry.name)}</span>
+        <span class="leaderboard-name">${escapeHtml(entry.name)}${faultMark}</span>
         <span class="leaderboard-time">${formatTimeMs(entry.elapsedMs)}</span>
       `;
       dom.homeLeaderboardList.appendChild(li);
@@ -4420,7 +4457,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=30', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=31', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -4593,7 +4630,7 @@
 
     const handleSaveSoloScore = () => {
       if (uiState.soloScoreSaved) return;
-      const result = saveLeaderboardEntry(dom.soloPlayerNameInput?.value, uiState.lastSoloElapsedMs, uiState.solo.durationSec);
+      const result = saveLeaderboardEntry(dom.soloPlayerNameInput?.value, uiState.lastSoloElapsedMs, uiState.solo.durationSec, uiState.solo.variant);
       if (!result.ok) {
         if (dom.soloSaveStatus) {
           dom.soloSaveStatus.textContent = result.message;
