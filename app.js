@@ -1888,12 +1888,21 @@
     if (uiState.mode === 'online' && uiState.online.status !== 'connected') {
       dom.onlineWaitGate.classList.remove('is-hidden');
       dom.questionContentWrap.classList.add('is-hidden');
-      dom.onlineWaitTitle.textContent = uiState.online.status === 'waiting'
-        ? `Oda Kodu: ${uiState.online.roomCode}`
-        : 'Rakip Bekleniyor';
-      dom.onlineWaitDesc.textContent = uiState.online.status === 'waiting'
-        ? 'Arkadaşınız bu kodla bağlandığında oyun başlayacak.'
-        : 'Yukarıdan oda kurun veya oda koduyla katılın.';
+      if (uiState.online.status === 'waiting') {
+        const isGuest = uiState.online.role === 'B';
+        dom.onlineWaitTitle.textContent = isGuest
+          ? `Bağlanılıyor: ${uiState.online.roomCode}`
+          : `Oda Kodu: ${uiState.online.roomCode}`;
+        dom.onlineWaitDesc.textContent = isGuest
+          ? 'Oda kurucusuna bağlanılıyor, lütfen bekleyin...'
+          : 'Arkadaşınız bu kodla veya QR kodu okutarak bağlandığında oyun başlayacak.';
+      } else if (uiState.online.status === 'error') {
+        dom.onlineWaitTitle.textContent = 'Bağlantı Kurulamadı';
+        dom.onlineWaitDesc.textContent = dom.onlineHintText?.textContent || 'Oda kodunu kontrol edip tekrar deneyin.';
+      } else {
+        dom.onlineWaitTitle.textContent = 'Rakip Bekleniyor';
+        dom.onlineWaitDesc.textContent = 'Yukarıdan oda kurun veya oda koduyla katılın.';
+      }
       return;
     }
 
@@ -2893,8 +2902,10 @@
 
   function renderOnlineQr() {
     if (!dom.onlineQrWrap || !dom.onlineQrSvg) return;
+    // QR kod yalnızca Kurucu (Oyuncu A) rakip beklerken gösterilir (oda dolunca veya misafirde gizli)
     const showQr = Boolean(uiState.online.roomCode)
-      && (uiState.online.status === 'waiting' || uiState.online.status === 'connected')
+      && uiState.online.role === 'A'
+      && uiState.online.status === 'waiting'
       && window.CezeriQR;
     dom.onlineQrWrap.classList.toggle('is-hidden', !showQr);
     if (!showQr) return;
@@ -4480,7 +4491,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=33', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=34', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
