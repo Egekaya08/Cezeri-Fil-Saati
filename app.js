@@ -4556,7 +4556,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=41', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=42', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;

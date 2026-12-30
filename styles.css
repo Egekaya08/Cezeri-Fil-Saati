@@ -3901,12 +3901,12 @@ body[data-theme="observatory"] .joker-btn.is-armed .joker-sub {
   gap: 2px;
 }
 
-.how-to-copy strong {
+.how-to-copy > strong {
   font-size: 0.92rem;
   color: var(--ink-primary);
 }
 
-.how-to-copy span {
+.how-to-copy > span {
   font-size: 0.82rem;
   line-height: 1.4;
   color: var(--ink-secondary);
@@ -4346,7 +4346,7 @@ body[data-theme="observatory"] .pill-streak {
   margin-bottom: 2px;
 }
 
-.symbol-card strong {
+.symbol-card > strong {
   display: block;
   font-family: var(--font-serif);
   font-size: 0.98rem;
@@ -4380,7 +4380,7 @@ body[data-theme="observatory"] .pill-streak {
   border-radius: var(--radius-sm);
 }
 
-.math-note-item strong {
+.math-note-item > strong {
   display: block;
   font-family: var(--font-serif);
   font-size: 0.98rem;
@@ -4388,11 +4388,17 @@ body[data-theme="observatory"] .pill-streak {
   margin-bottom: 2px;
 }
 
-.math-note-item span {
+.math-note-item > span {
   display: block;
   font-size: 0.8rem;
   line-height: 1.38;
   color: var(--ink-secondary);
+}
+
+.math-note-item > span strong {
+  display: inline;
+  font-weight: 700;
+  color: var(--ink-primary);
 }
 
 .math-note-item code {
@@ -4564,8 +4570,8 @@ body[data-theme="observatory"] .pill-streak {
 }
 
 body[data-theme="observatory"] .symbol-origin,
-body[data-theme="observatory"] .symbol-card strong,
-body[data-theme="observatory"] .math-note-item strong,
+body[data-theme="observatory"] .symbol-card > strong,
+body[data-theme="observatory"] .math-note-item > strong,
 body[data-theme="observatory"] .achievement-toast-copy small,
 body[data-theme="observatory"] .achievement-toast-copy strong {
   color: var(--brass-bright);
