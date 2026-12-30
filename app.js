@@ -1226,11 +1226,13 @@
     // Ana Menü Liderlik & Filtreler
     homeLeaderboardBox: document.getElementById('homeLeaderboardBox'),
     homeLeaderboardList: document.getElementById('homeLeaderboardList'),
+    filterAccordion: document.getElementById('filterAccordion'),
     filterSummaryTag: document.getElementById('filterSummaryTag'),
     filterPoolCount: document.getElementById('filterPoolCount'),
 
     // SVG & İnşa
     clockStage: document.querySelector('.clock-stage'),
+    elephantClockSvg: document.getElementById('elephantClockSvg'),
     buildStageLabel: document.getElementById('buildStageLabel'),
     axisReadoutBadge: document.getElementById('axisReadoutBadge'),
     buildPipsRow: document.getElementById('buildPipsRow'),
@@ -3697,6 +3699,9 @@
     if (dom.howToWinRuleTitle) {
       dom.howToWinRuleTitle.textContent = `Hedefe İlk Ulaşan Kazanır (±${valid} · ${valid === 3 ? 'Hızlı' : 'Standart'})`;
     }
+    if (dom.elephantClockSvg) {
+      dom.elephantClockSvg.setAttribute('aria-label', `Cezeri Fil Saati aşamalı inşa sütunu ve −${valid} ile +${valid} arası konum cetveli`);
+    }
     buildScaleTicks();
     updateZoneHeaderTexts();
     renderClockAxis();
@@ -4536,6 +4541,9 @@
       }
       if (remaining <= 0) {
         resetKioskIdle();
+        uiState.filters = { diff: 'all', cat: 'all' };
+        if (dom.filterAccordion) dom.filterAccordion.open = false;
+        setSoloVariant('classic');
         closeSettingsModal();
         closeHowToModal();
         closePhoneQrModal();
@@ -4547,7 +4555,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=39', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=40', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
