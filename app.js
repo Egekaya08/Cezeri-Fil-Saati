@@ -1989,6 +1989,7 @@
       const isEliminated = uiState.jokers.eliminatedIndices.includes(idx);
       btn.className = `option-btn${isEliminated ? ' is-eliminated' : ''}`;
       btn.disabled = disableInput || isEliminated;
+      btn.setAttribute('aria-keyshortcuts', String(idx + 1));
       btn.innerHTML = `<span class="option-letter">${LETTERS[idx]}</span><span>${escapeHtml(optText)}</span>`;
       btn.addEventListener('click', () => handleUserOptionClick(idx));
       dom.optionsList.appendChild(btn);
@@ -4555,7 +4556,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=40', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=41', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -4665,6 +4666,12 @@
     dom.clearLbConfirmBtn?.addEventListener('click', confirmClearLeaderboard);
     dom.clearLbCancelBtn?.addEventListener('click', closeClearLeaderboardConfirm);
     dom.clearLbPinInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); confirmClearLeaderboard(); } });
+    dom.clearLbPinInput?.addEventListener('input', () => {
+      if (dom.clearLbErrorText && !dom.clearLbErrorText.classList.contains('is-hidden')) {
+        dom.clearLbErrorText.textContent = '';
+        dom.clearLbErrorText.classList.add('is-hidden');
+      }
+    });
 
     // Düello Uzunluğu (±3 Hızlı / ±5 Standart)
     document.querySelectorAll('[data-win-target]').forEach((btn) => {
@@ -4754,6 +4761,13 @@
     };
     dom.soloSaveScoreBtn?.addEventListener('click', handleSaveSoloScore);
     dom.soloLeaderboardForm?.addEventListener('submit', (e) => { e.preventDefault(); handleSaveSoloScore(); });
+    dom.soloPlayerNameInput?.addEventListener('input', () => {
+      if (dom.soloSaveStatus && dom.soloSaveStatus.classList.contains('is-error')) {
+        dom.soloSaveStatus.textContent = '';
+        dom.soloSaveStatus.classList.add('is-hidden');
+        dom.soloSaveStatus.classList.remove('is-error');
+      }
+    });
 
     // Fuar / Kiosk kullanıcı etkileşimi dinleyicileri
     ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach((ev) => {
