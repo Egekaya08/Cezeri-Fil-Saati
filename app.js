@@ -1091,6 +1091,7 @@
     },
     scienceTab: 'mech',
     speechActive: false,
+    preferredTrVoice: null,
     achievements: {
       unlocked: [],
       cezeriCorrectIds: []
@@ -4028,6 +4029,19 @@
     updateSpeakButtonUI();
   }
 
+  function refreshPreferredTrVoice() {
+    try {
+      if (!('speechSynthesis' in window) || typeof window.speechSynthesis.getVoices !== 'function') return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const exact = voices.find((v) => v && /^tr[-_]TR$/i.test(v.lang));
+      const anyTr = exact || voices.find((v) => v && /^tr\b/i.test(v.lang));
+      if (anyTr) uiState.preferredTrVoice = anyTr;
+      return uiState.preferredTrVoice;
+    } catch (_) {
+      return null;
+    }
+  }
+
   function toggleMechStepSpeech() {
     if (uiState.speechActive) {
       stopSpeechNarration();
@@ -4055,8 +4069,7 @@
       utter.lang = 'tr-TR';
       utter.rate = 0.98;
       utter.volume = Math.max(0.15, uiState.settings.volume);
-      const voices = typeof window.speechSynthesis.getVoices === 'function' ? window.speechSynthesis.getVoices() : [];
-      const trVoice = voices.find((v) => v && /^tr\b/i.test(v.lang));
+      const trVoice = uiState.preferredTrVoice || refreshPreferredTrVoice();
       if (trVoice) utter.voice = trVoice;
       utter.onend = () => { uiState.speechActive = false; updateSpeakButtonUI(); };
       utter.onerror = () => { uiState.speechActive = false; updateSpeakButtonUI(); };
@@ -4530,7 +4543,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=37', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=38', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -4897,6 +4910,12 @@
     loadSettings();
     loadAchievements();
     loadFairStats();
+    refreshPreferredTrVoice();
+    try {
+      if ('speechSynthesis' in window && typeof window.speechSynthesis.addEventListener === 'function') {
+        window.speechSynthesis.addEventListener('voiceschanged', refreshPreferredTrVoice);
+      }
+    } catch (_) {}
     buildScaleTicks();
     bindEvents();
     uiState.allQuestions = await loadQuestions();

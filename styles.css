@@ -4581,8 +4581,14 @@ body[data-theme="observatory"] .badge-card.is-unlocked {
 }
 
 /* ==========================================================================
-   V30 ERİŞİLEBİLİRLİK: KLAVYE ODAĞI (:focus-visible) & AZALTILMIŞ HAREKET
+   V30 ERİŞİLEBİLİRLİK: KLAVYE ODAĞI (:focus-visible), HIZLI DOKUNMA & HAREKET
    ========================================================================== */
+button,
+summary,
+input {
+  touch-action: manipulation;
+}
+
 button:focus-visible,
 summary:focus-visible,
 input:focus-visible {
