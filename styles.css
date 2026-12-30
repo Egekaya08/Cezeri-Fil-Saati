@@ -4422,6 +4422,18 @@ body[data-theme="observatory"] .pill-streak {
   max-width: 560px;
 }
 
+#achievementsModalTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+#achievementsProgressTag {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .badges-grid {
   padding: 14px 18px;
   display: grid;

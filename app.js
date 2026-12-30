@@ -4556,7 +4556,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=42', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=43', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -4692,6 +4692,10 @@
     });
 
     // Zorluk & Kategori Filtreleri
+    dom.filterAccordion?.addEventListener('toggle', () => {
+      const sum = dom.filterAccordion.querySelector('summary');
+      if (sum) sum.setAttribute('aria-expanded', dom.filterAccordion.open ? 'true' : 'false');
+    });
     document.querySelectorAll('[data-filter-diff]').forEach((btn) => {
       btn.addEventListener('click', () => {
         uiState.filters.diff = btn.dataset.filterDiff;
