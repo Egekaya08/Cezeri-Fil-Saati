@@ -2344,6 +2344,10 @@
     const shieldUsed = uiState.jokers.armedShield === true;
     uiState.jokers.armedShield = false;
     uiState.jokers.eliminatedIndices = [];
+    if (dom.soloNoteBanner) {
+      dom.soloNoteBanner.className = 'solo-note-banner is-hidden';
+      dom.soloNoteBanner.textContent = '';
+    }
 
     if (secenekId === dogruId) {
       playMechanicalSound('water');
@@ -4543,7 +4547,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=38', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=39', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -4659,10 +4663,12 @@
       btn.addEventListener('click', () => setWinTarget(Number(btn.dataset.winTarget)));
     });
 
-    // Tıklanabilir Parça Müfettişi (SVG Parçaları)
+    // Tıklanabilir Parça Müfettişi (SVG Parçaları + erişilebilirlik etiketleri)
     ['tarceharBowl', 'mahoutFigure', 'stage6', 'stage5', 'stage4', 'stage3', 'stage2', 'stage1'].forEach((partId) => {
       const el = document.getElementById(partId);
       if (!el) return;
+      const info = PART_INSPECTOR_DATA[partId];
+      if (info) el.setAttribute('aria-label', info.name);
       el.addEventListener('click', (e) => {
         if (!dom.clockStage?.classList.contains('is-inspectable')) return;
         e.stopPropagation();
