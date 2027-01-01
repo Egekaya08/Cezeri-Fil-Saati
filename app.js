@@ -4329,8 +4329,18 @@
   // Etkileşimli "Yarım Saati Simüle Et" Mekanizma Simülatörü (6 Adım) + Sesli Rehber + Bilgi Sekmeleri
   function setScienceTab(tabKey) {
     const valid = ['mech', 'symbols', 'math'].includes(tabKey) ? tabKey : 'mech';
+    const prevTab = uiState.scienceTab;
     uiState.scienceTab = valid;
-    if (valid !== 'mech') stopSpeechNarration();
+    if (valid !== 'mech') {
+      stopSpeechNarration();
+      if (uiState.mechSim.timerId) {
+        window.clearInterval(uiState.mechSim.timerId);
+        uiState.mechSim.timerId = null;
+        if (dom.mechSimAutoBtn) dom.mechSimAutoBtn.textContent = '▶ Otomatik';
+      }
+    } else if (prevTab === 'math' && uiState.mechSim.active) {
+      applyMechSimStep(uiState.mechSim.step, { silent: true });
+    }
     document.querySelectorAll('[data-science-tab]').forEach((btn) => {
       const active = btn.dataset.scienceTab === valid;
       btn.classList.toggle('is-active', active);
@@ -4432,7 +4442,7 @@
     resetPartInspectorCard();
   }
 
-  function applyMechSimStep(stepIdx) {
+  function applyMechSimStep(stepIdx, opts = {}) {
     stopSpeechNarration();
     const clamped = Math.max(0, Math.min(MECH_SIM_STEPS.length - 1, stepIdx));
     uiState.mechSim.step = clamped;
@@ -4480,15 +4490,15 @@
     if (clamped === 5) {
       dom.mahoutFigure.setAttribute('transform', 'translate(84, 446) rotate(-14)');
       dom.simGongWave?.setAttribute('opacity', '1');
-      playMechanicalSound('gong');
+      if (!opts.silent) playMechanicalSound('gong');
     } else if (clamped === 0) {
       dom.mahoutFigure.setAttribute('transform', 'translate(84, 446) rotate(0)');
       dom.simGongWave?.setAttribute('opacity', '0');
-      playMechanicalSound('water');
+      if (!opts.silent) playMechanicalSound('water');
     } else {
       dom.mahoutFigure.setAttribute('transform', 'translate(84, 446) rotate(0)');
       dom.simGongWave?.setAttribute('opacity', '0');
-      playMechanicalSound('gear');
+      if (!opts.silent) playMechanicalSound('gear');
     }
   }
 
@@ -4763,6 +4773,15 @@
     if (dom.hydroSimClock && uiState.hydroLab.lastClockText !== clockText) {
       uiState.hydroLab.lastClockText = clockText;
       dom.hydroSimClock.textContent = clockText;
+    }
+    // Mühendislik sekmesi aktifken soldaki büyük Fil Saati tarcehar kâsesi ve gong dalgasını eşgüdümlü oynat
+    if (uiState.scienceTab === 'math' && dom.tarceharBowl) {
+      const normalizedSink = Math.max(0, Math.min(1, (bowlRimY - 22) / (SINK_FLOOR_RIM_Y - 22)));
+      const mainBowlY = 474 + normalizedSink * 18;
+      dom.tarceharBowl.setAttribute('transform', `translate(152, ${mainBowlY.toFixed(1)})`);
+      if (dom.simGongWave) {
+        dom.simGongWave.setAttribute('opacity', pulseOpacity.toFixed(2));
+      }
     }
   }
 
@@ -5277,7 +5296,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=52', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=53', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -5458,10 +5477,25 @@
     dom.mechSimNextBtn?.addEventListener('click', () => applyMechSimStep(uiState.mechSim.step + 1));
     dom.mechSimAutoBtn?.addEventListener('click', toggleMechSimAuto);
     dom.mechSimSpeakBtn?.addEventListener('click', toggleMechStepSpeech);
-    document.querySelectorAll('[data-science-tab]').forEach((btn) => {
+    const scienceTabBtns = Array.from(document.querySelectorAll('[data-science-tab]'));
+    scienceTabBtns.forEach((btn, idx) => {
       btn.addEventListener('click', () => {
         playMechanicalSound('gear');
         setScienceTab(btn.dataset.scienceTab);
+      });
+      btn.addEventListener('keydown', (e) => {
+        let nextIdx = -1;
+        if (e.key === 'ArrowRight') nextIdx = (idx + 1) % scienceTabBtns.length;
+        else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + scienceTabBtns.length) % scienceTabBtns.length;
+        else if (e.key === 'Home') nextIdx = 0;
+        else if (e.key === 'End') nextIdx = scienceTabBtns.length - 1;
+        if (nextIdx >= 0) {
+          e.preventDefault();
+          const target = scienceTabBtns[nextIdx];
+          target.focus();
+          playMechanicalSound('gear');
+          setScienceTab(target.dataset.scienceTab);
+        }
       });
     });
 
@@ -5676,8 +5710,8 @@
         && active !== dom.nextTurnBtn && active !== dom.resolveBlockBtn
         && !active.classList.contains('option-btn')) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      // Hem #/incele hem oyun sonu "Saati İncele" simülatöründe Sağ/Sol ok tuşuyla adım geçişi
-      if (uiState.mechSim.active && uiState.scienceTab === 'mech') {
+      // Hem #/incele hem oyun sonu "Saati İncele" simülatöründe Sağ/Sol ok tuşuyla adım geçişi (sekme düğmesi odaklı değilken)
+      if (uiState.mechSim.active && uiState.scienceTab === 'mech' && !active?.matches?.('[data-science-tab]')) {
         if (e.key === 'ArrowRight') {
           e.preventDefault();
           applyMechSimStep(uiState.mechSim.step + 1);
