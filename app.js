@@ -3603,7 +3603,11 @@
       b.classList.toggle('is-selected', selected);
       b.setAttribute('aria-checked', selected ? 'true' : 'false');
     });
-    document.querySelectorAll('[data-bot-level]').forEach((b) => b.classList.toggle('is-selected', b.dataset.botLevel === uiState.bot.level));
+    document.querySelectorAll('[data-bot-level]').forEach((b) => {
+      const selected = b.dataset.botLevel === uiState.bot.level;
+      b.classList.toggle('is-selected', selected);
+      b.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    });
     if (dom.botStatusLabel) dom.botStatusLabel.textContent = `Rakip: ${BOT_CONFIG[uiState.bot.level]?.label || 'Bot'}`;
 
     const pct = Math.round(volume * 100);
@@ -3880,7 +3884,11 @@
     dom.startSoloRange.value = String(clamped);
     dom.startSoloPreviewTime.textContent = formatTimeMs(clamped * 1000);
     dom.startSoloSecReadout.textContent = `${clamped} sn`;
-    document.querySelectorAll('[data-start-sec]').forEach((c) => c.classList.toggle('is-selected', Number(c.dataset.startSec) === clamped));
+    document.querySelectorAll('[data-start-sec]').forEach((c) => {
+      const selected = Number(c.dataset.startSec) === clamped;
+      c.classList.toggle('is-selected', selected);
+      c.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    });
   }
 
   function updateZoneHeaderTexts() {
@@ -3936,6 +3944,7 @@
     dom.botPanel?.classList.toggle('is-hidden', !isBot);
     dom.simPanel.classList.toggle('is-hidden', !isSim);
     dom.playersStrip.classList.toggle('is-hidden', isSolo || isInspect);
+    if (dom.resetBtn) dom.resetBtn.title = isInspect ? 'İncelemeyi sıfırla' : 'Oyunu sıfırla';
 
     updateZoneHeaderTexts();
 
@@ -4049,7 +4058,9 @@
       saveSettings();
     }
     document.querySelectorAll('[data-win-target]').forEach((b) => {
-      b.classList.toggle('is-selected', Number(b.dataset.winTarget) === valid);
+      const selected = Number(b.dataset.winTarget) === valid;
+      b.classList.toggle('is-selected', selected);
+      b.setAttribute('aria-pressed', selected ? 'true' : 'false');
     });
     if (dom.howToWinRuleTitle) {
       dom.howToWinRuleTitle.textContent = `Hedefe İlk Ulaşan Kazanır (±${valid} · ${valid === 3 ? 'Hızlı' : 'Standart'})`;
@@ -4152,10 +4163,14 @@
 
   function updateFilterUI() {
     document.querySelectorAll('[data-filter-diff]').forEach((b) => {
-      b.classList.toggle('is-selected', b.dataset.filterDiff === uiState.filters.diff);
+      const selected = b.dataset.filterDiff === uiState.filters.diff;
+      b.classList.toggle('is-selected', selected);
+      b.setAttribute('aria-pressed', selected ? 'true' : 'false');
     });
     document.querySelectorAll('[data-filter-cat]').forEach((b) => {
-      b.classList.toggle('is-selected', b.dataset.filterCat === uiState.filters.cat);
+      const selected = b.dataset.filterCat === uiState.filters.cat;
+      b.classList.toggle('is-selected', selected);
+      b.setAttribute('aria-pressed', selected ? 'true' : 'false');
     });
     if (!dom.filterPoolCount) return;
     const base = uiState.allQuestions.length ? uiState.allQuestions : FALLBACK_QUESTIONS;
@@ -4249,7 +4264,9 @@
     const clean = variant === 'fault' ? 'fault' : 'classic';
     uiState.solo.variant = clean;
     document.querySelectorAll('[data-solo-variant]').forEach((b) => {
-      b.classList.toggle('is-selected', b.dataset.soloVariant === clean);
+      const selected = b.dataset.soloVariant === clean;
+      b.classList.toggle('is-selected', selected);
+      b.setAttribute('aria-pressed', selected ? 'true' : 'false');
     });
     if (dom.startSoloVariantDesc) {
       dom.startSoloVariantDesc.textContent = clean === 'fault'
@@ -5337,6 +5354,9 @@
       }
       if (remaining <= 0) {
         resetKioskIdle();
+        stopSoloTimer();
+        stopHydroAnim();
+        uiState.bot.pausedBySettings = false;
         uiState.filters = { diff: 'all', cat: 'all' };
         if (dom.filterAccordion) dom.filterAccordion.open = false;
         setSoloVariant('classic');
@@ -5351,7 +5371,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=56', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=57', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -5512,7 +5532,9 @@
         uiState.settings.botLevel = uiState.bot.level;
         saveSettings();
         document.querySelectorAll('[data-bot-level]').forEach((b) => {
-          b.classList.toggle('is-selected', b.dataset.botLevel === uiState.bot.level);
+          const selected = b.dataset.botLevel === uiState.bot.level;
+          b.classList.toggle('is-selected', selected);
+          b.setAttribute('aria-pressed', selected ? 'true' : 'false');
         });
         if (dom.botStatusLabel) dom.botStatusLabel.textContent = `Rakip: ${BOT_CONFIG[uiState.bot.level]?.label || 'Bot'}`;
         updateZoneHeaderTexts();
@@ -5812,6 +5834,7 @@
     setWinTarget(uiState.winTarget, { persist: false });
     resetMatchStateOnly();
     updateStartSoloTime(uiState.solo.durationSec, { persist: false });
+    setSoloVariant(uiState.solo.variant);
     renderHomeLeaderboard();
     updateFilterUI();
     resetHydroLab({ silent: true });

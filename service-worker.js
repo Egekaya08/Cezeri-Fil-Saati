@@ -1,11 +1,11 @@
-const CACHE_NAME = 'cezeri-fil-saati-v56';
+const CACHE_NAME = 'cezeri-fil-saati-v57';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=56',
-  './qr.js?v=56',
-  './app.js?v=56',
-  './questions.json?v=56',
+  './styles.css?v=57',
+  './qr.js?v=57',
+  './app.js?v=57',
+  './questions.json?v=57',
   './manifest.json',
   './icon.svg'
 ];
@@ -51,7 +51,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Sürümlü statik dosyalar (?v=56) için önce önbellek + arka planda yenileme
+  // Sürümlü statik dosyalar (?v=57) için önce önbellek + arka planda yenileme
   event.respondWith(
     caches.match(req, { ignoreSearch: false }).then((cached) => {
       const networkFetch = fetch(req).then((res) => {
