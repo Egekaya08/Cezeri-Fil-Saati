@@ -2214,12 +2214,16 @@
     if (uiState.mode === 'online') {
       if (uiState.online.status !== 'connected' || uiState.durum.activePlayer !== uiState.online.role) return;
       if (uiState.online.role === 'B') {
-        // Çift tıklama yarışını engellemek için misafir butonlarını yanıt dönene dek kilitle
+        // Çift tıklama yarışını engellemek için misafir butonlarını ve jokerleri yanıt dönene dek kilitle
         const useShield = uiState.jokers.armedShield === true;
         const useSabotage = uiState.sabotageTarget === 'A';
         uiState.jokers.armedShield = false;
         uiState.jokers.eliminatedIndices = [];
+        if (useSabotage) uiState.sabotageTarget = null;
         dom.optionsList.querySelectorAll('.option-btn').forEach((b) => { b.disabled = true; });
+        if (dom.jokerShieldBtn) dom.jokerShieldBtn.disabled = true;
+        if (dom.jokerHintBtn) dom.jokerHintBtn.disabled = true;
+        if (dom.jokerSabotageBtn) dom.jokerSabotageBtn.disabled = true;
         dom.inlineStatusNote.textContent = 'Hamle gönderiliyor...';
         sendOnlineMessage({ type: 'PLAYER_ACTION', secenekId: idx, useShield, useSabotage });
         return;
@@ -4363,8 +4367,14 @@
     if (valid !== 'mech') {
       stopSpeechNarration();
       pauseMechSimAuto();
-    } else if (prevTab === 'math' && uiState.mechSim.active) {
-      applyMechSimStep(uiState.mechSim.step, { silent: true });
+    }
+    if (prevTab === 'math' && valid !== 'math') {
+      if (uiState.mechSim.active) {
+        applyMechSimStep(uiState.mechSim.step, { silent: true });
+      } else {
+        dom.simGongWave?.setAttribute('opacity', '0');
+        renderClockAxis();
+      }
     }
     document.querySelectorAll('[data-science-tab]').forEach((btn) => {
       const active = btn.dataset.scienceTab === valid;
@@ -5321,7 +5331,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=54', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=55', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;

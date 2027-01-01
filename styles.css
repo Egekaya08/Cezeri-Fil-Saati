@@ -5718,7 +5718,7 @@ body[data-theme="observatory"] .hydro-svg-hole {
 }
 
 body[data-theme="observatory"] .hydro-preset-chip.is-selected {
-  background: var(--lapis);
+  background: #244975;
   border-color: var(--brass-bright);
   color: #FAF4E6;
 }
