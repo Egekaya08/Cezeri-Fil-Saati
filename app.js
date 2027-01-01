@@ -2466,6 +2466,8 @@
     }
     renderMissedSummary();
     dom.victoryModal.classList.remove('is-hidden');
+    const plate = dom.victoryModal.querySelector('.victory-plate');
+    if (plate) plate.scrollTop = 0;
     window.setTimeout(() => {
       if (won && !uiState.soloScoreSaved && dom.soloPlayerNameInput) dom.soloPlayerNameInput.focus();
       else dom.playAgainBtn?.focus();
@@ -2868,6 +2870,8 @@
 
     renderMissedSummary();
     dom.victoryModal.classList.remove('is-hidden');
+    const plate = dom.victoryModal.querySelector('.victory-plate');
+    if (plate) plate.scrollTop = 0;
     window.setTimeout(() => dom.playAgainBtn?.focus(), 30);
   }
 
@@ -3356,6 +3360,8 @@
   function openSettingsModal() {
     closeClearLeaderboardConfirm();
     renderFairStats();
+    const panel = dom.settingsModal.querySelector('.settings-panel');
+    if (panel) panel.scrollTop = 0;
     dom.settingsModal.classList.add('is-open');
     dom.settingsModal.setAttribute('aria-hidden', 'false');
     window.setTimeout(() => dom.closeSettingsXBtn.focus(), 30);
@@ -3369,6 +3375,8 @@
 
   function openHowToModal() {
     if (!dom.howToModal) return;
+    const panel = dom.howToModal.querySelector('.settings-panel');
+    if (panel) panel.scrollTop = 0;
     dom.howToModal.classList.add('is-open');
     dom.howToModal.setAttribute('aria-hidden', 'false');
     window.setTimeout(() => dom.closeHowToXBtn?.focus(), 30);
@@ -3394,6 +3402,8 @@
     const url = getPhoneShareUrl();
     if (dom.phoneQrUrlText) dom.phoneQrUrlText.textContent = url;
     if (dom.phoneQrSvg && window.CezeriQR) window.CezeriQR.renderQRToSvg(dom.phoneQrSvg, url);
+    const panel = dom.phoneQrModal.querySelector('.settings-panel');
+    if (panel) panel.scrollTop = 0;
     dom.phoneQrModal.classList.add('is-open');
     dom.phoneQrModal.setAttribute('aria-hidden', 'false');
     window.setTimeout(() => dom.closePhoneQrXBtn?.focus(), 30);
@@ -4301,6 +4311,8 @@
   function openAchievementsModal() {
     if (!dom.achievementsModal) return;
     renderAchievementsUI();
+    const panel = dom.achievementsModal.querySelector('.settings-panel');
+    if (panel) panel.scrollTop = 0;
     dom.achievementsModal.classList.add('is-open');
     dom.achievementsModal.setAttribute('aria-hidden', 'false');
     window.setTimeout(() => dom.closeAchievementsXBtn?.focus(), 30);
@@ -4556,7 +4568,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=44', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=45', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
