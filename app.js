@@ -134,6 +134,20 @@
     'Kubbe & Kuş'
   ];
 
+  const HYDRO_LAB_DEFAULTS = {
+    diameterMm: 2.0,
+    massG: 250,
+    volumeMl: 750,
+    waterDensityGPerCm3: 1.0,
+    targetPeriodMin: 30,
+    minDiameter: 1.0,
+    maxDiameter: 3.0,
+    minMass: 150,
+    maxMass: 350,
+    calToleranceMin: 0.15,
+    simSpeedMinPerSec: 30 / 4.5
+  };
+
   const AXIS_CENTER_Y = 330;
   const AXIS_HALF_SPAN_PX = 254;
 
@@ -1091,6 +1105,15 @@
       timerId: null
     },
     scienceTab: 'mech',
+    hydroLab: {
+      diameterMm: HYDRO_LAB_DEFAULTS.diameterMm,
+      massG: HYDRO_LAB_DEFAULTS.massG,
+      progress: 0,
+      userPaused: false,
+      rafId: null,
+      lastFrameTs: 0,
+      lastClockText: ''
+    },
     speechActive: false,
     preferredTrVoice: null,
     achievements: {
@@ -1360,6 +1383,30 @@
     scienceTabMech: document.getElementById('scienceTabMech'),
     scienceTabSymbols: document.getElementById('scienceTabSymbols'),
     scienceTabMath: document.getElementById('scienceTabMath'),
+    hydroLab: document.getElementById('hydroLab'),
+    hydroStatusBadge: document.getElementById('hydroStatusBadge'),
+    hydroResetBtn: document.getElementById('hydroResetBtn'),
+    hydroTankSvg: document.getElementById('hydroTankSvg'),
+    hydroSvgRope: document.getElementById('hydroSvgRope'),
+    hydroSvgSinkPulse: document.getElementById('hydroSvgSinkPulse'),
+    hydroSvgBowl: document.getElementById('hydroSvgBowl'),
+    hydroSvgInnerWater: document.getElementById('hydroSvgInnerWater'),
+    hydroSvgJet: document.getElementById('hydroSvgJet'),
+    hydroSvgHole: document.getElementById('hydroSvgHole'),
+    hydroSimClock: document.getElementById('hydroSimClock'),
+    hydroPlayBtn: document.getElementById('hydroPlayBtn'),
+    hydroPeriodValue: document.getElementById('hydroPeriodValue'),
+    hydroDeltaPill: document.getElementById('hydroDeltaPill'),
+    hydroRulerNeedle: document.getElementById('hydroRulerNeedle'),
+    hydroDailyCycles: document.getElementById('hydroDailyCycles'),
+    hydroDriftValue: document.getElementById('hydroDriftValue'),
+    hydroVerdictText: document.getElementById('hydroVerdictText'),
+    hydroDiameterRange: document.getElementById('hydroDiameterRange'),
+    hydroDiameterOut: document.getElementById('hydroDiameterOut'),
+    hydroMassRange: document.getElementById('hydroMassRange'),
+    hydroMassOut: document.getElementById('hydroMassOut'),
+    hydroVarIndepVal: document.getElementById('hydroVarIndepVal'),
+    hydroVarDepVal: document.getElementById('hydroVarDepVal'),
     mechSimPanel: document.getElementById('mechSimPanel'),
     mechSimStepBadge: document.getElementById('mechSimStepBadge'),
     mechSimPhysicsBadge: document.getElementById('mechSimPhysicsBadge'),
@@ -2441,6 +2488,8 @@
     stopSoloTimer();
     stopMechSim();
     closeVictoryModal();
+    setScienceTab('mech');
+    resetHydroLab({ silent: true });
 
     uiState.buildLevel = 0;
     uiState.turnNumber = 1;
@@ -3014,6 +3063,7 @@
   function closeVictoryModal() {
     clearVictoryTimer();
     dom.victoryModal.classList.add('is-hidden');
+    syncHydroAnimLifecycle();
   }
 
   /* ==========================================================================
@@ -3576,6 +3626,7 @@
   function openSettingsModal() {
     if (!dom.settingsModal.classList.contains('is-open')) captureModalTrigger();
     pauseSoloTimer();
+    stopHydroAnim();
     closeClearLeaderboardConfirm();
     renderFairStats();
     const panel = dom.settingsModal.querySelector('.settings-panel');
@@ -3591,12 +3642,14 @@
     dom.settingsModal.classList.remove('is-open');
     dom.settingsModal.setAttribute('aria-hidden', 'true');
     resumeSoloTimer();
+    syncHydroAnimLifecycle();
     if (wasOpen) restoreModalFocus();
   }
 
   function openHowToModal() {
     if (!dom.howToModal) return;
     if (!dom.howToModal.classList.contains('is-open')) captureModalTrigger();
+    stopHydroAnim();
     const panel = dom.howToModal.querySelector('.settings-panel');
     if (panel) panel.scrollTop = 0;
     dom.howToModal.classList.add('is-open');
@@ -3609,6 +3662,7 @@
     const wasOpen = dom.howToModal.classList.contains('is-open');
     dom.howToModal.classList.remove('is-open');
     dom.howToModal.setAttribute('aria-hidden', 'true');
+    syncHydroAnimLifecycle();
     if (wasOpen) restoreModalFocus();
   }
 
@@ -3624,6 +3678,7 @@
   function openPhoneQrModal() {
     if (!dom.phoneQrModal) return;
     if (!dom.phoneQrModal.classList.contains('is-open')) captureModalTrigger();
+    stopHydroAnim();
     const url = getPhoneShareUrl();
     if (dom.phoneQrUrlText) dom.phoneQrUrlText.textContent = url;
     if (dom.phoneQrSvg && window.CezeriQR) window.CezeriQR.renderQRToSvg(dom.phoneQrSvg, url);
@@ -3639,6 +3694,7 @@
     const wasOpen = dom.phoneQrModal.classList.contains('is-open');
     dom.phoneQrModal.classList.remove('is-open');
     dom.phoneQrModal.setAttribute('aria-hidden', 'true');
+    syncHydroAnimLifecycle();
     if (wasOpen) restoreModalFocus();
   }
 
@@ -3817,6 +3873,10 @@
     const isBot = newMode === 'bot';
     const isSim = newMode === 'sim';
     const isInspect = newMode === 'inspect';
+    if (!isInspect) {
+      setScienceTab('mech');
+      resetHydroLab({ silent: true });
+    }
 
     document.body.classList.toggle('is-split-active', isSplit);
     syncClockSvgMount(isSplit);
@@ -3899,6 +3959,8 @@
     stopBotTurn();
     stopMechSim();
     closeVictoryModal();
+    setScienceTab('mech');
+    resetHydroLab({ silent: true });
     uiState.durum = createInitialDurum();
     uiState.awaitingContinue = false;
     uiState.prevPos = 0;
@@ -3968,6 +4030,7 @@
     renderClockAxis();
     startMechSim();
     resetPartInspectorCard();
+    resetHydroLab({ silent: true });
   }
 
   function resetPartInspectorCard() {
@@ -4004,7 +4067,7 @@
   }
 
   function resetGame() {
-    if (uiState.mode === 'inspect') { startMechSim(); resetPartInspectorCard(); return; }
+    if (uiState.mode === 'inspect') { startMechSim(); resetPartInspectorCard(); resetHydroLab({ silent: true }); return; }
     if (uiState.mode === 'solo') { startSoloRun(); return; }
     if (uiState.mode === 'online' && uiState.online.status === 'connected') {
       if (uiState.online.role === 'A') { resetMatchStateOnly(); broadcastOnlineSync(); }
@@ -4276,6 +4339,8 @@
     dom.scienceTabMech?.classList.toggle('is-hidden', valid !== 'mech');
     dom.scienceTabSymbols?.classList.toggle('is-hidden', valid !== 'symbols');
     dom.scienceTabMath?.classList.toggle('is-hidden', valid !== 'math');
+    if (valid === 'math') updateHydroLabUI();
+    syncHydroAnimLifecycle();
   }
 
   function updateSpeakButtonUI() {
@@ -4349,6 +4414,7 @@
 
   function stopMechSim() {
     stopSpeechNarration();
+    stopHydroAnim();
     if (uiState.mechSim.timerId) {
       window.clearInterval(uiState.mechSim.timerId);
       uiState.mechSim.timerId = null;
@@ -4456,6 +4522,387 @@
     }, 1850);
   }
 
+  /* ==========================================================================
+     ETKİLEŞİMLİ TARCEHAR HİDROSTATİK DENEYİ (#/incele → Mühendislik Sekmesi)
+     Arşimet Kaldırma Kuvveti + Torricelli Delik Akışı Fizik Laboratuvarı
+     ========================================================================== */
+  function formatTrDecimal(value, decimals = 1) {
+    const num = Number(value);
+    if (!Number.isFinite(num)) return (0).toFixed(decimals).replace('.', ',');
+    const factor = Math.pow(10, decimals);
+    const rounded = Math.round(num * factor) / factor;
+    const safe = Object.is(rounded, -0) || Math.abs(rounded) < (0.5 / factor) ? 0 : rounded;
+    const absStr = Math.abs(safe).toFixed(decimals).replace('.', ',');
+    return safe < 0 ? `−${absStr}` : absStr;
+  }
+
+  function formatSignedTr(value, decimals = 1) {
+    const num = Number(value);
+    if (!Number.isFinite(num)) return (0).toFixed(decimals).replace('.', ',');
+    const factor = Math.pow(10, decimals);
+    const rounded = Math.round(num * factor) / factor;
+    if (Math.abs(rounded) < (0.5 / factor)) {
+      return (0).toFixed(decimals).replace('.', ',');
+    }
+    const absStr = Math.abs(rounded).toFixed(decimals).replace('.', ',');
+    return rounded > 0 ? `+${absStr}` : `−${absStr}`;
+  }
+
+  function computeHydroExperiment(rawDiameter, rawMass) {
+    const numD = Number(rawDiameter);
+    const numM = Number(rawMass);
+    const d = Math.max(
+      HYDRO_LAB_DEFAULTS.minDiameter,
+      Math.min(HYDRO_LAB_DEFAULTS.maxDiameter, Number.isFinite(numD) ? numD : HYDRO_LAB_DEFAULTS.diameterMm)
+    );
+    const m = Math.max(
+      HYDRO_LAB_DEFAULTS.minMass,
+      Math.min(HYDRO_LAB_DEFAULTS.maxMass, Number.isFinite(numM) ? numM : HYDRO_LAB_DEFAULTS.massG)
+    );
+
+    const {
+      diameterMm: d0,
+      massG: m0,
+      volumeMl: vMax,
+      waterDensityGPerCm3: rho,
+      targetPeriodMin: t0
+    } = HYDRO_LAB_DEFAULTS;
+    const fullMassG = vMax * rho;
+    const areaFactor = (d0 / d) * (d0 / d);
+    const fillRatio = (fullMassG - m) / (fullMassG - m0);
+    const headFactor = Math.sqrt(m0 / m);
+    const periodMin = t0 * areaFactor * fillRatio * headFactor;
+    const deltaMin = periodMin - t0;
+    const displayedPeriodMin = Math.round(periodMin * 10) / 10;
+    const displayedDeltaMin = Math.round((displayedPeriodMin - t0) * 10) / 10;
+    const dailyCycles = 1440 / periodMin;
+    const hourlyDriftMin = 60 * ((t0 / periodMin) - 1);
+    const initialDraftRatio = m / fullMassG;
+    const headRatio = Math.sqrt(m / m0);
+
+    let status = 'calibrated';
+    if (Math.abs(deltaMin) >= HYDRO_LAB_DEFAULTS.calToleranceMin) {
+      status = deltaMin < 0 ? 'fast' : 'slow';
+    }
+
+    return {
+      diameterMm: d,
+      massG: m,
+      periodMin,
+      deltaMin,
+      displayedPeriodMin,
+      displayedDeltaMin,
+      dailyCycles,
+      hourlyDriftMin,
+      initialDraftRatio,
+      headRatio,
+      status
+    };
+  }
+
+  function buildHydroVerdict(res) {
+    const dStr = `${formatTrDecimal(res.diameterMm, 1)} mm`;
+    const mStr = `${Math.round(res.massG)} g`;
+    const tStr = `${formatTrDecimal(res.displayedPeriodMin, 1)} dk`;
+    const cyclesStr = formatTrDecimal(res.dailyCycles, 1);
+    const dChanged = Math.abs(res.diameterMm - HYDRO_LAB_DEFAULTS.diameterMm) >= 0.05;
+    const mChanged = Math.abs(res.massG - HYDRO_LAB_DEFAULTS.massG) >= 1;
+
+    if (res.status === 'calibrated') {
+      if (!dChanged && !mChanged) {
+        return `Tam kalibrasyon: ${dStr} delik ve ${mStr} bakır kâse dengede. Kâse tam ${tStr}'da batar; Fil Saati günde 48 kez gong çalar.`;
+      }
+      if (Math.abs(res.displayedDeltaMin) < 0.05) {
+        return `Alternatif kalibrasyon yakalandı! Delik çapı (${dStr}) ile kâse ağırlığı (${mStr}) birbirini dengeledi; batma süresi yeniden tam ${tStr} oldu.`;
+      }
+      return `Dengeli kalibrasyon yakalandı! Delik çapı (${dStr}) ile kâse ağırlığı (${mStr}) birbirini büyük ölçüde dengeledi; batma süresi 30 dk'ya çok yaklaştı (${tStr}).`;
+    }
+
+    const paceText = res.status === 'fast'
+      ? (res.periodMin < 14 ? 'saat çok hızlı (ileri) gider' : 'saat hızlı (ileri) gider')
+      : (res.periodMin > 60 ? 'saat çok yavaş (geri) gider' : 'saat yavaş (geri) gider');
+
+    const dFaster = res.diameterMm > HYDRO_LAB_DEFAULTS.diameterMm;
+    const mFaster = res.massG > HYDRO_LAB_DEFAULTS.massG;
+    let lead = '';
+
+    if (dChanged && !mChanged) {
+      lead = dFaster
+        ? `Delik çapı ${dStr}'ye büyüdüğü için su giriş alanı genişledi`
+        : `Delik çapı ${dStr}'ye küçüldüğü için su giriş debisi azaldı`;
+    } else if (!dChanged && mChanged) {
+      lead = mFaster
+        ? `Kâse ağırlığı ${mStr}'a çıktığı için su içinde daha derinde yüzüp daha çabuk doldu`
+        : `Kâse ağırlığı ${mStr}'a düştüğü için daha yukarıda yüzüp daha geç doldu`;
+    } else if (dChanged && mChanged) {
+      if (dFaster === mFaster) {
+        lead = dFaster
+          ? `Delik çapı ${dStr}'ye büyüyüp kâse ağırlığı da ${mStr}'a çıktığı için iki hızlandırıcı etki birleşti`
+          : `Delik çapı ${dStr}'ye küçülüp kâse ağırlığı da ${mStr}'a düştüğü için iki yavaşlatıcı etki birleşti`;
+      } else {
+        const netFaster = res.deltaMin < 0;
+        const dNote = dFaster
+          ? `Delik çapı ${dStr}'ye büyüdü (hızlandırır)`
+          : `Delik çapı ${dStr}'ye küçüldü (yavaşlatır)`;
+        const mNote = mFaster
+          ? `kâse ${mStr}'a ağırlaştı (hızlandırır)`
+          : `kâse ${mStr}'a hafifledi (yavaşlatır)`;
+        const dominant = dFaster === netFaster
+          ? 'delik alanının karesel (d²) etkisi baskın geldi'
+          : 'kâse ağırlığı etkisi baskın geldi';
+        lead = `${dNote}, ${mNote}; ${dominant}`;
+      }
+    } else {
+      lead = `Mevcut ayarlarda (${dStr}, ${mStr})`;
+    }
+
+    return `${lead} → kâse 30 dk yerine ${tStr}'da batar; ${paceText} (24 saatte ${cyclesStr} gong).`;
+  }
+
+  function formatHydroDrift(res) {
+    if (Math.abs(res.hourlyDriftMin) < 0.25) {
+      return 'Tam Zamanında';
+    }
+    const absDrift = Math.abs(res.hourlyDriftMin);
+    const dec = absDrift >= 10 ? 0 : 1;
+    const valStr = formatTrDecimal(absDrift, dec);
+    return res.hourlyDriftMin > 0
+      ? `+${valStr} dk/sa ileri`
+      : `−${valStr} dk/sa geri`;
+  }
+
+  function isHydroLabVisible() {
+    if (!dom.hydroLab || !dom.appShell || !dom.postGameCard) return false;
+    if (document.hidden) return false;
+    if (dom.appShell.classList.contains('is-hidden')) return false;
+    if (dom.postGameCard.classList.contains('is-hidden')) return false;
+    if (dom.settingsModal?.classList.contains('is-open')) return false;
+    if (dom.howToModal?.classList.contains('is-open')) return false;
+    if (dom.phoneQrModal?.classList.contains('is-open')) return false;
+    if (dom.achievementsModal?.classList.contains('is-open')) return false;
+    if (!dom.victoryModal?.classList.contains('is-hidden')) return false;
+    return uiState.scienceTab === 'math';
+  }
+
+  function updateHydroPlayBtnUI() {
+    if (!dom.hydroPlayBtn) return;
+    const running = !uiState.hydroLab.userPaused;
+    dom.hydroPlayBtn.textContent = running ? '⏸ Duraklat' : '▶ Oynat';
+    dom.hydroPlayBtn.setAttribute('aria-pressed', running ? 'true' : 'false');
+  }
+
+  function renderHydroTankFrame(res, progress) {
+    if (!dom.hydroSvgBowl) return;
+    const WATER_SURFACE_Y = 46;
+    const BOWL_HEIGHT = 32;
+    const SINK_FLOOR_RIM_Y = 104;
+    const draftRatio = res.initialDraftRatio;
+    const startRimY = WATER_SURFACE_Y - BOWL_HEIGHT * (1 - draftRatio);
+    const maxPreSinkFillH = BOWL_HEIGHT * (1 - draftRatio);
+    const holeNorm = (res.diameterMm - HYDRO_LAB_DEFAULTS.minDiameter)
+      / (HYDRO_LAB_DEFAULTS.maxDiameter - HYDRO_LAB_DEFAULTS.minDiameter);
+    const holeW = 3 + holeNorm * 12;
+
+    let bowlRimY = startRimY;
+    let innerFillH = 0;
+    let jetOpacity = 0;
+    let jetHeight = 7;
+    let pulseOpacity = 0;
+    let clockText = '';
+
+    if (progress < 1) {
+      const p = Math.max(0, progress);
+      bowlRimY = startRimY + p * (WATER_SURFACE_Y - startRimY);
+      innerFillH = p * maxPreSinkFillH;
+      const pulseWave = Math.sin(p * Math.PI * 10);
+      jetHeight = Math.max(4.5, Math.min(13, (6.5 + 1.4 * pulseWave) * res.headRatio));
+      jetOpacity = 0.36 + 0.24 * Math.abs(pulseWave);
+      clockText = `${formatTrDecimal(p * res.periodMin, 1)} / ${formatTrDecimal(res.displayedPeriodMin, 1)} dk`;
+    } else if (progress < 1.18) {
+      const sub = (progress - 1) / 0.18;
+      const easeIn = sub * sub;
+      bowlRimY = WATER_SURFACE_Y + easeIn * (SINK_FLOOR_RIM_Y - WATER_SURFACE_Y);
+      innerFillH = maxPreSinkFillH + easeIn * (30 - maxPreSinkFillH);
+      pulseOpacity = sub > 0.5 ? Math.sin(((sub - 0.5) / 0.5) * Math.PI) : 0;
+      clockText = `Battı! (${formatTrDecimal(res.displayedPeriodMin, 1)} dk)`;
+    } else {
+      const ret = Math.min(1, (progress - 1.18) / 0.16);
+      const easeOut = 1 - Math.pow(1 - ret, 2);
+      bowlRimY = SINK_FLOOR_RIM_Y - easeOut * (SINK_FLOOR_RIM_Y - startRimY);
+      innerFillH = Math.max(0, 30 * (1 - ret * 1.45));
+      clockText = 'Karşı ağırlık kaldırıyor...';
+    }
+
+    const innerWaterY = 31 - innerFillH;
+    dom.hydroSvgBowl.setAttribute('transform', `translate(110, ${bowlRimY.toFixed(2)})`);
+    if (dom.hydroSvgRope) {
+      dom.hydroSvgRope.setAttribute('y2', Math.max(16, bowlRimY).toFixed(2));
+    }
+    if (dom.hydroSvgHole) {
+      dom.hydroSvgHole.setAttribute('x', (-holeW / 2).toFixed(2));
+      dom.hydroSvgHole.setAttribute('width', holeW.toFixed(2));
+    }
+    if (dom.hydroSvgInnerWater) {
+      dom.hydroSvgInnerWater.setAttribute('y', innerWaterY.toFixed(2));
+      dom.hydroSvgInnerWater.setAttribute('height', Math.max(0, innerFillH).toFixed(2));
+    }
+    if (dom.hydroSvgJet) {
+      const halfBase = Math.max(1.3, holeW * 0.36);
+      const halfMid = halfBase * 1.35;
+      const tipY = 31 - jetHeight;
+      const midY = 31 - jetHeight * 0.62;
+      dom.hydroSvgJet.setAttribute(
+        'd',
+        `M${(-halfBase).toFixed(2)},31 Q${(-halfMid).toFixed(2)},${midY.toFixed(2)} 0,${tipY.toFixed(2)} Q${halfMid.toFixed(2)},${midY.toFixed(2)} ${halfBase.toFixed(2)},31 Z`
+      );
+      dom.hydroSvgJet.setAttribute('opacity', jetOpacity.toFixed(2));
+    }
+    if (dom.hydroSvgSinkPulse) {
+      dom.hydroSvgSinkPulse.setAttribute('opacity', pulseOpacity.toFixed(2));
+    }
+    if (dom.hydroSimClock && uiState.hydroLab.lastClockText !== clockText) {
+      uiState.hydroLab.lastClockText = clockText;
+      dom.hydroSimClock.textContent = clockText;
+    }
+  }
+
+  function updateHydroLabUI() {
+    if (!dom.hydroLab) return;
+    const res = computeHydroExperiment(uiState.hydroLab.diameterMm, uiState.hydroLab.massG);
+    const toneClass = `is-${res.status}`;
+    const dStr = `${formatTrDecimal(res.diameterMm, 1)} mm`;
+    const mStr = `${Math.round(res.massG)} g`;
+    const tStr = `${formatTrDecimal(res.displayedPeriodMin, 1)} dk`;
+    const cyclesStr = formatTrDecimal(res.dailyCycles, 1);
+
+    if (dom.hydroDiameterRange) {
+      dom.hydroDiameterRange.value = res.diameterMm.toFixed(1);
+      dom.hydroDiameterRange.setAttribute('aria-valuetext', `${formatTrDecimal(res.diameterMm, 1)} milimetre`);
+    }
+    if (dom.hydroDiameterOut) dom.hydroDiameterOut.textContent = dStr;
+    if (dom.hydroMassRange) {
+      dom.hydroMassRange.value = String(Math.round(res.massG));
+      dom.hydroMassRange.setAttribute('aria-valuetext', `${Math.round(res.massG)} gram`);
+    }
+    if (dom.hydroMassOut) dom.hydroMassOut.textContent = mStr;
+
+    if (dom.hydroStatusBadge) {
+      dom.hydroStatusBadge.className = `hydro-status-pill ${toneClass}`;
+      dom.hydroStatusBadge.textContent = res.status === 'calibrated'
+        ? (Math.abs(res.displayedDeltaMin) < 0.05 ? '✦ Tam Kalibreli' : '✦ Kalibreli (±0,1 dk)')
+        : res.status === 'fast'
+          ? '▲ Saat Hızlı Gider'
+          : '▼ Saat Yavaş Gider';
+    }
+
+    if (dom.hydroPeriodValue) {
+      dom.hydroPeriodValue.className = `hydro-period-value ${toneClass}`;
+      dom.hydroPeriodValue.textContent = tStr;
+    }
+
+    if (dom.hydroDeltaPill) {
+      dom.hydroDeltaPill.className = `hydro-delta-pill ${toneClass}`;
+      dom.hydroDeltaPill.textContent = `${formatSignedTr(res.displayedDeltaMin, 1)} dk sapma`;
+    }
+
+    if (dom.hydroRulerNeedle) {
+      // 30 dk merkezli logaritmik cetvel: ~4,6 dk -> %0, 30 dk -> %50, ~195 dk -> %100
+      const ratioLog = Math.log(res.periodMin / HYDRO_LAB_DEFAULTS.targetPeriodMin) / Math.log(6.5);
+      const pct = Math.max(3, Math.min(97, 50 + ratioLog * 50));
+      dom.hydroRulerNeedle.style.left = `${pct.toFixed(2)}%`;
+      dom.hydroRulerNeedle.className = `hydro-ruler-needle ${toneClass}`;
+    }
+
+    if (dom.hydroDailyCycles) dom.hydroDailyCycles.textContent = `${cyclesStr} gong`;
+    if (dom.hydroDriftValue) dom.hydroDriftValue.textContent = formatHydroDrift(res);
+    if (dom.hydroVerdictText) {
+      dom.hydroVerdictText.className = `hydro-verdict-text ${toneClass}`;
+      dom.hydroVerdictText.textContent = buildHydroVerdict(res);
+    }
+
+    if (dom.hydroVarIndepVal) dom.hydroVarIndepVal.textContent = `d = ${dStr} · m = ${mStr}`;
+    if (dom.hydroVarDepVal) dom.hydroVarDepVal.textContent = `T = ${tStr} · ${cyclesStr} gong/gün`;
+
+    document.querySelectorAll('[data-hydro-d]').forEach((btn) => {
+      const pd = Number(btn.dataset.hydroD);
+      const pm = Number(btn.dataset.hydroM);
+      const match = Math.abs(pd - res.diameterMm) < 0.05 && Math.abs(pm - res.massG) < 1;
+      btn.classList.toggle('is-selected', match);
+      btn.setAttribute('aria-pressed', match ? 'true' : 'false');
+    });
+
+    updateHydroPlayBtnUI();
+    renderHydroTankFrame(res, uiState.hydroLab.progress);
+  }
+
+  function stopHydroAnim() {
+    if (uiState.hydroLab.rafId) {
+      window.cancelAnimationFrame(uiState.hydroLab.rafId);
+      uiState.hydroLab.rafId = null;
+    }
+    uiState.hydroLab.lastFrameTs = 0;
+  }
+
+  function hydroAnimFrame(ts) {
+    uiState.hydroLab.rafId = null;
+    if (!isHydroLabVisible() || uiState.hydroLab.userPaused) {
+      uiState.hydroLab.lastFrameTs = 0;
+      return;
+    }
+    if (!uiState.hydroLab.lastFrameTs) uiState.hydroLab.lastFrameTs = ts;
+    const dtSec = Math.min(0.1, Math.max(0, (ts - uiState.hydroLab.lastFrameTs) / 1000));
+    uiState.hydroLab.lastFrameTs = ts;
+
+    const res = computeHydroExperiment(uiState.hydroLab.diameterMm, uiState.hydroLab.massG);
+    if (uiState.hydroLab.progress < 1) {
+      uiState.hydroLab.progress += (dtSec * HYDRO_LAB_DEFAULTS.simSpeedMinPerSec) / res.periodMin;
+    } else {
+      uiState.hydroLab.progress += dtSec * 0.34;
+    }
+    if (uiState.hydroLab.progress >= 1.34) {
+      uiState.hydroLab.progress = 0;
+    }
+    renderHydroTankFrame(res, uiState.hydroLab.progress);
+    uiState.hydroLab.rafId = window.requestAnimationFrame(hydroAnimFrame);
+  }
+
+  function syncHydroAnimLifecycle() {
+    if (isHydroLabVisible() && !uiState.hydroLab.userPaused) {
+      if (!uiState.hydroLab.rafId) {
+        uiState.hydroLab.lastFrameTs = 0;
+        uiState.hydroLab.rafId = window.requestAnimationFrame(hydroAnimFrame);
+      }
+    } else {
+      stopHydroAnim();
+    }
+  }
+
+  function setHydroParams(diameterMm, massG, opts = {}) {
+    const res = computeHydroExperiment(diameterMm, massG);
+    uiState.hydroLab.diameterMm = res.diameterMm;
+    uiState.hydroLab.massG = res.massG;
+    if (opts.resetProgress) {
+      uiState.hydroLab.progress = uiState.hydroLab.userPaused ? 0.42 : 0;
+      uiState.hydroLab.lastClockText = '';
+    }
+    updateHydroLabUI();
+    syncHydroAnimLifecycle();
+  }
+
+  function resetHydroLab(opts = {}) {
+    const prefersReduced = typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    uiState.hydroLab.diameterMm = HYDRO_LAB_DEFAULTS.diameterMm;
+    uiState.hydroLab.massG = HYDRO_LAB_DEFAULTS.massG;
+    if (opts.silent) {
+      uiState.hydroLab.userPaused = prefersReduced;
+    }
+    uiState.hydroLab.progress = uiState.hydroLab.userPaused ? 0.42 : 0;
+    uiState.hydroLab.lastClockText = '';
+    updateHydroLabUI();
+    syncHydroAnimLifecycle();
+  }
+
   // Cezeri'nin Mührü (6 Başarım / Rozet) & Fuar Standı Canlı Sayacı
   function isHumanActor(oyuncu) {
     if (uiState.mode === 'sim') return false;
@@ -4557,6 +5004,7 @@
   function openAchievementsModal() {
     if (!dom.achievementsModal) return;
     if (!dom.achievementsModal.classList.contains('is-open')) captureModalTrigger();
+    stopHydroAnim();
     renderAchievementsUI();
     const panel = dom.achievementsModal.querySelector('.settings-panel');
     if (panel) panel.scrollTop = 0;
@@ -4570,6 +5018,7 @@
     const wasOpen = dom.achievementsModal.classList.contains('is-open');
     dom.achievementsModal.classList.remove('is-open');
     dom.achievementsModal.setAttribute('aria-hidden', 'true');
+    syncHydroAnimLifecycle();
     if (wasOpen) restoreModalFocus();
   }
 
@@ -4828,7 +5277,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=51', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=52', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -5016,6 +5465,32 @@
       });
     });
 
+    // Tarcehar Hidrostatik Deneyi (#/incele → Mühendislik Sekmesi)
+    dom.hydroDiameterRange?.addEventListener('input', () => {
+      setHydroParams(dom.hydroDiameterRange.value, uiState.hydroLab.massG);
+    });
+    dom.hydroDiameterRange?.addEventListener('change', () => playMechanicalSound('gear'));
+    dom.hydroMassRange?.addEventListener('input', () => {
+      setHydroParams(uiState.hydroLab.diameterMm, dom.hydroMassRange.value);
+    });
+    dom.hydroMassRange?.addEventListener('change', () => playMechanicalSound('gear'));
+    dom.hydroResetBtn?.addEventListener('click', () => {
+      resetHydroLab();
+      playMechanicalSound('water');
+    });
+    dom.hydroPlayBtn?.addEventListener('click', () => {
+      uiState.hydroLab.userPaused = !uiState.hydroLab.userPaused;
+      updateHydroPlayBtnUI();
+      syncHydroAnimLifecycle();
+      playMechanicalSound('gear');
+    });
+    document.querySelectorAll('[data-hydro-d]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setHydroParams(btn.dataset.hydroD, btn.dataset.hydroM, { resetProgress: true });
+        playMechanicalSound('unlock');
+      });
+    });
+
     const handleSaveSoloScore = () => {
       if (uiState.soloScoreSaved) return;
       const result = saveLeaderboardEntry(dom.soloPlayerNameInput?.value, uiState.lastSoloElapsedMs, uiState.solo.durationSec, uiState.solo.variant);
@@ -5097,7 +5572,12 @@
     window.addEventListener('pagehide', notifyPeerUnload);
     window.addEventListener('beforeunload', notifyPeerUnload);
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) stopSpeechNarration();
+      if (document.hidden) {
+        stopSpeechNarration();
+        stopHydroAnim();
+      } else {
+        syncHydroAnimLifecycle();
+      }
     });
 
     // Online
@@ -5188,8 +5668,9 @@
         return;
       }
       if (document.activeElement === dom.onlineRoomInput || document.activeElement === dom.soloPlayerNameInput) return;
-      // Odaktaki başka bir butonda (Ana Menü, Sıfırla vb.) Enter/Boşluk o butonun kendi işlevini çalıştırsın
       const active = document.activeElement;
+      if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) return;
+      // Odaktaki başka bir butonda (Ana Menü, Sıfırla vb.) Enter/Boşluk o butonun kendi işlevini çalıştırsın
       const isActivationKey = e.key === 'Enter' || e.key === ' ';
       if (isActivationKey && active && active.tagName === 'BUTTON'
         && active !== dom.nextTurnBtn && active !== dom.resolveBlockBtn
@@ -5250,6 +5731,7 @@
     updateStartSoloTime(uiState.solo.durationSec, { persist: false });
     renderHomeLeaderboard();
     updateFilterUI();
+    resetHydroLab({ silent: true });
 
     loadQuestions().then((fresh) => {
       if (!Array.isArray(fresh) || !fresh.length) return;

@@ -4958,7 +4958,9 @@ body[data-theme="observatory"] .back-menu-btn:hover {
 .split-opt-btn:active:not(:disabled),
 .part-quick-chip:active:not(:disabled),
 .filter-pill:active:not(:disabled),
-.setup-time-chip:active:not(:disabled) {
+.setup-time-chip:active:not(:disabled),
+.hydro-preset-chip:active:not(:disabled),
+.hydro-play-btn:active:not(:disabled) {
   transform: translateY(1px) scale(0.988);
 }
 
@@ -4982,6 +4984,786 @@ body[data-theme="observatory"] .back-menu-btn:hover {
 
 body[data-theme="observatory"] .start-mode-card.is-featured:hover {
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+}
+
+/* ==========================================================================
+   V52 ETKİLEŞİMLİ TARCEHAR HİDROSTATİK DENEYİ (#/incele → Mühendislik)
+   El yazması / pirinç / fildişi / lacivert cetvel ve gravür laboratuvarı
+   ========================================================================== */
+.hydro-lab {
+  width: 100%;
+  margin: 4px 0 12px;
+  padding: 12px 13px;
+  background: var(--parchment-card);
+  border: 1.5px solid var(--brass);
+  border-radius: var(--radius-md);
+  box-shadow:
+    inset 0 0 0 3px var(--parchment-card),
+    inset 0 0 0 4px var(--brass-hairline);
+  text-align: left;
+}
+
+.hydro-lab p {
+  max-width: none;
+  margin: 0;
+}
+
+.hydro-lab-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 9px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--brass-hairline);
+}
+
+.hydro-lab-heading {
+  min-width: 0;
+}
+
+.hydro-lab-title {
+  margin: 2px 0 0;
+  font-family: var(--font-serif);
+  font-size: 1.18rem;
+  font-weight: 700;
+  line-height: 1.18;
+  color: var(--lapis-dark);
+}
+
+.hydro-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.hydro-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 2px;
+  border: 1px solid var(--brass-rule);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.hydro-status-pill.is-calibrated,
+.hydro-delta-pill.is-calibrated {
+  background: var(--verdigris-soft);
+  border-color: var(--verdigris);
+  color: var(--verdigris);
+}
+
+.hydro-status-pill.is-fast,
+.hydro-delta-pill.is-fast {
+  background: var(--cinnabar-soft);
+  border-color: var(--cinnabar-border);
+  color: var(--cinnabar-dark);
+}
+
+.hydro-status-pill.is-slow,
+.hydro-delta-pill.is-slow {
+  background: var(--lapis-soft);
+  border-color: var(--lapis-border);
+  color: var(--lapis-dark);
+}
+
+.hydro-reset-btn {
+  padding: 4px 8px;
+  font-size: 0.72rem;
+}
+
+/* Üst Gösterge: Sol Canlı Tank Kesiti + Sağ Bağımlı Değişken & Cetvel */
+.hydro-stage-grid {
+  display: grid;
+  grid-template-columns: minmax(190px, 224px) minmax(0, 1fr);
+  gap: 10px;
+  margin-bottom: 10px;
+  align-items: stretch;
+}
+
+.hydro-tank-card,
+.hydro-readout-card {
+  display: flex;
+  flex-direction: column;
+  padding: 9px 10px;
+  background: var(--parchment-page);
+  border: 1px solid var(--brass-hairline);
+  border-radius: var(--radius-sm);
+}
+
+.hydro-tank-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+
+.hydro-mini-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  color: var(--brass-dark);
+}
+
+.hydro-speed-tag {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--ink-muted);
+}
+
+.hydro-tank-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 156px;
+  margin: auto 0;
+}
+
+.hydro-svg-frame {
+  fill: var(--parchment-card);
+  stroke: var(--brass);
+  stroke-width: 1.5;
+}
+
+.hydro-svg-interior {
+  fill: var(--parchment-page);
+  stroke: var(--brass-hairline);
+  stroke-width: 0.9;
+}
+
+.hydro-svg-water {
+  fill: var(--lapis);
+  fill-opacity: 0.16;
+}
+
+.hydro-svg-ripple-lines {
+  fill: none;
+  stroke: var(--lapis);
+  stroke-width: 0.7;
+  stroke-opacity: 0.28;
+}
+
+.hydro-svg-ticks {
+  fill: none;
+  stroke: var(--brass-dark);
+  stroke-width: 0.85;
+  stroke-opacity: 0.55;
+}
+
+.hydro-svg-surface {
+  stroke: var(--lapis);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 2.5;
+  stroke-opacity: 0.75;
+}
+
+.hydro-svg-caption {
+  font-family: var(--font-mono);
+  font-size: 6.4px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  fill: var(--ink-muted);
+}
+
+.hydro-svg-rope {
+  stroke: var(--brass-dark);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 2;
+}
+
+.hydro-svg-pulley {
+  fill: var(--parchment-card);
+  stroke: var(--brass-dark);
+  stroke-width: 1.2;
+}
+
+.hydro-svg-pulse ellipse {
+  fill: none;
+  stroke: var(--brass);
+  stroke-width: 1.3;
+}
+
+.hydro-svg-inner-water {
+  fill: var(--lapis);
+  fill-opacity: 0.42;
+}
+
+.hydro-svg-jet {
+  fill: var(--lapis);
+}
+
+.hydro-svg-bowl-body {
+  fill: #C69844;
+  stroke: #4A3414;
+  stroke-width: 1.15;
+  stroke-linejoin: round;
+}
+
+.hydro-svg-bowl-rim {
+  stroke: #5D421A;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.hydro-svg-hole {
+  fill: var(--lapis-dark);
+  stroke: #4A3414;
+  stroke-width: 0.7;
+}
+
+.hydro-tank-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px dashed var(--brass-hairline);
+}
+
+.hydro-sim-clock {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.hydro-play-btn {
+  padding: 3px 8px;
+  border-radius: 2px;
+  border: 1px solid var(--brass-rule);
+  background: var(--parchment-card);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.hydro-play-btn:hover {
+  background: var(--parchment-deep);
+  border-color: var(--lapis);
+}
+
+/* Sağ Bağımlı Değişken Göstergesi & 30 dk Cetveli */
+.hydro-period-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+
+.hydro-period-value {
+  font-family: var(--font-mono);
+  font-size: 1.56rem;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--lapis-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.hydro-period-value.is-calibrated {
+  color: var(--verdigris);
+}
+
+.hydro-period-value.is-fast {
+  color: var(--cinnabar-dark);
+}
+
+.hydro-period-value.is-slow {
+  color: var(--lapis-dark);
+}
+
+.hydro-delta-pill {
+  padding: 2px 7px;
+  border-radius: 2px;
+  border: 1px solid var(--brass-rule);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.hydro-ruler-wrap {
+  margin-bottom: 9px;
+}
+
+.hydro-ruler-labels {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+.hydro-ruler-labels > span {
+  white-space: nowrap;
+}
+
+.hydro-ruler-target {
+  font-weight: 700;
+  color: var(--verdigris);
+}
+
+.hydro-ruler-track {
+  position: relative;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--parchment-deep);
+  border: 1px solid var(--brass-rule);
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent calc(10% - 1px),
+    rgba(120, 92, 46, 0.24) calc(10% - 1px),
+    rgba(120, 92, 46, 0.24) 10%
+  );
+}
+
+.hydro-ruler-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 47%;
+  width: 6%;
+  background: var(--verdigris-soft);
+  border-left: 1px solid var(--verdigris);
+  border-right: 1px solid var(--verdigris);
+}
+
+.hydro-ruler-center-tick {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: var(--verdigris);
+}
+
+.hydro-ruler-needle {
+  position: absolute;
+  top: 50%;
+  width: 11px;
+  height: 16px;
+  transform: translate(-50%, -50%);
+  background: var(--brass);
+  border: 1.5px solid var(--ink-primary);
+  border-radius: 2px;
+  box-shadow: 0 1px 4px rgba(30, 20, 8, 0.28);
+  transition: left 0.14s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.14s ease;
+}
+
+.hydro-ruler-needle.is-calibrated {
+  background: var(--verdigris);
+}
+
+.hydro-ruler-needle.is-fast {
+  background: var(--cinnabar);
+}
+
+.hydro-ruler-needle.is-slow {
+  background: var(--lapis);
+}
+
+.hydro-metrics-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.hydro-metric-box {
+  padding: 5px 8px;
+  background: var(--parchment-card);
+  border: 1px solid var(--brass-hairline);
+  border-radius: 2px;
+}
+
+.hydro-metric-box small {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  color: var(--ink-muted);
+  margin-bottom: 1px;
+}
+
+.hydro-metric-box strong {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.hydro-verdict-text {
+  margin-top: auto !important;
+  padding: 6px 8px;
+  background: var(--parchment-card);
+  border: 1px solid var(--brass-hairline);
+  border-left: 3px solid var(--verdigris);
+  border-radius: 2px;
+  font-size: 0.77rem;
+  line-height: 1.4;
+  color: var(--ink-primary);
+  text-wrap: pretty;
+}
+
+.hydro-verdict-text.is-fast {
+  border-left-color: var(--cinnabar);
+}
+
+.hydro-verdict-text.is-slow {
+  border-left-color: var(--lapis);
+}
+
+/* Kaydırıcılar (Bağımsız Değişkenler) */
+.hydro-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 9px;
+}
+
+.hydro-slider-box {
+  padding: 8px 10px;
+  background: var(--parchment-page);
+  border: 1px solid var(--brass-hairline);
+  border-top: 2px solid var(--brass);
+  border-radius: var(--radius-sm);
+}
+
+.hydro-slider-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+
+.hydro-slider-head label {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 5px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.hydro-slider-head label strong {
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  color: var(--lapis-dark);
+}
+
+.hydro-var-tag {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.hydro-var-tag.is-indep {
+  background: var(--ochre-soft);
+  color: var(--ochre-lock);
+  border: 1px solid var(--brass-rule);
+}
+
+.hydro-slider-val {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hydro-range-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 2px 0 4px;
+}
+
+.hydro-range-wrap::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  bottom: 2px;
+  width: 1px;
+  transform: translateX(-50%);
+  background: var(--brass);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.hydro-range {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: 4px 0;
+  touch-action: pan-y;
+}
+
+.hydro-slider-ticks {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  color: var(--ink-muted);
+}
+
+.hydro-slider-ticks > span:first-child {
+  text-align: left;
+}
+
+.hydro-slider-ticks > .hydro-tick-center {
+  text-align: center;
+  font-weight: 600;
+  color: var(--brass-dark);
+}
+
+.hydro-slider-ticks > span:last-child {
+  text-align: right;
+}
+
+/* Hızlı Deney Senaryoları */
+.hydro-presets-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+
+.hydro-presets-label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-right: 2px;
+}
+
+.hydro-preset-chip {
+  padding: 4px 8px;
+  border-radius: 2px;
+  border: 1px solid var(--brass-rule);
+  background: var(--parchment-page);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.hydro-preset-chip:hover {
+  background: var(--parchment-deep);
+  border-color: var(--lapis);
+}
+
+.hydro-preset-chip.is-selected {
+  background: var(--lapis);
+  border-color: var(--lapis-dark);
+  color: #FAF4E6;
+}
+
+/* TÜBİTAK Jüri: Bağımsız / Bağımlı / Kontrol Değişkenleri Matrisi */
+.hydro-vars-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 8px;
+}
+
+.hydro-var-card {
+  padding: 7px 9px;
+  background: var(--parchment-page);
+  border: 1px solid var(--brass-hairline);
+  border-left: 3px solid var(--brass);
+  border-radius: 2px;
+}
+
+.hydro-var-card.is-indep {
+  border-left-color: var(--brass);
+}
+
+.hydro-var-card.is-dep {
+  border-left-color: var(--lapis);
+}
+
+.hydro-var-card.is-ctrl {
+  border-left-color: var(--verdigris);
+}
+
+.hydro-var-kicker {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--brass-dark);
+  margin-bottom: 2px;
+}
+
+.hydro-var-card.is-dep .hydro-var-kicker {
+  color: var(--lapis-dark);
+}
+
+.hydro-var-card.is-ctrl .hydro-var-kicker {
+  color: var(--verdigris);
+}
+
+.hydro-var-card > strong {
+  display: block;
+  font-size: 0.77rem;
+  line-height: 1.25;
+  color: var(--ink-primary);
+  margin-bottom: 3px;
+}
+
+.hydro-var-live {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1.3;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.hydro-nowrap {
+  white-space: nowrap;
+}
+
+.hydro-formula-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 9px;
+  background: var(--parchment-deep);
+  border: 1px solid var(--brass-hairline);
+  border-radius: 2px;
+}
+
+.hydro-formula-label {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.hydro-formula-code {
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  font-weight: 600;
+  color: var(--ink-primary);
+  overflow-wrap: anywhere;
+}
+
+/* Gece Rasathanesi (Koyu Tema) İnce Ayarları */
+body[data-theme="observatory"] .hydro-svg-water {
+  fill: #4A7BB5;
+  fill-opacity: 0.28;
+}
+
+body[data-theme="observatory"] .hydro-svg-inner-water {
+  fill: #5A90CC;
+  fill-opacity: 0.52;
+}
+
+body[data-theme="observatory"] .hydro-svg-jet {
+  fill: #7BB0EB;
+}
+
+body[data-theme="observatory"] .hydro-svg-bowl-body {
+  fill: #D1A550;
+  stroke: #F2EAD7;
+  stroke-opacity: 0.55;
+}
+
+body[data-theme="observatory"] .hydro-svg-bowl-rim {
+  stroke: #F2EAD7;
+  stroke-opacity: 0.75;
+}
+
+body[data-theme="observatory"] .hydro-svg-hole {
+  fill: #0E1726;
+  stroke: #DFBA69;
+}
+
+body[data-theme="observatory"] .hydro-preset-chip.is-selected {
+  background: var(--lapis);
+  border-color: var(--brass-bright);
+  color: #FAF4E6;
+}
+
+body[data-theme="observatory"] .hydro-ruler-needle {
+  border-color: #FAF4E6;
+}
+
+@media (max-width: 660px) {
+  .hydro-stage-grid,
+  .hydro-controls-grid,
+  .hydro-vars-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hydro-lab {
+    padding: 10px;
+  }
+
+  .hydro-period-value {
+    font-size: 1.38rem;
+  }
+
+  .hydro-ruler-labels {
+    font-size: 0.59rem;
+    letter-spacing: -0.02em;
+  }
+
+  .hydro-slider-head label strong {
+    font-size: 0.92rem;
+  }
+
+  .hydro-slider-ticks {
+    font-size: 0.57rem;
+    gap: 2px;
+  }
+
+  .hydro-slider-ticks > span {
+    white-space: nowrap;
+  }
+
+  .hydro-preset-chip,
+  .hydro-play-btn {
+    padding: 5px 9px;
+  }
 }
 
 /* ==========================================================================

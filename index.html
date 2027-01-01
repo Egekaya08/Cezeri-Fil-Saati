@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=51">
+  <link rel="stylesheet" href="styles.css?v=52">
 </head>
 <body>
   <noscript>
@@ -760,8 +760,190 @@
                 </div>
               </div>
 
-              <!-- Sekme 3: Mühendislik & Matematik -->
+              <!-- Sekme 3: Mühendislik & Matematik + Tarcehar Hidrostatik Deneyi -->
               <div id="scienceTabMath" class="science-tab-pane is-hidden" role="tabpanel">
+                <section id="hydroLab" class="hydro-lab" aria-label="Tarcehar Hidrostatik Deneyi">
+                  <div class="hydro-lab-head">
+                    <div class="hydro-lab-heading">
+                      <span class="caption-code">ETKİLEŞİMLİ FİZİK LABORATUVARI</span>
+                      <h4 class="hydro-lab-title">Tarcehar Hidrostatik Deneyi</h4>
+                    </div>
+                    <div class="hydro-head-actions">
+                      <span id="hydroStatusBadge" class="hydro-status-pill is-calibrated">✦ Tam Kalibreli</span>
+                      <button id="hydroResetBtn" class="icon-btn hydro-reset-btn" type="button" title="Cezeri'nin 30 dakikalık standart kalibrasyonuna dön">↺ 30 dk Kalibrasyonu</button>
+                    </div>
+                  </div>
+
+                  <!-- Canlı Hazne Kesiti + Bağımlı Değişken Göstergesi -->
+                  <div class="hydro-stage-grid">
+                    <div class="hydro-tank-card">
+                      <div class="hydro-tank-top">
+                        <span class="hydro-mini-label">SU HAZNESİ KESİTİ</span>
+                        <span class="hydro-speed-tag">400× Hız</span>
+                      </div>
+                      <svg id="hydroTankSvg" class="hydro-tank-svg" viewBox="0 0 220 156" role="img" aria-label="Delikli bakır kâsenin su haznesinde dolup batmasını gösteren canlı hidrostatik deney kesiti">
+                        <defs>
+                          <clipPath id="hydroBowlInnerClip">
+                            <path d="M-30,2 L-24,21 C-20,28 -10,30 0,30 C10,30 20,28 24,21 L30,2 Z" />
+                          </clipPath>
+                        </defs>
+                        <!-- Pirinç hazne dış ve iç cetvel çerçevesi -->
+                        <rect class="hydro-svg-frame" x="10" y="10" width="200" height="136" rx="4" />
+                        <rect class="hydro-svg-interior" x="16" y="16" width="188" height="124" rx="2" />
+                        <!-- Su gövdesi -->
+                        <rect class="hydro-svg-water" x="18" y="46" width="184" height="92" />
+                        <path class="hydro-svg-ripple-lines" d="M22,64 Q44,61 66,64 T110,64 T154,64 T198,64 M22,94 Q44,91 66,94 T110,94 T154,94 T198,94 M22,122 Q44,119 66,122 T110,122 T154,122 T198,122" />
+                        <!-- Gravür derinlik cetveli çentikleri -->
+                        <path class="hydro-svg-ticks" d="M18,58 H23 M18,70 H26 M18,82 H23 M18,94 H26 M18,106 H23 M18,118 H26 M18,130 H23" />
+                        <line class="hydro-svg-surface" x1="18" y1="46" x2="202" y2="46" />
+                        <text class="hydro-svg-caption" x="23" y="40">SU YÜZEYİ</text>
+                        <text class="hydro-svg-caption" x="197" y="133" text-anchor="end">HAZNE TABANI</text>
+
+                        <!-- Üst mekanizmaya bağlı çekme halatı & makara -->
+                        <line id="hydroSvgRope" class="hydro-svg-rope" x1="110" y1="16" x2="110" y2="25" />
+                        <circle class="hydro-svg-pulley" cx="110" cy="16" r="3.2" />
+
+                        <!-- Dibe temas anında gong/bilye tetikleme dalgası -->
+                        <g id="hydroSvgSinkPulse" class="hydro-svg-pulse" transform="translate(110, 134)" opacity="0">
+                          <ellipse cx="0" cy="0" rx="26" ry="4.5" />
+                          <ellipse cx="0" cy="0" rx="44" ry="7.2" stroke-dasharray="3 2" />
+                        </g>
+
+                        <!-- Hareketli Delikli Bakır Kâse (Tarcehar) -->
+                        <g id="hydroSvgBowl" transform="translate(110, 25)">
+                          <!-- Kâse içi yükselen su ve alt delik akışı -->
+                          <g clip-path="url(#hydroBowlInnerClip)">
+                            <rect id="hydroSvgInnerWater" class="hydro-svg-inner-water" x="-34" y="31" width="68" height="0" />
+                            <path id="hydroSvgJet" class="hydro-svg-jet" d="M-2.5,31 Q-3.5,24 0,21 Q3.5,24 2.5,31 Z" opacity="0.55" />
+                          </g>
+                          <!-- Bakır kâse cidarı -->
+                          <path class="hydro-svg-bowl-body" d="M-34,0 L-27,23 C-23,31 -11,33 0,33 C11,33 23,31 27,23 L34,0 L30,0 L24,21 C20,28 10,30 0,30 C-10,30 -20,28 -24,21 L-30,0 Z" />
+                          <!-- Kâse ağız kenarı -->
+                          <line class="hydro-svg-bowl-rim" x1="-35" y1="0" x2="35" y2="0" />
+                          <!-- Alt delik açıklığı (genişliği Delik Çapı ile değişir) -->
+                          <rect id="hydroSvgHole" class="hydro-svg-hole" x="-3.6" y="29.4" width="7.2" height="4.2" rx="1" />
+                        </g>
+                      </svg>
+                      <div class="hydro-tank-foot">
+                        <span id="hydroSimClock" class="hydro-sim-clock">0,0 / 30,0 dk</span>
+                        <button id="hydroPlayBtn" class="hydro-play-btn" type="button" aria-pressed="true">⏸ Duraklat</button>
+                      </div>
+                    </div>
+
+                    <div class="hydro-readout-card">
+                      <span class="hydro-mini-label">BAĞIMLI DEĞİŞKEN · BATMA SÜRESİ (T)</span>
+                      <div class="hydro-period-row">
+                        <strong id="hydroPeriodValue" class="hydro-period-value">30,0 dk</strong>
+                        <span id="hydroDeltaPill" class="hydro-delta-pill is-calibrated">0,0 dk sapma</span>
+                      </div>
+
+                      <!-- 30 Dakika Kalibrasyon Sapma Cetveli -->
+                      <div class="hydro-ruler-wrap" aria-label="30 dakika kalibrasyon sapma cetveli">
+                        <div class="hydro-ruler-labels">
+                          <span>Hızlı (&lt;30 dk)</span>
+                          <span class="hydro-ruler-target">30 dk Hedef</span>
+                          <span>Yavaş (&gt;30 dk)</span>
+                        </div>
+                        <div class="hydro-ruler-track">
+                          <span class="hydro-ruler-band" aria-hidden="true"></span>
+                          <span class="hydro-ruler-center-tick" aria-hidden="true"></span>
+                          <span id="hydroRulerNeedle" class="hydro-ruler-needle" style="left: 50%"></span>
+                        </div>
+                      </div>
+
+                      <!-- Canlı Türetilen Metrikler -->
+                      <div class="hydro-metrics-pair">
+                        <div class="hydro-metric-box">
+                          <small>24 Saatte Döngü</small>
+                          <strong id="hydroDailyCycles">48,0 gong</strong>
+                        </div>
+                        <div class="hydro-metric-box">
+                          <small>Saat Sapması</small>
+                          <strong id="hydroDriftValue">Tam Zamanında</strong>
+                        </div>
+                      </div>
+
+                      <!-- Canlı Fiziksel Yorum -->
+                      <p id="hydroVerdictText" class="hydro-verdict-text" aria-live="polite">
+                        Tam kalibrasyon: 2,0 mm delik ve 250 g bakır kâse dengede. Kâse tam 30,0 dk'da batar; Fil Saati günde 48 kez gong çalar.
+                      </p>
+                    </div>
+                  </div>
+
+                  <!-- Bağımsız Değişken Kaydırıcıları -->
+                  <div class="hydro-controls-grid">
+                    <div class="hydro-slider-box">
+                      <div class="hydro-slider-head">
+                        <label for="hydroDiameterRange">
+                          <span class="hydro-var-tag is-indep">BAĞIMSIZ 1</span>
+                          <strong>Delik Çapı (d)</strong>
+                        </label>
+                        <output id="hydroDiameterOut" for="hydroDiameterRange" class="hydro-slider-val">2,0 mm</output>
+                      </div>
+                      <div class="hydro-range-wrap">
+                        <input id="hydroDiameterRange" class="brass-range hydro-range" type="range" min="1.0" max="3.0" step="0.1" value="2.0" aria-valuetext="2,0 milimetre">
+                      </div>
+                      <div class="hydro-slider-ticks">
+                        <span>1,0 mm (Dar)</span>
+                        <span class="hydro-tick-center">2,0 mm ✦</span>
+                        <span>3,0 mm (Geniş)</span>
+                      </div>
+                    </div>
+
+                    <div class="hydro-slider-box">
+                      <div class="hydro-slider-head">
+                        <label for="hydroMassRange">
+                          <span class="hydro-var-tag is-indep">BAĞIMSIZ 2</span>
+                          <strong>Kâse Ağırlığı (m)</strong>
+                        </label>
+                        <output id="hydroMassOut" for="hydroMassRange" class="hydro-slider-val">250 g</output>
+                      </div>
+                      <div class="hydro-range-wrap">
+                        <input id="hydroMassRange" class="brass-range hydro-range" type="range" min="150" max="350" step="5" value="250" aria-valuetext="250 gram">
+                      </div>
+                      <div class="hydro-slider-ticks">
+                        <span>150 g (Hafif)</span>
+                        <span class="hydro-tick-center">250 g ✦</span>
+                        <span>350 g (Ağır)</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Hızlı Deney Senaryoları -->
+                  <div class="hydro-presets-row" role="group" aria-label="Hızlı deney senaryoları">
+                    <span class="hydro-presets-label">Deney:</span>
+                    <button class="hydro-preset-chip is-selected" data-hydro-d="2.0" data-hydro-m="250" type="button" aria-pressed="true">✦ Cezeri (30 dk)</button>
+                    <button class="hydro-preset-chip" data-hydro-d="2.6" data-hydro-m="250" type="button" aria-pressed="false">▲ Geniş Delik (2,6 mm)</button>
+                    <button class="hydro-preset-chip" data-hydro-d="1.5" data-hydro-m="250" type="button" aria-pressed="false">▼ Dar Delik (1,5 mm)</button>
+                    <button class="hydro-preset-chip" data-hydro-d="2.0" data-hydro-m="350" type="button" aria-pressed="false">◆ Ağır Kâse (350 g)</button>
+                    <button class="hydro-preset-chip" data-hydro-d="2.4" data-hydro-m="165" type="button" aria-pressed="false">⇌ Çap–Kütle Dengesi</button>
+                  </div>
+
+                  <!-- TÜBİTAK Jüri Değişkenler Tablosu -->
+                  <div class="hydro-vars-grid" aria-label="Bilimsel deney değişkenleri">
+                    <div class="hydro-var-card is-indep">
+                      <span class="hydro-var-kicker">BAĞIMSIZ DEĞİŞKENLER</span>
+                      <strong>Delik Çapı (d) &amp; Kâse Ağırlığı (m)</strong>
+                      <span id="hydroVarIndepVal" class="hydro-var-live">d = 2,0 mm · m = 250 g</span>
+                    </div>
+                    <div class="hydro-var-card is-dep">
+                      <span class="hydro-var-kicker">BAĞIMLI DEĞİŞKENLER</span>
+                      <strong>Batma Süresi (T) &amp; Saat Sapması</strong>
+                      <span id="hydroVarDepVal" class="hydro-var-live">T = 30,0 dk · 48,0 gong/gün</span>
+                    </div>
+                    <div class="hydro-var-card is-ctrl">
+                      <span class="hydro-var-kicker">KONTROL (SABİT) DEĞİŞKENLERİ</span>
+                      <strong>Kâse Hacmi &amp; Su Özellikleri</strong>
+                      <span class="hydro-var-live">V = 750 cm³ · ρ = 1 g/cm³ <span class="hydro-nowrap">(20&nbsp;°C)</span></span>
+                    </div>
+                  </div>
+
+                  <div class="hydro-formula-strip">
+                    <span class="hydro-formula-label">Arşimet + Torricelli Modeli:</span>
+                    <code class="hydro-formula-code">T = 30 · (d₀/d)² · ((ρV − m)/(ρV − m₀)) · √(m₀/m)</code>
+                  </div>
+                </section>
+
                 <ul class="math-notes-list">
                   <li class="math-note-item">
                     <strong>Hidrostatik Denge &amp; Sabit Periyot</strong>
@@ -1119,7 +1301,7 @@
   <!-- FUAR / KİOSK GERİ SAYIM UYARISI -->
   <div id="kioskToast" class="kiosk-toast is-hidden" role="status" aria-live="polite"></div>
 
-  <script src="qr.js?v=51" defer></script>
-  <script src="app.js?v=51" defer></script>
+  <script src="qr.js?v=52" defer></script>
+  <script src="app.js?v=52" defer></script>
 </body>
 </html>
