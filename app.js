@@ -2050,14 +2050,19 @@
 
       halfEl.classList.toggle('is-active', isTurn);
       halfEl.classList.toggle('is-locked', isLocked);
+      bodyEl.scrollTop = 0;
 
       if (status === STATUS_FINISHED) {
         statusEl.textContent = uiState.durum.winner === player ? 'KAZANDI ✦' : 'BİTTİ';
         bodyEl.innerHTML = `
           <div class="split-wait-msg"><strong>${uiState.durum.winner === player ? 'Tebrikler!' : 'Düello Bitti'}</strong>Konum: ${formatSigned(pos)}</div>
-          <button class="primary-brass-btn" type="button" data-split-replay="${player}">Tekrar Oyna</button>
+          <div class="split-finish-actions">
+            <button class="primary-brass-btn" type="button" data-split-replay="${player}">Tekrar Oyna</button>
+            <button class="secondary-ink-btn" type="button" data-split-inspect="${player}">⚙ Saati İncele</button>
+          </div>
         `;
         bodyEl.querySelector('[data-split-replay]')?.addEventListener('click', resetGame);
+        bodyEl.querySelector('[data-split-inspect]')?.addEventListener('click', () => openInspectMode());
         return;
       }
 
@@ -3061,6 +3066,9 @@
     }
     const prevBuild = uiState.buildLevel;
     const prevStatus = uiState.durum.status;
+    const prevActivePlayer = uiState.durum.activePlayer;
+    const prevForcingLock = uiState.forcingLock === true;
+    const prevGuestStreak = uiState.streaks?.B || 0;
     const prevGuestCorrect = uiState.stats?.B?.correct || 0;
     const prevGuestWrong = uiState.stats?.B?.wrong || 0;
     const prevQuestion = AktifSoru(uiState.durum, uiState.questions);
@@ -3073,21 +3081,23 @@
     uiState.turnNumber = Number(msg.turnNumber) || 1;
     uiState.gearRotation = Number(msg.gearRotation) || 0;
     if (msg.stats && msg.stats.A && msg.stats.B) uiState.stats = msg.stats;
+    if (msg.streaks && typeof msg.streaks.A === 'number' && typeof msg.streaks.B === 'number') {
+      uiState.streaks = { A: msg.streaks.A, B: msg.streaks.B };
+    }
     if (uiState.online.role === 'B') {
       const newGuestCorrect = uiState.stats?.B?.correct || 0;
       const newGuestWrong = uiState.stats?.B?.wrong || 0;
       if (newGuestCorrect > prevGuestCorrect) {
         recordFairAnswer(true);
         recordCorrectForAchievements(prevQuestion);
+        if (prevForcingLock && prevActivePlayer === 'B') unlockAchievement('lock_breaker');
+        if (prevGuestStreak >= 2 && uiState.streaks.B === 0) unlockAchievement('fast_gears');
       } else if (newGuestWrong > prevGuestWrong) {
         recordFairAnswer(false);
       }
       if (prevStatus !== STATUS_FINISHED && uiState.durum.status === STATUS_FINISHED) {
         recordFairGameComplete();
       }
-    }
-    if (msg.streaks && typeof msg.streaks.A === 'number' && typeof msg.streaks.B === 'number') {
-      uiState.streaks = { A: msg.streaks.A, B: msg.streaks.B };
     }
     uiState.forcingLock = msg.forcingLock === true;
     uiState.sabotageTarget = msg.sabotageTarget || null;
@@ -3358,8 +3368,16 @@
       themeMeta.setAttribute('content', themeColors[theme] || '#1A365D');
     }
 
-    document.querySelectorAll('[data-theme-choice]').forEach((b) => b.classList.toggle('is-selected', b.dataset.themeChoice === theme));
-    document.querySelectorAll('[data-font-choice]').forEach((b) => b.classList.toggle('is-selected', b.dataset.fontChoice === font));
+    document.querySelectorAll('[data-theme-choice]').forEach((b) => {
+      const selected = b.dataset.themeChoice === theme;
+      b.classList.toggle('is-selected', selected);
+      b.setAttribute('aria-checked', selected ? 'true' : 'false');
+    });
+    document.querySelectorAll('[data-font-choice]').forEach((b) => {
+      const selected = b.dataset.fontChoice === font;
+      b.classList.toggle('is-selected', selected);
+      b.setAttribute('aria-checked', selected ? 'true' : 'false');
+    });
     document.querySelectorAll('[data-bot-level]').forEach((b) => b.classList.toggle('is-selected', b.dataset.botLevel === uiState.bot.level));
     if (dom.botStatusLabel) dom.botStatusLabel.textContent = `Rakip: ${BOT_CONFIG[uiState.bot.level]?.label || 'Bot'}`;
 
@@ -3761,6 +3779,10 @@
 
   function resetPartInspectorCard() {
     document.querySelectorAll('.is-inspected-part').forEach((el) => el.classList.remove('is-inspected-part'));
+    document.querySelectorAll('[data-inspect-part]').forEach((chip) => {
+      chip.classList.remove('is-selected');
+      chip.setAttribute('aria-pressed', 'false');
+    });
     if (dom.partInspectorPhysics) dom.partInspectorPhysics.textContent = 'Mekanik';
     if (dom.partInspectorName) dom.partInspectorName.textContent = 'Çizimdeki bir parçaya dokun';
     if (dom.partInspectorDesc) {
@@ -3775,6 +3797,11 @@
     document.querySelectorAll('.is-inspected-part').forEach((el) => el.classList.remove('is-inspected-part'));
     const targetEl = document.getElementById(partId);
     if (targetEl) targetEl.classList.add('is-inspected-part');
+    document.querySelectorAll('[data-inspect-part]').forEach((chip) => {
+      const active = chip.dataset.inspectPart === partId;
+      chip.classList.toggle('is-selected', active);
+      chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
     if (uiState.scienceTab !== 'mech') setScienceTab('mech');
     if (dom.partInspectorCard) dom.partInspectorCard.classList.remove('is-hidden');
     if (dom.partInspectorPhysics) dom.partInspectorPhysics.textContent = info.physics;
@@ -4591,7 +4618,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=48', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=49', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -4713,7 +4740,7 @@
       btn.addEventListener('click', () => setWinTarget(Number(btn.dataset.winTarget)));
     });
 
-    // Tıklanabilir Parça Müfettişi (SVG Parçaları + erişilebilirlik etiketleri)
+    // Tıklanabilir Parça Müfettişi (SVG Parçaları + hızlı seçim çipleri + erişilebilirlik etiketleri)
     ['tarceharBowl', 'mahoutFigure', 'stage6', 'stage5', 'stage4', 'stage3', 'stage2', 'stage1'].forEach((partId) => {
       const el = document.getElementById(partId);
       if (!el) return;
@@ -4724,6 +4751,9 @@
         e.stopPropagation();
         inspectClockPart(partId);
       });
+    });
+    document.querySelectorAll('[data-inspect-part]').forEach((chip) => {
+      chip.addEventListener('click', () => inspectClockPart(chip.dataset.inspectPart));
     });
 
     // Zorluk & Kategori Filtreleri
