@@ -1231,6 +1231,7 @@
     filterPoolCount: document.getElementById('filterPoolCount'),
 
     // SVG & İnşa
+    clockColumn: document.querySelector('.clock-column'),
     clockStage: document.querySelector('.clock-stage'),
     elephantClockSvg: document.getElementById('elephantClockSvg'),
     buildStageLabel: document.getElementById('buildStageLabel'),
@@ -1364,17 +1365,20 @@
     postGameHomeBtn: document.getElementById('postGameHomeBtn'),
 
     // Mobil 2 Bölmeli
+    splitClockPane: document.getElementById('splitClockPane'),
+    splitClockMount: document.getElementById('splitClockMount'),
+    splitAxisReadout: document.getElementById('splitAxisReadout'),
+    splitClockEndA: document.getElementById('splitClockEndA'),
+    splitClockEndB: document.getElementById('splitClockEndB'),
+    splitPipsRow: document.getElementById('splitPipsRow'),
     splitHalfA: document.getElementById('splitHalfA'),
     splitHalfB: document.getElementById('splitHalfB'),
     splitPlayerTitleA: document.getElementById('splitPlayerTitleA'),
     splitPlayerTitleB: document.getElementById('splitPlayerTitleB'),
-    splitEndA: document.getElementById('splitEndA'),
-    splitEndB: document.getElementById('splitEndB'),
     splitStatusA: document.getElementById('splitStatusA'),
     splitStatusB: document.getElementById('splitStatusB'),
     splitBodyA: document.getElementById('splitBodyA'),
     splitBodyB: document.getElementById('splitBodyB'),
-    splitAxisPin: document.getElementById('splitAxisPin'),
     splitBuildText: document.getElementById('splitBuildText'),
     splitResetBtn: document.getElementById('splitResetBtn'),
     exitSplitBtn: document.getElementById('exitSplitBtn'),
@@ -1717,14 +1721,17 @@
       if (s === newlyBuiltStage) triggerTempClass(group, 'just-built', 750);
     }
 
-    dom.buildPipsRow.querySelectorAll('.build-pip').forEach((pip) => {
-      const idx = Number(pip.dataset.pip);
-      pip.classList.toggle('is-filled', idx <= level);
-      if (idx === newlyBuiltStage) triggerTempClass(pip, 'is-just-filled', 600);
+    [dom.buildPipsRow, dom.splitPipsRow].forEach((row) => {
+      if (!row) return;
+      row.querySelectorAll('.build-pip').forEach((pip) => {
+        const idx = Number(pip.dataset.pip);
+        pip.classList.toggle('is-filled', idx <= level);
+        if (idx === newlyBuiltStage) triggerTempClass(pip, 'is-just-filled', 600);
+      });
     });
 
     dom.soloPartsCount.textContent = `${level} / ${BUILD_MAX}`;
-    dom.splitBuildText.textContent = `Fil Saati: ${level}/${BUILD_MAX}`;
+    dom.splitBuildText.textContent = `${level}/${BUILD_MAX} Parça`;
   }
 
   function renderClockAxis() {
@@ -1783,6 +1790,10 @@
     } else {
       dom.axisReadoutBadge.textContent = `Konum: ${formatSigned(pos)}`;
       dom.axisReadoutBadge.className = `axis-readout ${pos > 0 ? 'tone-a' : pos < 0 ? 'tone-b' : ''}`;
+    }
+    if (dom.splitAxisReadout) {
+      dom.splitAxisReadout.textContent = `Konum: ${formatSigned(pos)}`;
+      dom.splitAxisReadout.className = `split-axis-pill ${pos > 0 ? 'tone-a' : pos < 0 ? 'tone-b' : ''}`;
     }
   }
 
@@ -2004,6 +2015,17 @@
     }
   }
 
+  function syncClockSvgMount(isSplit) {
+    if (!dom.clockStage || !dom.clockColumn || !dom.splitClockMount) return;
+    if (isSplit) {
+      if (dom.clockStage.parentElement !== dom.splitClockMount) {
+        dom.splitClockMount.appendChild(dom.clockStage);
+      }
+    } else if (dom.clockStage.parentElement !== dom.clockColumn) {
+      dom.clockColumn.appendChild(dom.clockStage);
+    }
+  }
+
   /* ==========================================================================
      MOBİL 2 BÖLMELİ ARENA
      ========================================================================== */
@@ -2013,12 +2035,9 @@
     const { pos, status, activePlayer, blocked, questionIndex } = uiState.durum;
     if (dom.splitPlayerTitleA) dom.splitPlayerTitleA.textContent = `✦ Oyuncu A (+${N})`;
     if (dom.splitPlayerTitleB) dom.splitPlayerTitleB.textContent = `❖ Oyuncu B (−${N})`;
-    if (dom.splitEndA) dom.splitEndA.textContent = `+${N} Kuş`;
-    if (dom.splitEndB) dom.splitEndB.textContent = `−${N} Fil`;
-    dom.splitAxisPin.style.left = `${((pos + N) / (2 * N)) * 100}%`;
-    dom.splitAxisPin.textContent = formatSigned(pos);
-    dom.splitAxisPin.classList.toggle('is-b', pos < 0);
-    dom.splitBuildText.textContent = `Fil Saati: ${uiState.buildLevel}/${BUILD_MAX}`;
+    if (dom.splitClockEndA) dom.splitClockEndA.textContent = `✦ +${N} Kuş`;
+    if (dom.splitClockEndB) dom.splitClockEndB.textContent = `❖ −${N} Fil`;
+    dom.splitBuildText.textContent = `${uiState.buildLevel}/${BUILD_MAX} Parça`;
 
     const q = AktifSoru(uiState.durum, uiState.questions);
 
@@ -2829,7 +2848,7 @@
     dom.finalAxisBar.classList.remove('is-hidden');
     dom.finalComparisonGrid.classList.remove('is-hidden');
     dom.soloFinalCard.classList.add('is-hidden');
-    dom.inspectBoardBtn.classList.toggle('is-hidden', uiState.mode === 'split');
+    dom.inspectBoardBtn.classList.remove('is-hidden');
 
     const { winner, pos } = uiState.durum;
     const isA = winner === 'A';
@@ -3525,6 +3544,7 @@
     stopMechSim();
     closeVictoryModal();
     if (uiState.online.status !== 'idle') disconnectOnline(true);
+    syncClockSvgMount(false);
     document.body.classList.remove('is-split-active');
     dom.startScreen.classList.add('is-visible');
     dom.appShell.classList.add('is-hidden');
@@ -3591,6 +3611,7 @@
     const isInspect = newMode === 'inspect';
 
     document.body.classList.toggle('is-split-active', isSplit);
+    syncClockSvgMount(isSplit);
     dom.appShell.classList.toggle('is-solo-mode', isSolo || isInspect);
     dom.standardLayout.classList.toggle('is-hidden', isSplit);
     dom.mobileSplitArena.classList.toggle('is-hidden', !isSplit);
@@ -4570,7 +4591,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=47', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=48', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -4866,7 +4887,10 @@
 
     // Bitiş modalı
     dom.playAgainBtn.addEventListener('click', resetGame);
-    dom.inspectBoardBtn.addEventListener('click', closeVictoryModal);
+    dom.inspectBoardBtn.addEventListener('click', () => {
+      if (uiState.mode === 'split') openInspectMode();
+      else closeVictoryModal();
+    });
     dom.victoryModal.addEventListener('click', (e) => { if (e.target === dom.victoryModal) closeVictoryModal(); });
 
     // Klavye (capture aşamasında Escape yakalanır, böylece fokuslu kontroller engellemez)

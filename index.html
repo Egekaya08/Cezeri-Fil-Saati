@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=47">
+  <link rel="stylesheet" href="styles.css?v=48">
 </head>
 <body>
   <noscript>
@@ -782,8 +782,25 @@
         </section>
       </main>
 
-      <!-- MOBİL 2 BÖLMELİ OYUN ALANI (Sadece mobil ekranlarda) -->
+      <!-- MOBİL 2 BÖLMELİ OYUN ALANI (Sol: Dikey Fil Saati + -N/+N Cetveli, Sağ: Oyuncu A & B) -->
       <section id="mobileSplitArena" class="mobile-split-arena is-hidden" aria-label="Mobil 2 Bölmeli Düello">
+        <aside id="splitClockPane" class="split-clock-pane" aria-label="Cezeri Fil Saati">
+          <div class="split-clock-head">
+            <span id="splitAxisReadout" class="split-axis-pill">Konum: 0</span>
+          </div>
+          <div id="splitPipsRow" class="build-pips-row split-pips-row" aria-label="Fil Saati inşa ilerlemesi">
+            <span class="build-pip" data-pip="1"></span>
+            <span class="build-pip" data-pip="2"></span>
+            <span class="build-pip" data-pip="3"></span>
+            <span class="build-pip" data-pip="4"></span>
+            <span class="build-pip" data-pip="5"></span>
+            <span class="build-pip" data-pip="6"></span>
+          </div>
+          <span id="splitClockEndA" class="split-clock-end is-a">✦ +5 Kuş</span>
+          <div id="splitClockMount" class="split-clock-mount"></div>
+          <span id="splitClockEndB" class="split-clock-end is-b">❖ −5 Fil</span>
+        </aside>
+
         <div id="splitHalfA" class="split-half split-half-a">
           <div class="split-half-header">
             <span id="splitPlayerTitleA" class="split-player-title">✦ Oyuncu A (+5)</span>
@@ -792,20 +809,11 @@
           <div id="splitBodyA" class="split-half-body"></div>
         </div>
 
-        <div class="split-center-bar">
-          <div class="split-axis-strip">
-            <span id="splitEndB" class="split-end-b">−5 Fil</span>
-            <div class="split-track">
-              <div id="splitAxisPin" class="split-pin" style="left: 50%">0</div>
-            </div>
-            <span id="splitEndA" class="split-end-a">+5 Kuş</span>
-          </div>
-          <div class="split-center-meta">
-            <span id="splitBuildText" class="split-build-chip">Fil Saati: 0/6</span>
-            <div class="split-center-actions">
-              <button id="splitResetBtn" class="split-exit-btn" type="button" title="Sıfırla">↺</button>
-              <button id="exitSplitBtn" class="split-exit-btn" type="button">Ana Menü</button>
-            </div>
+        <div id="splitCenterBar" class="split-center-bar">
+          <span id="splitBuildText" class="split-build-chip">0/6 Parça</span>
+          <div class="split-center-actions">
+            <button id="splitResetBtn" class="split-exit-btn" type="button" title="Sıfırla">↺</button>
+            <button id="exitSplitBtn" class="split-exit-btn" type="button">Ana Menü</button>
           </div>
         </div>
 
@@ -1102,7 +1110,7 @@
   <div id="kioskToast" class="kiosk-toast is-hidden" role="status" aria-live="polite"></div>
 
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
-  <script src="qr.js?v=47" defer></script>
-  <script src="app.js?v=47" defer></script>
+  <script src="qr.js?v=48" defer></script>
+  <script src="app.js?v=48" defer></script>
 </body>
 </html>

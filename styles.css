@@ -2023,31 +2023,148 @@ body {
 }
 
 .mobile-split-arena {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: minmax(112px, 33%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas:
+    "clock halfA"
+    "clock bar"
+    "clock halfB";
+  gap: 6px;
   min-height: calc(100dvh - 110px);
 }
 
-.split-half {
+/* Sol Dikey Fil Saati & -N/+N Cetvel Sütunu */
+.split-clock-pane {
+  grid-area: clock;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 5px;
+  background: var(--parchment-card);
+  border: 1.5px solid var(--brass);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.split-clock-head {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.split-axis-pill {
+  width: 100%;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 4px;
+  border-radius: 2px;
+  background: var(--parchment-deep);
+  border: 1px solid var(--brass-rule);
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+
+.split-axis-pill.tone-a {
+  background: var(--lapis-soft);
+  border-color: var(--lapis-border);
+  color: var(--lapis-dark);
+}
+
+.split-axis-pill.tone-b {
+  background: var(--cinnabar-soft);
+  border-color: var(--cinnabar-border);
+  color: var(--cinnabar-dark);
+}
+
+.split-pips-row {
+  width: 100%;
+  margin: 0;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.split-pips-row .build-pip {
+  height: 5px;
+}
+
+.split-clock-end {
+  width: 100%;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 2px 4px;
+  border-radius: 2px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.split-clock-end.is-a {
+  background: var(--lapis-soft);
+  color: var(--lapis-dark);
+  border: 1px solid var(--lapis-border);
+  transform: rotate(180deg);
+}
+
+.split-clock-end.is-b {
+  background: var(--cinnabar-soft);
+  color: var(--cinnabar-dark);
+  border: 1px solid var(--cinnabar-border);
+}
+
+.split-clock-mount {
   flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.split-clock-mount .clock-stage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.split-clock-mount .elephant-clock-svg {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.split-half {
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
   background: var(--parchment-card);
   border: 1.5px solid var(--brass-rule);
   border-radius: var(--radius-sm);
-  padding: 10px 11px;
+  padding: 8px 9px;
   overflow: hidden;
 }
 
 /* Üst bölme Oyuncu A için 180 derece ters çevrilir (masada karşılıklı oynama) */
 .split-half-a {
+  grid-area: halfA;
   transform: rotate(180deg);
   border-top: 3px solid var(--lapis);
 }
 
 .split-half-b {
+  grid-area: halfB;
   border-top: 3px solid var(--cinnabar);
 }
 
@@ -2070,27 +2187,30 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  padding-bottom: 6px;
-  margin-bottom: 7px;
+  gap: 4px;
+  padding-bottom: 5px;
+  margin-bottom: 6px;
   border-bottom: 1px solid var(--brass-hairline);
+  flex-shrink: 0;
 }
 
 .split-player-title {
   font-family: var(--font-serif);
-  font-size: 1.05rem;
+  font-size: 0.96rem;
   font-weight: 700;
   color: var(--ink-primary);
+  white-space: nowrap;
 }
 
 .split-badge {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.66rem;
   font-weight: 600;
-  padding: 2px 7px;
+  padding: 2px 6px;
   border-radius: 2px;
   background: var(--parchment-deep);
   color: var(--ink-secondary);
+  white-space: nowrap;
 }
 
 .split-half.is-active.split-half-a .split-badge {
@@ -2116,19 +2236,18 @@ body {
 .split-question {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: 0.96rem;
+  font-size: 0.9rem;
   font-weight: 600;
-  line-height: 1.28;
+  line-height: 1.26;
   color: var(--ink-primary);
   white-space: pre-line;
-  max-height: 44%;
-  overflow-y: auto;
+  flex-shrink: 0;
 }
 
 .split-options {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  grid-template-columns: 1fr;
+  gap: 5px;
 }
 
 .split-opt-btn {
@@ -2136,13 +2255,13 @@ body {
   align-items: flex-start;
   gap: 6px;
   text-align: left;
-  padding: 8px 8px;
+  padding: 7px 8px;
   background: var(--parchment-page);
   border: 1px solid var(--brass-rule);
   border-radius: 3px;
   font-family: var(--font-sans);
   font-size: 0.78rem;
-  line-height: 1.26;
+  line-height: 1.25;
   color: var(--ink-primary);
   cursor: pointer;
 }
@@ -2167,69 +2286,25 @@ body {
   margin-bottom: 3px;
 }
 
-/* Orta Denge & İnşa Şeridi */
+/* İnce Orta Kontrol Şeridi (Konum ekseni sol Fil Saati sütununda) */
 .split-center-bar {
+  grid-area: bar;
   background: var(--parchment-deep);
   border: 1.5px solid var(--brass);
   border-radius: 3px;
-  padding: 7px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.split-axis-strip {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
-.split-end-a { color: var(--lapis); }
-.split-end-b { color: var(--cinnabar); }
-
-.split-track {
-  position: relative;
-  flex: 1;
-  height: 8px;
-  margin: 0 10px;
-  background: linear-gradient(90deg, rgba(139, 46, 36, 0.25) 0%, #DFD2B7 50%, rgba(26, 54, 93, 0.25) 100%);
-  border: 1px solid var(--brass-rule);
-  border-radius: 4px;
-}
-
-.split-pin {
-  position: absolute;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  padding: 1px 6px;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 700;
-  background: var(--lapis);
-  color: #FAF4E6;
-  border: 1px solid var(--brass-bright);
-  border-radius: 2px;
-  transition: left 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.split-pin.is-b {
-  background: var(--cinnabar);
-}
-
-.split-center-meta {
+  padding: 5px 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
 }
 
 .split-center-actions {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  flex-shrink: 0;
 }
 
 .split-feedback-pill {
@@ -2256,6 +2331,7 @@ body {
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--brass-dark);
+  white-space: nowrap;
 }
 
 .split-exit-btn {
@@ -2281,20 +2357,82 @@ body.is-split-active .folio-header {
 }
 
 body.is-split-active .manuscript-page {
-  padding: 6px;
+  padding: 4px;
   height: 100dvh;
   overflow: hidden;
 }
 
 body.is-split-active .folio-frame {
-  padding: 8px;
+  padding: 6px;
+  height: calc(100dvh - 8px);
 }
 
 body.is-split-active .mobile-split-arena {
-  height: calc(100dvh - 30px);
-  max-height: calc(100dvh - 30px);
-  min-height: calc(100dvh - 30px);
+  height: 100%;
+  max-height: 100%;
+  min-height: 100%;
   overflow: hidden;
+}
+
+/* Kompakt Android (360x740): Uzun 4 satırlı sorularda D şıkkı kesilmeden sığar */
+@media (max-width: 400px) and (max-height: 760px) {
+  .mobile-split-arena {
+    grid-template-columns: minmax(104px, 31%) minmax(0, 1fr);
+    gap: 5px;
+  }
+
+  .split-half {
+    padding: 6px 7px;
+  }
+
+  .split-half-header {
+    padding-bottom: 3px;
+    margin-bottom: 4px;
+  }
+
+  .split-half-body {
+    gap: 5px;
+  }
+
+  .split-question {
+    font-size: 0.82rem;
+    line-height: 1.2;
+  }
+
+  .split-options {
+    gap: 4px;
+  }
+
+  .split-opt-btn {
+    padding: 5px 6px;
+    font-size: 0.73rem;
+    line-height: 1.2;
+  }
+
+  .split-center-bar {
+    padding: 4px 6px;
+  }
+}
+
+/* Dikey Tablet (600-900px): Sol Fil Saati sütunu daha ferah gravür genişliği alır */
+@media (min-width: 600px) and (max-width: 900px) and (min-height: 521px) {
+  .mobile-split-arena {
+    grid-template-columns: minmax(195px, 240px) minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .split-half {
+    padding: 11px 13px;
+  }
+
+  .split-question {
+    font-size: 1.02rem;
+  }
+
+  .split-opt-btn {
+    padding: 9px 11px;
+    font-size: 0.86rem;
+  }
 }
 
 /* Sadece mobil cihaz / dar ekranlarda 2 bölmeli butonu görünür */
@@ -2379,7 +2517,8 @@ body[data-theme="observatory"] .split-half.is-active.split-half-b {
 body[data-theme="observatory"] .solo-panel,
 body[data-theme="observatory"] .online-panel,
 body[data-theme="observatory"] .sim-panel,
-body[data-theme="observatory"] .split-center-bar {
+body[data-theme="observatory"] .split-center-bar,
+body[data-theme="observatory"] .split-clock-pane {
   background: #1A2940;
 }
 
@@ -4613,10 +4752,14 @@ body[data-theme="observatory"] .back-menu-btn:hover {
   color: #FFFFFF;
 }
 
-/* Yatay telefon (örn. 844x390): Mobil 2 Bölmeli yan yana 3 sütuna geçer, metin ve şıklar kesilmez */
+/* Yatay telefon (örn. 844x390): 3 sütunlu simetrik düzen (Oyuncu A | Fil Saati + Kontrol | Oyuncu B) */
 @media (max-width: 900px) and (max-height: 520px) {
   .mobile-split-arena {
-    flex-direction: row;
+    grid-template-columns: minmax(0, 1fr) minmax(146px, 178px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "halfA clock halfB"
+      "halfA bar   halfB";
     gap: 6px;
   }
 
@@ -4628,39 +4771,36 @@ body[data-theme="observatory"] .back-menu-btn:hover {
     transform: none;
   }
 
+  .split-clock-pane {
+    padding: 5px 4px;
+    gap: 4px;
+  }
+
+  .split-clock-end {
+    display: none;
+  }
+
+  .split-clock-mount .elephant-clock-svg {
+    height: 100%;
+    width: auto;
+    max-width: 100%;
+    max-height: 100%;
+  }
+
   .split-center-bar {
-    width: 118px;
-    flex-shrink: 0;
+    flex-direction: column;
     justify-content: center;
-    padding: 8px 7px;
-    gap: 10px;
-  }
-
-  .split-axis-strip {
-    flex-direction: column;
-    gap: 5px;
-  }
-
-  .split-track {
-    width: 100%;
-    flex: none;
-    margin: 4px 0;
-  }
-
-  .split-center-meta {
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
+    padding: 5px 6px;
+    gap: 4px;
   }
 
   .split-question {
-    max-height: 48%;
     font-size: 0.88rem;
   }
 
   .split-opt-btn {
-    padding: 6px 7px;
-    font-size: 0.74rem;
+    padding: 6px 8px;
+    font-size: 0.76rem;
   }
 }
 
