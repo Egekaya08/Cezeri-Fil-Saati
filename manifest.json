@@ -1,7 +1,9 @@
 {
+  "id": "./",
   "name": "Cezeri Fil Saati Bilgi Düellosu",
   "short_name": "Fil Saati",
   "description": "TÜBİTAK projesi — El-Cezeri'nin Kitâb-ül Hiyel Fil Saati temalı etkileşimli bilgi düellosu.",
+  "categories": ["education", "games"],
   "start_url": "./index.html#/ana-menu",
   "scope": "./",
   "display": "standalone",

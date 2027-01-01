@@ -1749,6 +1749,12 @@ body {
   animation: urgentPulse 0.9s infinite ease-in-out;
 }
 
+.solo-timer-box.is-paused {
+  background: var(--ochre-soft);
+  border-color: var(--brass);
+  animation: none;
+}
+
 @keyframes urgentPulse {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.03); }

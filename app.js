@@ -1127,6 +1127,8 @@
       faultRemainingMs: 15000,
       faultCount: 0,
       running: false,
+      paused: false,
+      lastTick: 0,
       finished: false,
       won: false,
       wrongCount: 0,
@@ -2365,6 +2367,8 @@
   }
 
   function stopSoloTimer() {
+    uiState.solo.paused = false;
+    dom.soloTimerBox?.classList.remove('is-paused');
     if (uiState.solo.rafId) {
       window.cancelAnimationFrame(uiState.solo.rafId);
       uiState.solo.rafId = null;
@@ -2372,6 +2376,64 @@
     if (uiState.solo.timerId) {
       window.clearInterval(uiState.solo.timerId);
       uiState.solo.timerId = null;
+    }
+  }
+
+  function stepSoloFrame() {
+    if (!uiState.solo.running || uiState.solo.paused) {
+      uiState.solo.rafId = null;
+      return;
+    }
+    const now = Date.now();
+    const deltaMs = Math.max(0, now - uiState.solo.lastTick);
+    uiState.solo.lastTick = now;
+    uiState.solo.remainingMs -= deltaMs;
+
+    if (uiState.solo.variant === 'fault' && uiState.solo.remainingMs > 0) {
+      uiState.solo.faultRemainingMs -= deltaMs;
+      if (uiState.solo.faultRemainingMs <= 0) {
+        uiState.solo.faultRemainingMs = 15000;
+        if (uiState.buildLevel > 0) {
+          uiState.solo.faultCount += 1;
+          uiState.buildLevel = Math.max(0, uiState.buildLevel - 1);
+          renderBuildProgress(0);
+          renderClockAxis();
+          playMechanicalSound('wrong');
+          if (dom.soloNoteBanner) {
+            dom.soloNoteBanner.className = 'solo-note-banner is-bad';
+            dom.soloNoteBanner.textContent = `⚠ Mekanik Arıza (#${uiState.solo.faultCount})! 1 parça gevşedi (${uiState.buildLevel}/${BUILD_MAX}) — hızlıca onar!`;
+          }
+        }
+      }
+    }
+
+    if (uiState.solo.remainingMs <= 0) {
+      uiState.solo.remainingMs = 0;
+      updateSoloTimerUI(true);
+      finishSoloRun(false);
+      return;
+    }
+    updateSoloTimerUI(false);
+    uiState.solo.rafId = window.requestAnimationFrame(stepSoloFrame);
+  }
+
+  function pauseSoloTimer() {
+    if (uiState.mode !== 'solo' || !uiState.solo.running || uiState.solo.paused) return;
+    uiState.solo.paused = true;
+    if (uiState.solo.rafId) {
+      window.cancelAnimationFrame(uiState.solo.rafId);
+      uiState.solo.rafId = null;
+    }
+    dom.soloTimerBox?.classList.add('is-paused');
+  }
+
+  function resumeSoloTimer() {
+    if (uiState.mode !== 'solo' || !uiState.solo.running || !uiState.solo.paused) return;
+    uiState.solo.paused = false;
+    uiState.solo.lastTick = Date.now();
+    dom.soloTimerBox?.classList.remove('is-paused');
+    if (!uiState.solo.rafId) {
+      uiState.solo.rafId = window.requestAnimationFrame(stepSoloFrame);
     }
   }
 
@@ -2398,49 +2460,12 @@
     uiState.solo.faultRemainingMs = 15000;
     uiState.solo.faultCount = 0;
     uiState.solo.running = true;
+    uiState.solo.paused = false;
+    uiState.solo.lastTick = Date.now();
     uiState.solo.finished = false;
     uiState.solo.won = false;
     uiState.solo.wrongCount = 0;
     uiState.solo.correctCount = 0;
-
-    let lastTick = Date.now();
-    const stepSoloFrame = () => {
-      if (!uiState.solo.running) {
-        uiState.solo.rafId = null;
-        return;
-      }
-      const now = Date.now();
-      const deltaMs = Math.max(0, now - lastTick);
-      lastTick = now;
-      uiState.solo.remainingMs -= deltaMs;
-
-      if (uiState.solo.variant === 'fault' && uiState.solo.remainingMs > 0) {
-        uiState.solo.faultRemainingMs -= deltaMs;
-        if (uiState.solo.faultRemainingMs <= 0) {
-          uiState.solo.faultRemainingMs = 15000;
-          if (uiState.buildLevel > 0) {
-            uiState.solo.faultCount += 1;
-            uiState.buildLevel = Math.max(0, uiState.buildLevel - 1);
-            renderBuildProgress(0);
-            renderClockAxis();
-            playMechanicalSound('wrong');
-            if (dom.soloNoteBanner) {
-              dom.soloNoteBanner.className = 'solo-note-banner is-bad';
-              dom.soloNoteBanner.textContent = `⚠ Mekanik Arıza (#${uiState.solo.faultCount})! 1 parça gevşedi (${uiState.buildLevel}/${BUILD_MAX}) — hızlıca onar!`;
-            }
-          }
-        }
-      }
-
-      if (uiState.solo.remainingMs <= 0) {
-        uiState.solo.remainingMs = 0;
-        updateSoloTimerUI(true);
-        finishSoloRun(false);
-        return;
-      }
-      updateSoloTimerUI(false);
-      uiState.solo.rafId = window.requestAnimationFrame(stepSoloFrame);
-    };
 
     renderBuildProgress(0);
     renderClockAxis();
@@ -2450,7 +2475,7 @@
   }
 
   function handleSoloAnswer(secenekId) {
-    if (!uiState.solo.running || uiState.solo.finished) return;
+    if (!uiState.solo.running || uiState.solo.finished || uiState.solo.paused) return;
     const q = AktifSoru(uiState.durum, uiState.questions);
     if (!q) return;
 
@@ -3514,7 +3539,43 @@
     else stopKioskWatcher();
   }
 
+  let lastModalTrigger = null;
+
+  function captureModalTrigger() {
+    const el = document.activeElement;
+    if (el && el !== document.body && typeof el.focus === 'function') {
+      lastModalTrigger = el;
+    }
+  }
+
+  function restoreModalFocus() {
+    const target = lastModalTrigger;
+    lastModalTrigger = null;
+    if (target && document.contains(target) && !target.closest('.is-hidden')) {
+      try { target.focus({ preventScroll: true }); } catch (_) { target.focus(); }
+    }
+  }
+
+  function trapFocusInModal(e, modalEl) {
+    if (e.key !== 'Tab' || !modalEl) return;
+    const focusables = Array.from(modalEl.querySelectorAll(
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
+    )).filter((el) => !el.closest('.is-hidden'));
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !modalEl.contains(document.activeElement))) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (document.activeElement === last || !modalEl.contains(document.activeElement))) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
   function openSettingsModal() {
+    if (!dom.settingsModal.classList.contains('is-open')) captureModalTrigger();
+    pauseSoloTimer();
     closeClearLeaderboardConfirm();
     renderFairStats();
     const panel = dom.settingsModal.querySelector('.settings-panel');
@@ -3525,13 +3586,17 @@
   }
 
   function closeSettingsModal() {
+    const wasOpen = dom.settingsModal.classList.contains('is-open');
     closeClearLeaderboardConfirm();
     dom.settingsModal.classList.remove('is-open');
     dom.settingsModal.setAttribute('aria-hidden', 'true');
+    resumeSoloTimer();
+    if (wasOpen) restoreModalFocus();
   }
 
   function openHowToModal() {
     if (!dom.howToModal) return;
+    if (!dom.howToModal.classList.contains('is-open')) captureModalTrigger();
     const panel = dom.howToModal.querySelector('.settings-panel');
     if (panel) panel.scrollTop = 0;
     dom.howToModal.classList.add('is-open');
@@ -3541,8 +3606,10 @@
 
   function closeHowToModal() {
     if (!dom.howToModal) return;
+    const wasOpen = dom.howToModal.classList.contains('is-open');
     dom.howToModal.classList.remove('is-open');
     dom.howToModal.setAttribute('aria-hidden', 'true');
+    if (wasOpen) restoreModalFocus();
   }
 
   function getPhoneShareUrl() {
@@ -3556,6 +3623,7 @@
 
   function openPhoneQrModal() {
     if (!dom.phoneQrModal) return;
+    if (!dom.phoneQrModal.classList.contains('is-open')) captureModalTrigger();
     const url = getPhoneShareUrl();
     if (dom.phoneQrUrlText) dom.phoneQrUrlText.textContent = url;
     if (dom.phoneQrSvg && window.CezeriQR) window.CezeriQR.renderQRToSvg(dom.phoneQrSvg, url);
@@ -3568,8 +3636,10 @@
 
   function closePhoneQrModal() {
     if (!dom.phoneQrModal) return;
+    const wasOpen = dom.phoneQrModal.classList.contains('is-open');
     dom.phoneQrModal.classList.remove('is-open');
     dom.phoneQrModal.setAttribute('aria-hidden', 'true');
+    if (wasOpen) restoreModalFocus();
   }
 
   /* ==========================================================================
@@ -4486,6 +4556,7 @@
 
   function openAchievementsModal() {
     if (!dom.achievementsModal) return;
+    if (!dom.achievementsModal.classList.contains('is-open')) captureModalTrigger();
     renderAchievementsUI();
     const panel = dom.achievementsModal.querySelector('.settings-panel');
     if (panel) panel.scrollTop = 0;
@@ -4496,8 +4567,10 @@
 
   function closeAchievementsModal() {
     if (!dom.achievementsModal) return;
+    const wasOpen = dom.achievementsModal.classList.contains('is-open');
     dom.achievementsModal.classList.remove('is-open');
     dom.achievementsModal.setAttribute('aria-hidden', 'true');
+    if (wasOpen) restoreModalFocus();
   }
 
   function loadFairStats() {
@@ -4755,7 +4828,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=50', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=51', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -5065,13 +5138,15 @@
     });
     dom.victoryModal.addEventListener('click', (e) => { if (e.target === dom.victoryModal) closeVictoryModal(); });
 
-    // Klavye (capture aşamasında Escape yakalanır, böylece fokuslu kontroller engellemez)
+    // Klavye (capture aşamasında Escape ve modal Tab odak tuzağı yakalanır)
     window.addEventListener('keydown', (e) => {
       const isEsc = e.key === 'Escape' || e.key === 'Esc' || e.code === 'Escape';
       if (dom.achievementsModal && dom.achievementsModal.classList.contains('is-open')) {
         if (isEsc) {
           e.preventDefault();
           closeAchievementsModal();
+        } else {
+          trapFocusInModal(e, dom.achievementsModal);
         }
         return;
       }
@@ -5079,6 +5154,8 @@
         if (isEsc) {
           e.preventDefault();
           closePhoneQrModal();
+        } else {
+          trapFocusInModal(e, dom.phoneQrModal);
         }
         return;
       }
@@ -5086,6 +5163,8 @@
         if (isEsc) {
           e.preventDefault();
           closeHowToModal();
+        } else {
+          trapFocusInModal(e, dom.howToModal);
         }
         return;
       }
@@ -5093,6 +5172,8 @@
         if (isEsc) {
           e.preventDefault();
           closeSettingsModal();
+        } else {
+          trapFocusInModal(e, dom.settingsModal);
         }
         return;
       }
@@ -5101,6 +5182,8 @@
         if (isEsc) {
           e.preventDefault();
           closeVictoryModal();
+        } else {
+          trapFocusInModal(e, dom.victoryModal);
         }
         return;
       }
