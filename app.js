@@ -3511,6 +3511,7 @@
     dom.startHomeView.classList.toggle('is-active-view', viewName === 'home');
     dom.startModeView.classList.toggle('is-active-view', viewName === 'modes');
     dom.startSoloTimeView.classList.toggle('is-active-view', viewName === 'solo-time');
+    if (dom.startScreen) dom.startScreen.scrollTop = 0;
 
     const routeMap = { home: '#/ana-menu', modes: '#/mod-sec', 'solo-time': '#/solo-sure' };
     if (!skipHistory) pushRoute(routeMap[viewName] || '#/ana-menu');
@@ -3535,6 +3536,7 @@
   function hideStartScreen() {
     dom.startScreen.classList.remove('is-visible');
     dom.appShell.classList.remove('is-hidden');
+    window.scrollTo(0, 0);
   }
 
   function updateStartSoloTime(seconds, opts = {}) {
@@ -4568,7 +4570,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=45', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=46', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
