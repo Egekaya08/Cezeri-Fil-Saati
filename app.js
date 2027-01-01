@@ -3131,6 +3131,31 @@
     dom.onlineQrWrap?.classList.add('is-hidden');
   }
 
+  const buttonLabelTimers = new WeakMap();
+
+  function flashButtonLabel(btn, tempText, restoreText, ms = 1300) {
+    if (!btn) return;
+    const prev = buttonLabelTimers.get(btn);
+    if (prev) window.clearTimeout(prev);
+    btn.textContent = tempText;
+    const id = window.setTimeout(() => {
+      if (buttonLabelTimers.get(btn) === id) {
+        btn.textContent = restoreText;
+        buttonLabelTimers.delete(btn);
+      }
+    }, ms);
+    buttonLabelTimers.set(btn, id);
+  }
+
+  function getOnlineInviteUrl(roomCode) {
+    const proto = window.location.protocol;
+    const host = window.location.hostname;
+    const baseHref = (proto === 'file:' || host === 'localhost' || host === '127.0.0.1')
+      ? LIVE_SITE_URL.split('#')[0]
+      : window.location.href.split('?')[0].split('#')[0];
+    return `${baseHref}?oda=${encodeURIComponent(roomCode)}`;
+  }
+
   function renderOnlineQr() {
     if (!dom.onlineQrWrap || !dom.onlineQrSvg) return;
     // QR kod yalnızca Kurucu (Oyuncu A) rakip beklerken gösterilir (oda dolunca veya misafirde gizli)
@@ -3140,9 +3165,7 @@
       && window.CezeriQR;
     dom.onlineQrWrap.classList.toggle('is-hidden', !showQr);
     if (!showQr) return;
-    const baseHref = window.location.href.split('?')[0].split('#')[0];
-    const url = `${baseHref}?oda=${encodeURIComponent(uiState.online.roomCode)}`;
-    window.CezeriQR.renderQRToSvg(dom.onlineQrSvg, url);
+    window.CezeriQR.renderQRToSvg(dom.onlineQrSvg, getOnlineInviteUrl(uiState.online.roomCode));
   }
 
   function clearOnlineConnectTimer() {
@@ -5264,10 +5287,7 @@
     clearLeaderboard();
     closeClearLeaderboardConfirm();
     playMechanicalSound('unlock');
-    if (dom.clearLeaderboardBtn) {
-      dom.clearLeaderboardBtn.textContent = 'Sıfırlandı ✓';
-      window.setTimeout(() => { dom.clearLeaderboardBtn.textContent = 'Listeyi Sıfırla'; }, 1300);
-    }
+    flashButtonLabel(dom.clearLeaderboardBtn, 'Sıfırlandı ✓', 'Listeyi Sıfırla', 1300);
   }
 
   // Fuar / Kiosk Modu (45 sn hareketsizlikte Ana Menüye dönüş)
@@ -5331,7 +5351,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=55', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=56', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -5358,9 +5378,7 @@
     dom.phoneQrModal?.addEventListener('click', (e) => { if (e.target === dom.phoneQrModal) closePhoneQrModal(); });
     dom.phoneQrCopyBtn?.addEventListener('click', () => {
       copyTextSafely(getPhoneShareUrl()).then((ok) => {
-        if (!dom.phoneQrCopyBtn) return;
-        dom.phoneQrCopyBtn.textContent = ok ? 'Kopyalandı ✓' : 'Kopyalanamadı';
-        window.setTimeout(() => { if (dom.phoneQrCopyBtn) dom.phoneQrCopyBtn.textContent = 'Linki Kopyala'; }, 1300);
+        flashButtonLabel(dom.phoneQrCopyBtn, ok ? 'Kopyalandı ✓' : 'Kopyalanamadı', 'Linki Kopyala', 1300);
       });
     });
     dom.startSettingsBtn.addEventListener('click', openSettingsModal);
@@ -5657,17 +5675,13 @@
     dom.onlineCopyCodeBtn.addEventListener('click', () => {
       if (!uiState.online.roomCode) return;
       copyTextSafely(uiState.online.roomCode).then((ok) => {
-        dom.onlineCopyCodeBtn.textContent = ok ? 'Kopyalandı ✓' : 'Kopyalanamadı';
-        window.setTimeout(() => { dom.onlineCopyCodeBtn.textContent = 'Kodu Kopyala'; }, 1300);
+        flashButtonLabel(dom.onlineCopyCodeBtn, ok ? 'Kopyalandı ✓' : 'Kopyalanamadı', 'Kodu Kopyala', 1300);
       });
     });
     dom.onlineCopyLinkBtn.addEventListener('click', () => {
       if (!uiState.online.roomCode) return;
-      const baseHref = window.location.href.split('?')[0].split('#')[0];
-      const url = `${baseHref}?oda=${encodeURIComponent(uiState.online.roomCode)}`;
-      copyTextSafely(url).then((ok) => {
-        dom.onlineCopyLinkBtn.textContent = ok ? 'Kopyalandı ✓' : 'Kopyalanamadı';
-        window.setTimeout(() => { dom.onlineCopyLinkBtn.textContent = 'Davet Linki'; }, 1300);
+      copyTextSafely(getOnlineInviteUrl(uiState.online.roomCode)).then((ok) => {
+        flashButtonLabel(dom.onlineCopyLinkBtn, ok ? 'Kopyalandı ✓' : 'Kopyalanamadı', 'Davet Linki', 1300);
       });
     });
 
