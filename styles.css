@@ -4,6 +4,7 @@
    ========================================================================== */
 
 :root {
+  color-scheme: light;
   /* El yazması parşömen ve fildişi tonları */
   --parchment-bg: #EFE6D3;
   --parchment-page: #F7F1E3;
@@ -78,8 +79,8 @@ body {
     radial-gradient(rgba(120, 92, 46, 0.07) 1px, transparent 0),
     linear-gradient(180deg, #F3EBDA 0%, #EAE0CA 100%);
   background-size: 18px 18px, 100% 100%;
-  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 .is-hidden {
@@ -272,6 +273,7 @@ body {
   border: 1px solid var(--brass-rule);
   border-radius: var(--radius-sm);
   padding: 10px 12px 12px;
+  contain: layout style;
 }
 
 .panel-caption {
@@ -452,7 +454,8 @@ body {
   border-top: 3px solid var(--brass-rule);
   border-radius: var(--radius-sm);
   padding: 12px 14px;
-  transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+  contain: layout style;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
 }
 
 .player-card.player-a {
@@ -665,8 +668,11 @@ body {
 }
 
 .meter-fill {
+  width: 100%;
   height: 100%;
-  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: left center;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
 .meter-a {
@@ -921,6 +927,7 @@ body {
   border-radius: var(--radius-sm);
   padding: 18px 20px;
   box-shadow: var(--shadow-paper);
+  contain: layout style;
 }
 
 /* Bloklu Tur Kilit Ekranı */
@@ -1332,7 +1339,14 @@ body {
   justify-content: center;
   padding: 18px;
   overflow-y: auto;
-  background: rgba(24, 18, 12, 0.62);
+  overscroll-behavior: contain;
+  background: rgba(20, 15, 10, 0.66);
+  animation: modalFadeIn 0.18s ease-out;
+}
+
+@keyframes modalFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .victory-plate {
@@ -1342,6 +1356,8 @@ body {
   max-width: 680px;
   max-height: 92dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  contain: layout style;
   background: var(--parchment-page);
   border: 2px solid var(--brass);
   border-radius: var(--radius-md);
@@ -1351,6 +1367,18 @@ body {
     var(--shadow-plate);
   padding: 22px 24px 20px;
   text-align: center;
+  animation: victoryPlateEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes victoryPlateEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
 }
 
 .victory-seal-top {
@@ -1634,32 +1662,29 @@ body {
   100% { transform: scaleY(1); }
 }
 
-/* SVG 6 Aşamalı İnşa Görünümü */
+/* SVG 6 Aşamalı İnşa Görünümü (Yalnızca GPU composited opacity + transform) */
 .build-stage {
-  transition: opacity 0.6s ease, filter 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1), transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
   transform-box: fill-box;
   transform-origin: center;
 }
 
 .build-stage.is-unbuilt {
-  opacity: 0.13;
-  filter: grayscale(1) sepia(0.45);
+  opacity: 0.14;
 }
 
 .build-stage.is-built {
   opacity: 1;
-  filter: none;
 }
 
 .build-stage.just-built {
-  animation: stageAssemble 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: stageAssemble 0.62s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes stageAssemble {
   0% {
     opacity: 0.18;
-    transform: translateY(8px) scale(0.96);
-    filter: sepia(0.8);
+    transform: translateY(7px) scale(0.96);
   }
   60% {
     opacity: 1;
@@ -1668,7 +1693,6 @@ body {
   100% {
     opacity: 1;
     transform: translateY(0) scale(1);
-    filter: none;
   }
 }
 
@@ -1759,9 +1783,11 @@ body {
 }
 
 .solo-timer-fill {
+  width: 100%;
   height: 100%;
+  transform-origin: left center;
   background: linear-gradient(90deg, var(--lapis) 0%, var(--brass) 100%);
-  transition: width 0.25s linear;
+  will-change: transform;
 }
 
 .solo-timer-fill.is-urgent {
@@ -2048,6 +2074,7 @@ body {
   border: 1.5px solid var(--brass);
   border-radius: var(--radius-sm);
   overflow: hidden;
+  contain: layout style;
 }
 
 .split-clock-head {
@@ -2154,6 +2181,7 @@ body {
   border-radius: var(--radius-sm);
   padding: 8px 9px;
   overflow: hidden;
+  contain: layout style;
 }
 
 /* Üst bölme Oyuncu A için 180 derece ters çevrilir (masada karşılıklı oynama) */
@@ -2231,6 +2259,7 @@ body {
   justify-content: flex-start;
   gap: 7px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .split-question {
@@ -2464,6 +2493,7 @@ body[data-font="normal"] {
 /* Tema 2: Gece Rasathanesi (Koyu Lacivert / Eskitme Pirinç / Krem) */
 html[data-theme="observatory"],
 body[data-theme="observatory"] {
+  color-scheme: dark;
   --parchment-bg: #0E1726;
   --parchment-page: #152236;
   --parchment-card: #1B2B44;
@@ -2499,7 +2529,6 @@ body[data-theme="observatory"] {
     radial-gradient(rgba(210, 172, 88, 0.08) 1px, transparent 0),
     linear-gradient(180deg, #0D1624 0%, #132033 100%);
   background-size: 18px 18px, 100% 100%;
-  background-attachment: fixed;
 }
 
 body[data-theme="observatory"] .player-card.is-active-turn.player-a,
@@ -2591,7 +2620,6 @@ body[data-theme="iznik"] {
     radial-gradient(rgba(22, 89, 82, 0.06) 1px, transparent 0),
     linear-gradient(180deg, #EDF4F0 0%, #DFEAE4 100%);
   background-size: 18px 18px, 100% 100%;
-  background-attachment: fixed;
 }
 
 /* Tema 4: Klasik Mürekkep (Sade Yüksek Kontrast) */
@@ -2619,7 +2647,6 @@ body[data-theme="ink"] {
   background-color: #EBEAE6;
   background-image: linear-gradient(180deg, #F2F1ED 0%, #E7E5E0 100%);
   background-size: 100% 100%;
-  background-attachment: fixed;
 }
 
 /* ==========================================================================
@@ -2634,6 +2661,7 @@ body[data-theme="ink"] {
   justify-content: center;
   padding: 18px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background-color: var(--parchment-bg);
   background-image: inherit;
 }
@@ -2986,7 +3014,7 @@ body[data-theme="ink"] {
 }
 
 /* ==========================================================================
-   AYARLAR MODALI (Ortaya Yumuşak Animasyonla Açılır)
+   AYARLAR MODALI (GPU-Composited ::before Scrim + Katı Panel Transform)
    ========================================================================== */
 .settings-backdrop {
   position: fixed;
@@ -2997,32 +3025,48 @@ body[data-theme="ink"] {
   justify-content: center;
   padding: 18px;
   overflow-y: auto;
-  background: rgba(12, 10, 8, 0);
-  backdrop-filter: blur(0px);
-  -webkit-backdrop-filter: blur(0px);
+  overscroll-behavior: contain;
   visibility: hidden;
   pointer-events: none;
-  transition:
-    background-color 0.24s ease,
-    backdrop-filter 0.24s ease,
-    visibility 0.24s ease;
+  transition: visibility 0.2s ease;
+}
+
+.settings-backdrop::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: rgba(12, 10, 8, 0.72);
+  opacity: 0;
+  transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .settings-backdrop::before {
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+  }
 }
 
 .settings-backdrop.is-open {
-  background: rgba(12, 10, 8, 0.74);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
   visibility: visible;
   pointer-events: auto;
 }
 
+.settings-backdrop.is-open::before {
+  opacity: 1;
+}
+
 .settings-panel {
   position: relative;
+  z-index: 1;
   margin: auto;
   width: 100%;
   max-width: 560px;
   max-height: 90dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  contain: layout style;
   background-color: var(--parchment-page);
   border: 2px solid var(--brass);
   border-radius: var(--radius-md);
@@ -3032,12 +3076,13 @@ body[data-theme="ink"] {
     var(--shadow-plate);
   padding: 20px 22px 18px;
   opacity: 1;
-  transform: translateY(24px) scale(0.94);
-  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(0, 16px, 0) scale(0.965);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
 .settings-backdrop.is-open .settings-panel {
-  transform: translateY(0) scale(1);
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 .settings-header {
@@ -4850,6 +4895,87 @@ body[data-theme="observatory"] .back-menu-btn:hover {
     padding: 6px 8px;
     font-size: 0.76rem;
   }
+}
+
+/* ==========================================================================
+   V50 MODERNİZASYON & AKICILIK: TABULAR-NUMS, İNCE PİRİNÇ KAYDIRMA, DOKUNSAL TEPKİ
+   ========================================================================== */
+.solo-timer-value,
+.solo-setup-clock,
+.axis-readout,
+.split-axis-pill,
+.leaderboard-time,
+.solo-fault-badge,
+.build-stage-label,
+.split-build-chip,
+.volume-pct,
+.final-axis-marker,
+.filter-pool-count,
+.filter-summary-tag {
+  font-variant-numeric: tabular-nums;
+}
+
+.start-title,
+.start-step-title,
+.title-block h1,
+.victory-title,
+.settings-header h2 {
+  text-wrap: balance;
+}
+
+.question-text,
+.start-lead,
+.mech-sim-desc,
+.part-inspector-desc {
+  text-wrap: pretty;
+}
+
+/* İnce pirinç kaydırma çubukları (modern & temaya uyumlu) */
+.settings-panel,
+.victory-plate,
+.split-half-body,
+.start-screen,
+.missed-summary-list {
+  scrollbar-width: thin;
+  scrollbar-color: var(--brass-rule) transparent;
+}
+
+/* Anlık dokunsal basma geri bildirimi (GPU transform) */
+.start-cta-btn:active:not(:disabled),
+.start-secondary-btn:active:not(:disabled),
+.start-mode-card:active:not(:disabled),
+.primary-brass-btn:active:not(:disabled),
+.secondary-ink-btn:active:not(:disabled),
+.risk-cinnabar-btn:active:not(:disabled),
+.icon-btn:active:not(:disabled),
+.option-btn:active:not(:disabled),
+.split-opt-btn:active:not(:disabled),
+.part-quick-chip:active:not(:disabled),
+.filter-pill:active:not(:disabled),
+.setup-time-chip:active:not(:disabled) {
+  transform: translateY(1px) scale(0.988);
+}
+
+/* Modernize edilmiş kart & şık geçiş eğrileri */
+.start-mode-card,
+.option-btn,
+.split-opt-btn,
+.primary-brass-btn,
+.secondary-ink-btn,
+.part-quick-chip {
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.start-mode-card.is-featured {
+  box-shadow: 0 3px 12px rgba(45, 31, 14, 0.08);
+}
+
+.start-mode-card.is-featured:hover {
+  box-shadow: 0 6px 18px rgba(26, 54, 93, 0.14);
+}
+
+body[data-theme="observatory"] .start-mode-card.is-featured:hover {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
 }
 
 /* ==========================================================================

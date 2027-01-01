@@ -15,6 +15,7 @@
   const STATUS_FINISHED = 'FINISHED';
   const LETTERS = ['A', 'B', 'C', 'D'];
   const PEER_PREFIX = 'cezeri-filsaati-v1-';
+  const PEERJS_CDN_URL = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   const SETTINGS_STORAGE_KEY = 'cezeri_filsaati_settings_v1';
   const LEADERBOARD_STORAGE_KEY = 'cezeri_filsaati_masters_v1';
   const ACHIEVEMENTS_STORAGE_KEY = 'cezeri_filsaati_achievements_v1';
@@ -1104,7 +1105,8 @@
     achievementToastTimer: null,
     kiosk: {
       idleSec: 0,
-      timerId: null
+      timerId: null,
+      toastVisible: false
     },
     lastSoloElapsedMs: 0,
     soloScoreSaved: false,
@@ -1129,7 +1131,16 @@
       won: false,
       wrongCount: 0,
       correctCount: 0,
-      timerId: null
+      timerId: null,
+      rafId: null,
+      bestCacheKey: '',
+      bestCacheText: '—',
+      lastTimerText: '',
+      lastUrgent: null,
+      lastWrongCount: -1,
+      lastFaultSec: -1,
+      lastFaultVisible: null,
+      lastFaultUrgent: null
     },
     online: {
       peer: null,
@@ -1599,12 +1610,36 @@
     return copy;
   }
 
+  // Zorunlu senkron reflow (offsetWidth) olmadan, zamanlayıcı çakışmasız geçici sınıf tetikleyici
+  const tempClassMap = new WeakMap();
+
   function triggerTempClass(el, className, durationMs = 600) {
     if (!el) return;
+    let entryMap = tempClassMap.get(el);
+    if (!entryMap) {
+      entryMap = new Map();
+      tempClassMap.set(el, entryMap);
+    }
+    const prev = entryMap.get(className);
+    if (prev) {
+      if (prev.raf1) window.cancelAnimationFrame(prev.raf1);
+      if (prev.raf2) window.cancelAnimationFrame(prev.raf2);
+      if (prev.timer) window.clearTimeout(prev.timer);
+    }
     el.classList.remove(className);
-    void el.offsetWidth;
-    el.classList.add(className);
-    window.setTimeout(() => el.classList.remove(className), durationMs);
+    const state = { raf1: 0, raf2: 0, timer: 0 };
+    entryMap.set(className, state);
+    state.raf1 = window.requestAnimationFrame(() => {
+      state.raf1 = 0;
+      state.raf2 = window.requestAnimationFrame(() => {
+        state.raf2 = 0;
+        el.classList.add(className);
+        state.timer = window.setTimeout(() => {
+          el.classList.remove(className);
+          if (entryMap.get(className) === state) entryMap.delete(className);
+        }, durationMs);
+      });
+    });
   }
 
   function showDeltaChip(el, text, variant) {
@@ -1672,7 +1707,7 @@
      ========================================================================== */
   function buildScaleTicks() {
     const svgNS = 'http://www.w3.org/2000/svg';
-    dom.scaleTicksGroup.innerHTML = '';
+    const frag = document.createDocumentFragment();
 
     for (let val = N; val >= -N; val -= 1) {
       const y = posToY(val);
@@ -1696,8 +1731,9 @@
       text.textContent = formatSigned(val);
       g.appendChild(text);
 
-      dom.scaleTicksGroup.appendChild(g);
+      frag.appendChild(g);
     }
+    dom.scaleTicksGroup.replaceChildren(frag);
   }
 
   function renderBuildProgress(newlyBuiltStage = 0) {
@@ -1807,8 +1843,10 @@
 
     dom.distLabelA.textContent = distA === 0 ? `Kazandı (+${N})` : `Hedefe ${distA} adım (+${N})`;
     dom.distLabelB.textContent = distB === 0 ? `Kazandı (−${N})` : `Hedefe ${distB} adım (−${N})`;
-    dom.meterFillA.style.width = `${Math.round(((2 * N - distA) / (2 * N)) * 100)}%`;
-    dom.meterFillB.style.width = `${Math.round(((2 * N - distB) / (2 * N)) * 100)}%`;
+    const ratioA = Math.max(0, Math.min(1, (2 * N - distA) / (2 * N)));
+    const ratioB = Math.max(0, Math.min(1, (2 * N - distB) / (2 * N)));
+    dom.meterFillA.style.transform = `scaleX(${ratioA.toFixed(4)})`;
+    dom.meterFillB.style.transform = `scaleX(${ratioB.toFixed(4)})`;
 
     if (uiState.mode === 'online' && uiState.online.role) {
       dom.playerNameA.textContent = uiState.online.role === 'A' ? 'Oyuncu A (Sen)' : 'Oyuncu A';
@@ -1993,7 +2031,7 @@
       || (uiState.mode === 'online' && uiState.online.role !== activePlayer)
       || (uiState.mode === 'bot' && activePlayer === 'B');
 
-    dom.optionsList.innerHTML = '';
+    const optFrag = document.createDocumentFragment();
     q.options.forEach((optText, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -2003,8 +2041,9 @@
       btn.setAttribute('aria-keyshortcuts', String(idx + 1));
       btn.innerHTML = `<span class="option-letter">${LETTERS[idx]}</span><span>${escapeHtml(optText)}</span>`;
       btn.addEventListener('click', () => handleUserOptionClick(idx));
-      dom.optionsList.appendChild(btn);
+      optFrag.appendChild(btn);
     });
+    dom.optionsList.replaceChildren(optFrag);
 
     renderJokerBar();
     dom.feedbackBox.classList.add('is-hidden');
@@ -2099,14 +2138,16 @@
 
       bodyEl.innerHTML = `<p class="split-question">#${questionIndex + 1} · ${escapeHtml(q.question)}</p><div class="split-options"></div>`;
       const optWrap = bodyEl.querySelector('.split-options');
+      const splitFrag = document.createDocumentFragment();
       q.options.forEach((optText, idx) => {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'split-opt-btn';
         b.innerHTML = `<span class="option-letter">${LETTERS[idx]}</span><span>${escapeHtml(optText)}</span>`;
         b.addEventListener('click', () => processPlayerAction(idx, true));
-        optWrap.appendChild(b);
+        splitFrag.appendChild(b);
       });
+      optWrap.appendChild(splitFrag);
     });
   }
 
@@ -2240,18 +2281,27 @@
   }
 
   /* ==========================================================================
-     SOLO MOD (SÜRELİ İNŞA)
+     SOLO MOD (SÜRELİ İNŞA — 60fps rAF + GPU scaleX + Bellekte Rekor Önbelleği)
      ========================================================================== */
   function getSoloBestKey(sec) {
     return `cezeri_filsaati_solo_best_${sec}`;
   }
 
+  function invalidateSoloBestCache() {
+    uiState.solo.bestCacheKey = '';
+  }
+
   function loadSoloBestText() {
+    const key = getSoloBestKey(uiState.solo.durationSec);
+    if (uiState.solo.bestCacheKey === key) return uiState.solo.bestCacheText;
+    let text = '—';
     try {
-      const num = Number(window.localStorage.getItem(getSoloBestKey(uiState.solo.durationSec)));
-      if (Number.isFinite(num) && num > 0) return formatTimeMs(num);
+      const num = Number(window.localStorage.getItem(key));
+      if (Number.isFinite(num) && num > 0) text = formatTimeMs(num);
     } catch (_) {}
-    return '—';
+    uiState.solo.bestCacheKey = key;
+    uiState.solo.bestCacheText = text;
+    return text;
   }
 
   function saveSoloBestIfBetter(elapsedMs) {
@@ -2261,34 +2311,64 @@
       const prev = Number(window.localStorage.getItem(key));
       if (!Number.isFinite(prev) || prev <= 0 || elapsedMs < prev) {
         window.localStorage.setItem(key, String(Math.round(elapsedMs)));
+        invalidateSoloBestCache();
       }
     } catch (_) {}
   }
 
-  function updateSoloTimerUI() {
-    const totalMs = uiState.solo.durationSec * 1000;
-    const rem = Math.max(0, uiState.solo.remainingMs);
-    const pct = Math.max(0, Math.min(100, (rem / totalMs) * 100));
-    const urgent = uiState.solo.running && rem <= 15000;
+  function updateSoloTimerUI(force = false) {
+    const solo = uiState.solo;
+    const totalMs = solo.durationSec * 1000;
+    const rem = Math.max(0, solo.remainingMs);
+    const ratio = totalMs > 0 ? Math.max(0, Math.min(1, rem / totalMs)) : 0;
+    const urgent = solo.running && rem <= 15000;
+    const timerText = formatTimeMs(rem);
 
-    dom.soloTimerDisplay.textContent = formatTimeMs(rem);
-    dom.soloTimerFill.style.width = `${pct}%`;
-    dom.soloTimerBox.classList.toggle('is-urgent', urgent);
-    dom.soloTimerFill.classList.toggle('is-urgent', urgent);
-    dom.soloWrongCount.textContent = String(uiState.solo.wrongCount);
-    dom.soloBestRecord.textContent = loadSoloBestText();
+    dom.soloTimerFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+
+    if (force || solo.lastTimerText !== timerText) {
+      dom.soloTimerDisplay.textContent = timerText;
+      solo.lastTimerText = timerText;
+    }
+    if (force || solo.lastUrgent !== urgent) {
+      dom.soloTimerBox.classList.toggle('is-urgent', urgent);
+      dom.soloTimerFill.classList.toggle('is-urgent', urgent);
+      solo.lastUrgent = urgent;
+    }
+    if (force || solo.lastWrongCount !== solo.wrongCount) {
+      dom.soloWrongCount.textContent = String(solo.wrongCount);
+      solo.lastWrongCount = solo.wrongCount;
+    }
+    const bestText = loadSoloBestText();
+    if (force || dom.soloBestRecord.textContent !== bestText) {
+      dom.soloBestRecord.textContent = bestText;
+    }
     if (dom.soloFaultBadge) {
-      const showFault = uiState.mode === 'solo' && uiState.solo.variant === 'fault' && uiState.solo.running;
-      dom.soloFaultBadge.classList.toggle('is-hidden', !showFault);
+      const showFault = uiState.mode === 'solo' && solo.variant === 'fault' && solo.running;
+      if (force || solo.lastFaultVisible !== showFault) {
+        dom.soloFaultBadge.classList.toggle('is-hidden', !showFault);
+        solo.lastFaultVisible = showFault;
+      }
       if (showFault) {
-        const secLeft = Math.max(1, Math.ceil(uiState.solo.faultRemainingMs / 1000));
-        dom.soloFaultBadge.textContent = `⚠ Arıza: ${secLeft} sn`;
-        dom.soloFaultBadge.classList.toggle('is-urgent', secLeft <= 5);
+        const secLeft = Math.max(1, Math.ceil(solo.faultRemainingMs / 1000));
+        if (force || solo.lastFaultSec !== secLeft) {
+          dom.soloFaultBadge.textContent = `⚠ Arıza: ${secLeft} sn`;
+          solo.lastFaultSec = secLeft;
+        }
+        const faultUrgent = secLeft <= 5;
+        if (force || solo.lastFaultUrgent !== faultUrgent) {
+          dom.soloFaultBadge.classList.toggle('is-urgent', faultUrgent);
+          solo.lastFaultUrgent = faultUrgent;
+        }
       }
     }
   }
 
   function stopSoloTimer() {
+    if (uiState.solo.rafId) {
+      window.cancelAnimationFrame(uiState.solo.rafId);
+      uiState.solo.rafId = null;
+    }
     if (uiState.solo.timerId) {
       window.clearInterval(uiState.solo.timerId);
       uiState.solo.timerId = null;
@@ -2324,10 +2404,13 @@
     uiState.solo.correctCount = 0;
 
     let lastTick = Date.now();
-    uiState.solo.timerId = window.setInterval(() => {
-      if (!uiState.solo.running) return;
+    const stepSoloFrame = () => {
+      if (!uiState.solo.running) {
+        uiState.solo.rafId = null;
+        return;
+      }
       const now = Date.now();
-      const deltaMs = now - lastTick;
+      const deltaMs = Math.max(0, now - lastTick);
       lastTick = now;
       uiState.solo.remainingMs -= deltaMs;
 
@@ -2351,15 +2434,19 @@
 
       if (uiState.solo.remainingMs <= 0) {
         uiState.solo.remainingMs = 0;
+        updateSoloTimerUI(true);
         finishSoloRun(false);
+        return;
       }
-      updateSoloTimerUI();
-    }, 150);
+      updateSoloTimerUI(false);
+      uiState.solo.rafId = window.requestAnimationFrame(stepSoloFrame);
+    };
 
     renderBuildProgress(0);
     renderClockAxis();
-    updateSoloTimerUI();
+    updateSoloTimerUI(true);
     renderActiveStage();
+    uiState.solo.rafId = window.requestAnimationFrame(stepSoloFrame);
   }
 
   function handleSoloAnswer(secenekId) {
@@ -2905,8 +2992,29 @@
   }
 
   /* ==========================================================================
-     ÇEVRİMİÇİ MULTIPLAYER (PeerJS WebRTC)
+     ÇEVRİMİÇİ MULTIPLAYER (PeerJS WebRTC — Yalnızca Gerektiğinde Tembel Yükleme)
      ========================================================================== */
+  let peerJsLoadPromise = null;
+
+  function ensurePeerJsLoaded() {
+    if (typeof window.Peer !== 'undefined') return Promise.resolve(true);
+    if (peerJsLoadPromise) return peerJsLoadPromise;
+    peerJsLoadPromise = new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.src = PEERJS_CDN_URL;
+      script.async = true;
+      const done = (ok) => {
+        if (!ok) peerJsLoadPromise = null;
+        resolve(ok);
+      };
+      const timer = window.setTimeout(() => done(false), 9000);
+      script.onload = () => { window.clearTimeout(timer); done(typeof window.Peer !== 'undefined'); };
+      script.onerror = () => { window.clearTimeout(timer); done(false); };
+      document.head.appendChild(script);
+    });
+    return peerJsLoadPromise;
+  }
+
   function generateRoomCode() {
     return `CEZ-${Math.floor(1000 + Math.random() * 9000)}`;
   }
@@ -3239,12 +3347,18 @@
     });
   }
 
-  function createOnlineRoom(retryCount = 0) {
-    if (typeof window.Peer === 'undefined') {
-      setOnlineUI('error', 'İnternet Gerekli', 'Çevrimiçi mod için internet bağlantısı gereklidir.');
-      return;
-    }
+  async function createOnlineRoom(retryCount = 0) {
     if (typeof retryCount !== 'number') retryCount = 0;
+    if (typeof window.Peer === 'undefined') {
+      setOnlineUI('waiting', 'Yükleniyor...', 'Çevrimiçi bağlantı modülü hazırlanıyor...');
+      const loaded = await ensurePeerJsLoaded();
+      if (!loaded || uiState.mode !== 'online') {
+        if (uiState.mode === 'online') {
+          setOnlineUI('error', 'İnternet Gerekli', 'Çevrimiçi mod için internet bağlantısı gereklidir.');
+        }
+        return;
+      }
+    }
     disconnectOnline(true);
     const code = generateRoomCode();
     uiState.online.role = 'A';
@@ -3283,15 +3397,21 @@
     });
   }
 
-  function joinOnlineRoom(rawCode) {
-    if (typeof window.Peer === 'undefined') {
-      setOnlineUI('error', 'İnternet Gerekli', 'Çevrimiçi mod için internet bağlantısı gereklidir.');
-      return;
-    }
+  async function joinOnlineRoom(rawCode) {
     const code = normalizeRoomCode(rawCode);
     if (!code || code.length < 4) {
       dom.onlineHintText.textContent = 'Geçerli bir oda kodu girin (örn: CEZ-4829).';
       return;
+    }
+    if (typeof window.Peer === 'undefined') {
+      setOnlineUI('waiting', 'Yükleniyor...', 'Çevrimiçi bağlantı modülü hazırlanıyor...');
+      const loaded = await ensurePeerJsLoaded();
+      if (!loaded || uiState.mode !== 'online') {
+        if (uiState.mode === 'online') {
+          setOnlineUI('error', 'İnternet Gerekli', 'Çevrimiçi mod için internet bağlantısı gereklidir.');
+        }
+        return;
+      }
     }
     if (dom.onlineRoomInput) dom.onlineRoomInput.value = code;
     disconnectOnline(true);
@@ -3643,7 +3763,10 @@
     updateZoneHeaderTexts();
 
     if (!isOnline && uiState.online.status !== 'idle') disconnectOnline(true);
-    else if (isOnline && uiState.online.status === 'idle') resetOnlineLobbyDom();
+    else if (isOnline) {
+      if (uiState.online.status === 'idle') resetOnlineLobbyDom();
+      ensurePeerJsLoaded();
+    }
     if (!isSplit && !dom.victoryModal.classList.contains('is-hidden')) {
       dom.inspectBoardBtn.classList.remove('is-hidden');
     }
@@ -4021,6 +4144,7 @@
       return;
     }
 
+    const missedFrag = document.createDocumentFragment();
     list.forEach((item) => {
       const li = document.createElement('li');
       li.innerHTML = `
@@ -4028,8 +4152,9 @@
         <span class="missed-q-ans">✓ Doğru: ${escapeHtml(item.correctText)}</span>
         <span>${escapeHtml(item.explanation)}</span>
       `;
-      dom.missedSummaryList.appendChild(li);
+      missedFrag.appendChild(li);
     });
+    dom.missedSummaryList.replaceChildren(missedFrag);
   }
 
   // Bot'a Karşı (Cezeri'nin Çırağı)
@@ -4337,7 +4462,7 @@
     if (dom.achievementsProgressTag) dom.achievementsProgressTag.textContent = `${count} / ${total}`;
     if (!dom.achievementsGrid) return;
 
-    dom.achievementsGrid.innerHTML = '';
+    const badgeFrag = document.createDocumentFragment();
     ACHIEVEMENTS_CATALOG.forEach((badge) => {
       const unlocked = uiState.achievements.unlocked.includes(badge.id);
       const card = document.createElement('div');
@@ -4354,8 +4479,9 @@
           <span class="badge-status-tag">${statusText}</span>
         </div>
       `;
-      dom.achievementsGrid.appendChild(card);
+      badgeFrag.appendChild(card);
     });
+    dom.achievementsGrid.replaceChildren(badgeFrag);
   }
 
   function openAchievementsModal() {
@@ -4484,7 +4610,7 @@
     dom.homeLeaderboardBox.classList.toggle('is-hidden', list.length === 0);
     if (list.length === 0) return;
 
-    dom.homeLeaderboardList.innerHTML = '';
+    const lbFrag = document.createDocumentFragment();
     list.forEach((entry, idx) => {
       const li = document.createElement('li');
       const faultMark = entry.variant === 'fault' ? ' <span title="Arıza Modu (Bozulan Saat)">⚠</span>' : '';
@@ -4493,8 +4619,9 @@
         <span class="leaderboard-name">${escapeHtml(entry.name)}${faultMark}</span>
         <span class="leaderboard-time">${formatTimeMs(entry.elapsedMs)}</span>
       `;
-      dom.homeLeaderboardList.appendChild(li);
+      lbFrag.appendChild(li);
     });
+    dom.homeLeaderboardList.replaceChildren(lbFrag);
   }
 
   function clearLeaderboard() {
@@ -4508,10 +4635,11 @@
         }
       }
     } catch (_) {}
+    invalidateSoloBestCache();
     uiState.fairStats = { totalGames: 0, totalAnswered: 0, totalCorrect: 0 };
     renderHomeLeaderboard();
     renderFairStats();
-    updateSoloTimerUI();
+    updateSoloTimerUI(true);
   }
 
   function openClearLeaderboardConfirm() {
@@ -4573,12 +4701,18 @@
       uiState.kiosk.timerId = null;
     }
     uiState.kiosk.idleSec = 0;
-    dom.kioskToast?.classList.add('is-hidden');
+    if (uiState.kiosk.toastVisible) {
+      dom.kioskToast?.classList.add('is-hidden');
+      uiState.kiosk.toastVisible = false;
+    }
   }
 
   function resetKioskIdle() {
     uiState.kiosk.idleSec = 0;
-    dom.kioskToast?.classList.add('is-hidden');
+    if (uiState.kiosk.toastVisible) {
+      dom.kioskToast?.classList.add('is-hidden');
+      uiState.kiosk.toastVisible = false;
+    }
   }
 
   function startKioskWatcher() {
@@ -4600,7 +4734,10 @@
       const remaining = KIOSK_TIMEOUT_SEC - uiState.kiosk.idleSec;
       if (remaining <= 10 && remaining > 0 && dom.kioskToast) {
         dom.kioskToast.textContent = `Fuar Modu · Ana menüye dönülüyor: ${remaining} sn`;
-        dom.kioskToast.classList.remove('is-hidden');
+        if (!uiState.kiosk.toastVisible) {
+          dom.kioskToast.classList.remove('is-hidden');
+          uiState.kiosk.toastVisible = true;
+        }
       }
       if (remaining <= 0) {
         resetKioskIdle();
@@ -4618,7 +4755,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=49', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=50', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -4845,13 +4982,18 @@
       }, { passive: true });
     });
 
-    // Oyun içi kontroller
+    // Oyun içi kontroller (rAF ile sınırlandırılmış resize)
+    let resizeRaf = 0;
     window.addEventListener('resize', () => {
-      if (uiState.mode === 'split' && !isMobileViewport() && !dom.appShell.classList.contains('is-hidden')) {
-        setMode('duel', { skipHistory: true });
-        pushRoute(MODE_TO_ROUTE.duel, true);
-      }
-    });
+      if (resizeRaf) return;
+      resizeRaf = window.requestAnimationFrame(() => {
+        resizeRaf = 0;
+        if (uiState.mode === 'split' && !isMobileViewport() && !dom.appShell.classList.contains('is-hidden')) {
+          setMode('duel', { skipHistory: true });
+          pushRoute(MODE_TO_ROUTE.duel, true);
+        }
+      });
+    }, { passive: true });
     window.addEventListener('popstate', () => {
       applyRouteFromBrowser(window.location.hash || '#/ana-menu');
     });
@@ -5018,12 +5160,26 @@
     } catch (_) {}
     buildScaleTicks();
     bindEvents();
-    uiState.allQuestions = await loadQuestions();
+    // Anlık ilk etkileşim (0ms ağ beklemesi): yerleşik havuzla hemen aç, questions.json'ı arka planda doğrula
+    uiState.allQuestions = FALLBACK_QUESTIONS.slice();
     setWinTarget(uiState.winTarget, { persist: false });
     resetMatchStateOnly();
     updateStartSoloTime(uiState.solo.durationSec, { persist: false });
     renderHomeLeaderboard();
     updateFilterUI();
+
+    loadQuestions().then((fresh) => {
+      if (!Array.isArray(fresh) || !fresh.length) return;
+      const changed = fresh.length !== uiState.allQuestions.length
+        || fresh.some((q, idx) => !uiState.allQuestions[idx] || uiState.allQuestions[idx].id !== q.id);
+      if (changed) {
+        uiState.allQuestions = fresh;
+        updateFilterUI();
+        if (dom.startScreen.classList.contains('is-visible')) {
+          uiState.questions = shuffleArray(getFilteredQuestionPool());
+        }
+      }
+    }).catch(() => {});
 
     // PWA Çevrimdışı Önbellekleme (yalnızca HTTP/HTTPS ortamında güvenli kayıt)
     if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
