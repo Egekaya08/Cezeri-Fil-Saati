@@ -1085,7 +1085,8 @@
     bot: {
       level: 'kalfa',
       timerId: null,
-      thinking: false
+      thinking: false,
+      pausedBySettings: false
     },
     jokers: {
       A: { shield: true, hint: true, sabotage: true },
@@ -1173,6 +1174,7 @@
       role: null,
       roomCode: '',
       status: 'idle',
+      epoch: 0,
       connectTimer: null,
       heartbeatTimer: null,
       lastPongAt: 0,
@@ -3181,6 +3183,7 @@
   }
 
   function disconnectOnline(silent = false) {
+    uiState.online.epoch += 1;
     stopOnlineHeartbeat();
     const prevConn = uiState.online.conn;
     const prevPeer = uiState.online.peer;
@@ -3424,17 +3427,17 @@
 
   async function createOnlineRoom(retryCount = 0) {
     if (typeof retryCount !== 'number') retryCount = 0;
+    disconnectOnline(true);
+    const myEpoch = ++uiState.online.epoch;
     if (typeof window.Peer === 'undefined') {
       setOnlineUI('waiting', 'Yükleniyor...', 'Çevrimiçi bağlantı modülü hazırlanıyor...');
       const loaded = await ensurePeerJsLoaded();
-      if (!loaded || uiState.mode !== 'online') {
-        if (uiState.mode === 'online') {
-          setOnlineUI('error', 'İnternet Gerekli', 'Çevrimiçi mod için internet bağlantısı gereklidir.');
-        }
+      if (uiState.online.epoch !== myEpoch || uiState.mode !== 'online') return;
+      if (!loaded) {
+        setOnlineUI('error', 'İnternet Gerekli', 'Çevrimiçi mod için internet bağlantısı gereklidir.');
         return;
       }
     }
-    disconnectOnline(true);
     const code = generateRoomCode();
     uiState.online.role = 'A';
     uiState.online.roomCode = code;
@@ -3478,18 +3481,18 @@
       dom.onlineHintText.textContent = 'Geçerli bir oda kodu girin (örn: CEZ-4829).';
       return;
     }
+    if (dom.onlineRoomInput) dom.onlineRoomInput.value = code;
+    disconnectOnline(true);
+    const myEpoch = ++uiState.online.epoch;
     if (typeof window.Peer === 'undefined') {
       setOnlineUI('waiting', 'Yükleniyor...', 'Çevrimiçi bağlantı modülü hazırlanıyor...');
       const loaded = await ensurePeerJsLoaded();
-      if (!loaded || uiState.mode !== 'online') {
-        if (uiState.mode === 'online') {
-          setOnlineUI('error', 'İnternet Gerekli', 'Çevrimiçi mod için internet bağlantısı gereklidir.');
-        }
+      if (uiState.online.epoch !== myEpoch || uiState.mode !== 'online') return;
+      if (!loaded) {
+        setOnlineUI('error', 'İnternet Gerekli', 'Çevrimiçi mod için internet bağlantısı gereklidir.');
         return;
       }
     }
-    if (dom.onlineRoomInput) dom.onlineRoomInput.value = code;
-    disconnectOnline(true);
     uiState.online.role = 'B';
     uiState.online.roomCode = code;
     setOnlineUI('waiting', 'Bağlanılıyor...', `${code} odasına bağlanılıyor...`);
@@ -3627,6 +3630,13 @@
     if (!dom.settingsModal.classList.contains('is-open')) captureModalTrigger();
     pauseSoloTimer();
     stopHydroAnim();
+    pauseMechSimAuto();
+    stopSpeechNarration();
+    stopAutoSim();
+    if (uiState.bot.thinking) {
+      uiState.bot.pausedBySettings = true;
+      stopBotTurn();
+    }
     closeClearLeaderboardConfirm();
     renderFairStats();
     const panel = dom.settingsModal.querySelector('.settings-panel');
@@ -3643,6 +3653,12 @@
     dom.settingsModal.setAttribute('aria-hidden', 'true');
     resumeSoloTimer();
     syncHydroAnimLifecycle();
+    if (uiState.bot.pausedBySettings) {
+      uiState.bot.pausedBySettings = false;
+      if (uiState.mode === 'bot' && uiState.durum.status === STATUS_PLAYING && uiState.durum.activePlayer === 'B') {
+        scheduleBotTurn();
+      }
+    }
     if (wasOpen) restoreModalFocus();
   }
 
@@ -3803,9 +3819,12 @@
 
   function showStartScreen(viewName = 'home', opts = {}) {
     stopAutoSim();
+    uiState.bot.pausedBySettings = false;
     stopBotTurn();
     stopSoloTimer();
     stopMechSim();
+    setScienceTab('mech');
+    resetHydroLab({ silent: true });
     closeVictoryModal();
     if (uiState.online.status !== 'idle') disconnectOnline(true);
     syncClockSvgMount(false);
@@ -3861,6 +3880,7 @@
     if (newMode === 'sim' && uiState.settings.kioskMode) newMode = 'duel';
 
     stopAutoSim();
+    uiState.bot.pausedBySettings = false;
     stopBotTurn();
     stopSoloTimer();
     stopMechSim();
@@ -3956,6 +3976,7 @@
 
   function resetMatchStateOnly() {
     stopAutoSim();
+    uiState.bot.pausedBySettings = false;
     stopBotTurn();
     stopMechSim();
     closeVictoryModal();
@@ -4326,6 +4347,14 @@
     }, cfg.delayMs);
   }
 
+  function pauseMechSimAuto() {
+    if (uiState.mechSim.timerId) {
+      window.clearInterval(uiState.mechSim.timerId);
+      uiState.mechSim.timerId = null;
+      if (dom.mechSimAutoBtn) dom.mechSimAutoBtn.textContent = '▶ Otomatik';
+    }
+  }
+
   // Etkileşimli "Yarım Saati Simüle Et" Mekanizma Simülatörü (6 Adım) + Sesli Rehber + Bilgi Sekmeleri
   function setScienceTab(tabKey) {
     const valid = ['mech', 'symbols', 'math'].includes(tabKey) ? tabKey : 'mech';
@@ -4333,11 +4362,7 @@
     uiState.scienceTab = valid;
     if (valid !== 'mech') {
       stopSpeechNarration();
-      if (uiState.mechSim.timerId) {
-        window.clearInterval(uiState.mechSim.timerId);
-        uiState.mechSim.timerId = null;
-        if (dom.mechSimAutoBtn) dom.mechSimAutoBtn.textContent = '▶ Otomatik';
-      }
+      pauseMechSimAuto();
     } else if (prevTab === 'math' && uiState.mechSim.active) {
       applyMechSimStep(uiState.mechSim.step, { silent: true });
     }
@@ -5296,7 +5321,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=53', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=54', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
