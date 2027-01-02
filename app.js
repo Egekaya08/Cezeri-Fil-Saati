@@ -1593,6 +1593,12 @@
     splitPlayerTitleB: document.getElementById('splitPlayerTitleB'),
     splitStatusA: document.getElementById('splitStatusA'),
     splitStatusB: document.getElementById('splitStatusB'),
+    splitJokerBarA: document.getElementById('splitJokerBarA'),
+    splitJokerBarB: document.getElementById('splitJokerBarB'),
+    splitJokerShieldA: document.getElementById('splitJokerShieldA'),
+    splitJokerHintA: document.getElementById('splitJokerHintA'),
+    splitJokerShieldB: document.getElementById('splitJokerShieldB'),
+    splitJokerHintB: document.getElementById('splitJokerHintB'),
     splitBodyA: document.getElementById('splitBodyA'),
     splitBodyB: document.getElementById('splitBodyB'),
     splitBuildText: document.getElementById('splitBuildText'),
@@ -2378,7 +2384,7 @@
       }
 
       if (!isTurn) {
-        const streakTag = uiState.streaks[player] >= 2 ? ' · ⚙ 2/3 Seri' : '';
+        const streakTag = uiState.streaks[player] >= 2 ? ' · ⚙ 2/3' : '';
         statusEl.textContent = isLocked ? '🔒 Kilitli' : `Bekliyor${streakTag}`;
         const fbHtml = (uiState.splitFeedback && uiState.splitFeedback.player === player)
           ? `<div class="split-feedback-pill ${uiState.splitFeedback.good ? 'is-good' : 'is-bad'}">${escapeHtml(uiState.splitFeedback.text)}</div>`
@@ -2387,11 +2393,7 @@
         return;
       }
 
-      statusEl.textContent = uiState.forcingLock
-        ? '⚡ Kilit Zorlama'
-        : uiState.streaks[player] >= 2
-          ? '⚙ 2/3 Seri · Sıra Sende'
-          : 'Sıra Sende';
+      statusEl.textContent = getSplitActiveStatusText(player);
       if (!q) return;
 
       bodyEl.innerHTML = `
@@ -2410,13 +2412,20 @@
       q.options.forEach((optText, idx) => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'split-opt-btn';
+        const isEliminated = uiState.jokers.eliminatedIndices.includes(idx);
+        b.className = `split-opt-btn${isEliminated ? ' is-eliminated' : ''}`;
+        b.disabled = isEliminated;
+        if (isEliminated) b.setAttribute('aria-disabled', 'true');
         b.innerHTML = `<span class="option-letter">${LETTERS[idx]}</span><span>${escapeHtml(optText)}</span>`;
-        b.addEventListener('click', () => processPlayerAction(idx, true));
+        b.addEventListener('click', () => {
+          if (uiState.jokers.eliminatedIndices.includes(idx)) return;
+          processPlayerAction(idx, true);
+        });
         splitFrag.appendChild(b);
       });
       optWrap.appendChild(splitFrag);
     });
+    renderSplitJokerBars();
     updateSpeakButtonUI();
   }
 
@@ -5998,17 +6007,95 @@
     }
   }
 
+  function getSplitActiveStatusText(player) {
+    if (uiState.forcingLock) return '⚡ Kilit Zorlama';
+    if (uiState.jokers.armedShield) {
+      return uiState.streaks[player] >= 2 ? '⚙ Denge · 2/3' : '⚙ Denge Aktif';
+    }
+    return uiState.streaks[player] >= 2 ? '⚙ 2/3 Seri' : 'Sıra Sende';
+  }
+
+  function renderSplitJokerBars() {
+    const { status, activePlayer, blocked } = uiState.durum;
+    const isFinished = status === STATUS_FINISHED;
+    const q = AktifSoru(uiState.durum, uiState.questions);
+    const canEliminate = Boolean(q && Array.isArray(q.options) && q.options.length >= 3);
+
+    ['A', 'B'].forEach((player) => {
+      const barEl = player === 'A' ? dom.splitJokerBarA : dom.splitJokerBarB;
+      const shieldBtn = player === 'A' ? dom.splitJokerShieldA : dom.splitJokerShieldB;
+      const hintBtn = player === 'A' ? dom.splitJokerHintA : dom.splitJokerHintB;
+      if (!barEl || !shieldBtn || !hintBtn) return;
+
+      barEl.classList.toggle('is-hidden', isFinished);
+      if (isFinished) return;
+
+      const bag = uiState.jokers[player] || { shield: false, hint: false };
+      const isMyTurn = status === STATUS_PLAYING && activePlayer === player && !uiState.awaitingContinue;
+      const isBlockedPrompt = isMyTurn && blocked[player] === true && !uiState.forcingLock;
+      const canActNow = isMyTurn && !isBlockedPrompt;
+
+      const shieldArmed = isMyTurn && uiState.jokers.armedShield === true;
+      const shieldUsed = !bag.shield && !shieldArmed;
+      const shieldWaiting = !shieldArmed && !shieldUsed && (!canActNow || uiState.forcingLock);
+      shieldBtn.classList.toggle('is-armed', shieldArmed);
+      shieldBtn.classList.toggle('is-used', shieldUsed);
+      shieldBtn.classList.toggle('is-waiting', shieldWaiting);
+      shieldBtn.disabled = shieldUsed || shieldWaiting;
+      shieldBtn.setAttribute('aria-pressed', shieldArmed ? 'true' : 'false');
+      const shieldTitleEl = shieldBtn.querySelector('.split-joker-title');
+      if (shieldTitleEl) shieldTitleEl.textContent = shieldArmed ? 'Denge Aktif' : 'Denge Çarkı';
+      if (shieldArmed) {
+        shieldBtn.title = 'Denge Çarkı aktif: Bu tur yanlış cevapta kilitlenmezsin';
+        shieldBtn.setAttribute('aria-label', `Oyuncu ${player} Denge Çarkı aktif, bu tur kilitlenmeyi iptal eder`);
+      } else if (shieldUsed) {
+        shieldBtn.title = 'Denge Çarkı bu maçta kullanıldı';
+        shieldBtn.setAttribute('aria-label', `Oyuncu ${player} Denge Çarkı kullanıldı`);
+      } else if (uiState.forcingLock && isMyTurn) {
+        shieldBtn.title = 'Kilit zorlama riskinde Denge Çarkı kullanılamaz';
+        shieldBtn.setAttribute('aria-label', `Oyuncu ${player} Denge Çarkı kilit zorlamada kullanılamaz`);
+      } else if (!canActNow) {
+        shieldBtn.title = isBlockedPrompt
+          ? 'Soru açıldığında kullanılabilir'
+          : 'Sıra sana geçtiğinde kullanılabilir (maçta 1 hak)';
+        shieldBtn.setAttribute('aria-label', `Oyuncu ${player} Denge Çarkı hazır, sıra bekleniyor`);
+      } else {
+        shieldBtn.title = 'Bu turda yanlış cevapta kilitlenmeyi iptal eder (maçta 1 hak)';
+        shieldBtn.setAttribute('aria-label', `Oyuncu ${player} Denge Çarkı: Kilit veya ceza iptal (1 hak)`);
+      }
+
+      const hintUsed = !bag.hint;
+      const hintWaiting = !hintUsed && (!canActNow || uiState.jokers.eliminatedIndices.length > 0 || !canEliminate);
+      hintBtn.classList.toggle('is-used', hintUsed);
+      hintBtn.classList.toggle('is-waiting', hintWaiting);
+      hintBtn.disabled = hintUsed || hintWaiting;
+      if (hintUsed) {
+        hintBtn.title = 'Hiyel İpucu bu maçta kullanıldı';
+        hintBtn.setAttribute('aria-label', `Oyuncu ${player} Hiyel İpucu kullanıldı`);
+      } else if (!canActNow) {
+        hintBtn.title = isBlockedPrompt
+          ? 'Soru açıldığında kullanılabilir'
+          : 'Sıra sana geçtiğinde kullanılabilir (maçta 1 hak)';
+        hintBtn.setAttribute('aria-label', `Oyuncu ${player} Hiyel İpucu hazır, sıra bekleniyor`);
+      } else {
+        hintBtn.title = 'İki yanlış şıkkı eler (maçta 1 hak)';
+        hintBtn.setAttribute('aria-label', `Oyuncu ${player} Hiyel İpucu: 2 şık eler (1 hak)`);
+      }
+    });
+  }
+
   function canUseJokerNow() {
-    if (uiState.mode === 'inspect' || uiState.mode === 'split') return false;
+    if (uiState.mode === 'inspect') return false;
     if (uiState.mode === 'solo') return uiState.solo.running && !uiState.solo.finished;
     if (uiState.durum.status !== STATUS_PLAYING || uiState.awaitingContinue) return false;
+    if (uiState.durum.blocked[uiState.durum.activePlayer] && !uiState.forcingLock) return false;
     if (uiState.mode === 'bot' && uiState.durum.activePlayer === 'B') return false;
-    if (uiState.mode === 'online' && (uiState.online.status !== 'connected' || uiState.online.role !== uiState.durum.activePlayer)) return false;
+    if (uiState.mode === 'online' && (uiState.online.status !== 'connected' || uiState.online.role !== uiState.durum.activePlayer || uiState.online.pendingAction)) return false;
     return true;
   }
 
   function useSabotageJoker() {
-    if (uiState.mode === 'solo' || !canUseJokerNow()) return;
+    if (uiState.mode === 'solo' || uiState.mode === 'split' || !canUseJokerNow()) return;
     const owner = getJokerOwner();
     const opponent = Rakip(owner);
     const bag = uiState.jokers[owner];
@@ -6034,20 +6121,29 @@
     }
   }
 
-  function useShieldJoker() {
+  function useShieldJoker(expectedOwner = null) {
     if (uiState.jokers.armedShield || uiState.forcingLock || !canUseJokerNow()) return;
+    const targetOwner = (expectedOwner === 'A' || expectedOwner === 'B') ? expectedOwner : null;
     const owner = getJokerOwner();
+    if (targetOwner && owner !== targetOwner) return;
     const bag = uiState.jokers[owner];
     if (!bag || !bag.shield) return;
     bag.shield = false;
     uiState.jokers.armedShield = true;
     playMechanicalSound('gear');
     renderJokerBar();
+    if (uiState.mode === 'split') {
+      const statusEl = owner === 'A' ? dom.splitStatusA : dom.splitStatusB;
+      if (statusEl) statusEl.textContent = getSplitActiveStatusText(owner);
+      renderSplitJokerBars();
+    }
   }
 
-  function useHintJoker() {
+  function useHintJoker(expectedOwner = null) {
     if (!canUseJokerNow()) return;
+    const targetOwner = (expectedOwner === 'A' || expectedOwner === 'B') ? expectedOwner : null;
     const owner = getJokerOwner();
+    if (targetOwner && owner !== targetOwner) return;
     const bag = uiState.jokers[owner];
     if (!bag || !bag.hint || uiState.jokers.eliminatedIndices.length > 0) return;
     const q = AktifSoru(uiState.durum, uiState.questions);
@@ -6058,17 +6154,29 @@
 
     bag.hint = false;
     uiState.jokers.eliminatedIndices = toEliminate;
-    if (uiState.speechActive && uiState.speechSource === 'question') {
+    if (uiState.speechActive && (uiState.speechSource === 'question' || uiState.speechSource === 'split')) {
       stopSpeechNarration();
     }
     playMechanicalSound('gear');
 
-    dom.optionsList.querySelectorAll('.option-btn').forEach((btn, idx) => {
-      if (toEliminate.includes(idx)) {
-        btn.disabled = true;
-        btn.classList.add('is-eliminated');
-      }
-    });
+    if (uiState.mode === 'split') {
+      const bodyEl = owner === 'A' ? dom.splitBodyA : dom.splitBodyB;
+      bodyEl?.querySelectorAll('.split-opt-btn').forEach((btn, idx) => {
+        if (toEliminate.includes(idx)) {
+          btn.disabled = true;
+          btn.classList.add('is-eliminated');
+          btn.setAttribute('aria-disabled', 'true');
+        }
+      });
+      renderSplitJokerBars();
+    } else {
+      dom.optionsList.querySelectorAll('.option-btn').forEach((btn, idx) => {
+        if (toEliminate.includes(idx)) {
+          btn.disabled = true;
+          btn.classList.add('is-eliminated');
+        }
+      });
+    }
     renderJokerBar();
   }
 
@@ -6535,7 +6643,7 @@
       const fbExp = fbVisible ? formatTextForTurkishSpeech(dom.feedbackExplanation?.textContent || '') : '';
       speechText = [qText, fbTitle, fbExp ? `Cezeri'nin Notu: ${fbExp}` : ''].filter(Boolean).join(' ');
     } else {
-      const eliminated = cleanSource === 'question' ? uiState.jokers.eliminatedIndices : [];
+      const eliminated = (cleanSource === 'question' || cleanSource === 'split') ? uiState.jokers.eliminatedIndices : [];
       speechText = buildQuestionSpeechText(q, eliminated);
     }
     if (!speechText) return;
@@ -7444,7 +7552,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=70', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=71', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -7616,9 +7724,13 @@
     });
 
     // Jokerler & Mekanizma Simülatörü & Solo Liderlik Kaydı
-    dom.jokerShieldBtn?.addEventListener('click', useShieldJoker);
-    dom.jokerHintBtn?.addEventListener('click', useHintJoker);
+    dom.jokerShieldBtn?.addEventListener('click', () => useShieldJoker());
+    dom.jokerHintBtn?.addEventListener('click', () => useHintJoker());
     dom.jokerSabotageBtn?.addEventListener('click', useSabotageJoker);
+    dom.splitJokerShieldA?.addEventListener('click', () => useShieldJoker('A'));
+    dom.splitJokerHintA?.addEventListener('click', () => useHintJoker('A'));
+    dom.splitJokerShieldB?.addEventListener('click', () => useShieldJoker('B'));
+    dom.splitJokerHintB?.addEventListener('click', () => useHintJoker('B'));
     dom.forceLockBtn?.addEventListener('click', handleForceLockClick);
     dom.mechSimStartBtn?.addEventListener('click', startMechSim);
     dom.mechSimPrevBtn?.addEventListener('click', () => applyMechSimStep(uiState.mechSim.step - 1));

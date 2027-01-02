@@ -2323,6 +2323,9 @@ body {
   font-weight: 700;
   color: var(--ink-primary);
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .split-badge {
@@ -2334,6 +2337,10 @@ body {
   background: var(--parchment-deep);
   color: var(--ink-secondary);
   white-space: nowrap;
+  flex-shrink: 0;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .split-half.is-active.split-half-a .split-badge {
@@ -2344,6 +2351,116 @@ body {
 .split-half.is-active.split-half-b .split-badge {
   background: var(--cinnabar);
   color: #FAF4E6;
+}
+
+/* Mobil 2 Bölmeli Mini Jokerler (El Yazması & Pirinç Cetvel Stili) */
+.split-joker-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 5px;
+  padding-bottom: 5px;
+  border-bottom: 1px dashed var(--brass-hairline);
+  flex-shrink: 0;
+}
+
+.split-joker-btn {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  padding: 4px 6px;
+  border-radius: 2px;
+  border: 1px solid var(--brass);
+  background: var(--parchment-page);
+  color: var(--brass-dark);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1.12;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--parchment-card);
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease, transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.split-joker-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.split-joker-glyph {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  line-height: 1;
+}
+
+.split-joker-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.split-joker-sub {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-size: 0.59rem;
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--ink-muted);
+  transition: color 0.14s ease;
+}
+
+.split-joker-btn:hover:not(:disabled):not(.is-armed) {
+  background: var(--parchment-deep);
+  border-color: var(--lapis);
+  color: var(--lapis-dark);
+}
+
+.split-joker-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+}
+
+.split-joker-btn.is-armed {
+  background: var(--lapis);
+  border-color: var(--lapis-dark);
+  color: #FAF4E6;
+  box-shadow: inset 0 0 0 1px rgba(250, 244, 230, 0.22);
+}
+
+.split-joker-btn.is-armed .split-joker-sub {
+  color: #E7D5AE;
+}
+
+.split-joker-btn.is-waiting:disabled {
+  opacity: 0.62;
+  border-style: dashed;
+  border-color: var(--brass-rule);
+  background: var(--parchment-card);
+  cursor: default;
+  box-shadow: none;
+}
+
+.split-joker-btn.is-used:disabled {
+  opacity: 0.36;
+  border-color: var(--brass-hairline);
+  background: var(--parchment-deep);
+  cursor: default;
+  box-shadow: none;
+}
+
+.split-joker-btn.is-used .split-joker-title,
+.split-joker-btn.is-used .split-joker-sub {
+  text-decoration: line-through;
 }
 
 .split-half-body {
@@ -2445,8 +2562,15 @@ body {
   cursor: pointer;
 }
 
-.split-opt-btn:active {
+.split-opt-btn:active:not(:disabled) {
   background: var(--parchment-deep);
+}
+
+.split-opt-btn.is-eliminated {
+  opacity: 0.32;
+  text-decoration: line-through;
+  pointer-events: none;
+  cursor: default;
 }
 
 .split-wait-msg {
@@ -2569,6 +2693,34 @@ body.is-split-active .mobile-split-arena {
     margin-bottom: 4px;
   }
 
+  .split-player-title {
+    font-size: 0.84rem;
+  }
+
+  .split-badge {
+    font-size: 0.61rem;
+    padding: 2px 5px;
+  }
+
+  .split-joker-bar {
+    gap: 4px;
+    margin-bottom: 4px;
+    padding-bottom: 4px;
+  }
+
+  .split-joker-btn {
+    padding: 3px 5px;
+    font-size: 0.62rem;
+  }
+
+  .split-joker-glyph {
+    font-size: 0.66rem;
+  }
+
+  .split-joker-sub {
+    font-size: 0.56rem;
+  }
+
   .split-half-body {
     gap: 5px;
   }
@@ -2602,6 +2754,21 @@ body.is-split-active .mobile-split-arena {
 
   .split-half {
     padding: 11px 13px;
+  }
+
+  .split-joker-bar {
+    gap: 8px;
+    margin-bottom: 7px;
+    padding-bottom: 7px;
+  }
+
+  .split-joker-btn {
+    padding: 5px 9px;
+    font-size: 0.74rem;
+  }
+
+  .split-joker-sub {
+    font-size: 0.66rem;
   }
 
   .split-question {
@@ -4088,6 +4255,42 @@ body[data-theme="observatory"] .joker-btn.is-armed .joker-sub {
   color: #101A28;
 }
 
+body[data-theme="observatory"] .split-joker-btn {
+  color: var(--brass-bright);
+  border-color: var(--brass);
+  background: var(--parchment-page);
+  box-shadow: inset 0 0 0 1px rgba(223, 186, 105, 0.14);
+}
+
+body[data-theme="observatory"] .split-joker-btn:hover:not(:disabled):not(.is-armed) {
+  background: #243857;
+  border-color: var(--brass-bright);
+  color: var(--ink-primary);
+}
+
+body[data-theme="observatory"] .split-joker-btn.is-armed {
+  background: var(--brass);
+  border-color: var(--brass-bright);
+  color: #101A28;
+  box-shadow: none;
+}
+
+body[data-theme="observatory"] .split-joker-btn.is-armed .split-joker-sub {
+  color: #101A28;
+}
+
+body[data-theme="observatory"] .split-joker-btn.is-waiting:disabled {
+  background: #142238;
+  border-color: var(--brass-rule);
+  color: var(--ink-secondary);
+}
+
+body[data-theme="observatory"] .split-joker-btn.is-used:disabled {
+  background: #101B2C;
+  border-color: var(--brass-hairline);
+  color: var(--ink-muted);
+}
+
 /* Sadeleştirilmiş Mod Seçimi (Düello + Solo öne çıkar, filtreler açılır) */
 .start-modes-featured {
   display: grid;
@@ -5054,6 +5257,21 @@ body[data-theme="observatory"] .back-menu-btn:hover {
 
   .split-half {
     padding: 8px 9px;
+  }
+
+  .split-joker-bar {
+    gap: 5px;
+    margin-bottom: 4px;
+    padding-bottom: 4px;
+  }
+
+  .split-joker-btn {
+    padding: 3px 6px;
+    font-size: 0.64rem;
+  }
+
+  .split-joker-sub {
+    font-size: 0.57rem;
   }
 
   .split-half-a {
@@ -6307,6 +6525,7 @@ body[data-theme="observatory"] input:focus-visible {
   .mech-sim-controls,
   .question-speak-btn,
   .split-speak-btn,
+  .split-joker-bar,
   .hydro-reset-btn,
   .hydro-play-btn,
   .hydro-presets-row,
