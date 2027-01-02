@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link id="googleFontsLink" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="styles.css?v=65">
+  <link rel="stylesheet" href="styles.css?v=66">
 </head>
 <body>
   <noscript>
@@ -964,6 +964,7 @@
 
               <div class="victory-actions">
                 <button id="mechSimStartBtn" class="primary-brass-btn" type="button">⚙ Mekanizmayı Çalıştır</button>
+                <button id="postGameCertBtn" class="cert-gold-btn is-hidden" type="button">📜 Ustalık Beratı</button>
                 <button id="postGameReplayBtn" class="secondary-ink-btn" type="button">Tekrar Oyna</button>
                 <button id="postGameHomeBtn" class="secondary-ink-btn" type="button">Ana Menü</button>
               </div>
@@ -1085,6 +1086,15 @@
         <summary id="missedSummaryTitle">Kaçırdığın Sorular &amp; Doğru Cevaplar (0)</summary>
         <ul id="missedSummaryList" class="missed-summary-list"></ul>
       </details>
+
+      <!-- İndirilebilir Cezeri Ustalık Beratı Çağrı Şeridi (Solo 6/6 veya Düello Kazanıldığında) -->
+      <div id="victoryCertBanner" class="cert-victory-banner is-hidden">
+        <div class="cert-victory-copy">
+          <strong>📜 Cezeri Ustalık Beratı Hazır</strong>
+          <span id="victoryCertSub">İstersen adını ekle, pirinç mühürlü el yazması beratını tek tıkla PNG indir.</span>
+        </div>
+        <button id="victoryCertBtn" class="cert-gold-btn" type="button">📜 Beratı Aç &amp; İndir</button>
+      </div>
 
       <div class="victory-actions">
         <button id="playAgainBtn" class="primary-brass-btn" type="button">Tekrar Oyna</button>
@@ -1293,13 +1303,58 @@
     </div>
   </div>
 
+  <!-- CEZERİ USTALIK BERATI (Canvas PNG Önizleme & İndirme) -->
+  <div id="certificateModal" class="settings-backdrop cert-backdrop" role="dialog" aria-modal="true" aria-labelledby="certModalTitle" aria-hidden="true">
+    <div class="settings-panel cert-panel">
+      <div class="settings-header">
+        <div>
+          <span class="caption-code">KİTÂB-ÜL HİYEL · PİRİNÇ MÜHÜRLÜ BELGE</span>
+          <h2 id="certModalTitle">Cezeri Ustalık Beratı</h2>
+        </div>
+        <button id="closeCertXBtn" class="settings-close-x" type="button" aria-label="Ustalık beratını kapat">✕</button>
+      </div>
+
+      <div class="cert-body">
+        <div class="cert-controls-card">
+          <form id="certNameForm" class="cert-name-form">
+            <label class="cert-field-label" for="certRecipientInput">Berat Üzerindeki Ad / Rumuz <small>(isteğe bağlı)</small></label>
+            <div class="cert-input-row">
+              <input id="certRecipientInput" class="room-input cert-name-input" type="text" placeholder="Örn: Zeynep Kaya veya 8/A Ekibi" maxlength="36" autocomplete="name">
+              <button id="certClearNameBtn" class="icon-btn cert-clear-btn is-hidden" type="button" title="Adı temizle" aria-label="Adı temizle">✕</button>
+            </div>
+          </form>
+
+          <div class="cert-style-row" role="radiogroup" aria-label="Berat kâğıt stili">
+            <span class="cert-style-label">Kâğıt:</span>
+            <div class="filter-pills">
+              <button class="filter-pill is-selected" data-cert-style="parchment" type="button" role="radio" aria-checked="true">El Yazması</button>
+              <button class="filter-pill" data-cert-style="observatory" type="button" role="radio" aria-checked="false">Gece Rasathanesi</button>
+              <button class="filter-pill" data-cert-style="iznik" type="button" role="radio" aria-checked="false">Zümrüt Çini</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cert-canvas-frame">
+          <canvas id="certificateCanvas" class="cert-canvas" width="1600" height="1130" role="img" aria-label="Cezeri Ustalık Beratı önizlemesi"></canvas>
+        </div>
+
+        <p id="certDownloadStatus" class="cert-download-status is-hidden" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="settings-footer cert-footer">
+        <button id="closeCertBtn" class="secondary-ink-btn" type="button">Kapat</button>
+        <button id="certDownloadBtn" class="cert-gold-btn cert-download-cta" type="button">⬇ PNG Olarak İndir</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ROZET KAZANMA BİLDİRİMİ -->
   <div id="achievementToast" class="achievement-toast is-hidden" role="status" aria-live="polite"></div>
 
   <!-- FUAR / KİOSK GERİ SAYIM UYARISI -->
   <div id="kioskToast" class="kiosk-toast is-hidden" role="status" aria-live="polite"></div>
 
-  <script src="qr.js?v=65" defer></script>
-  <script src="app.js?v=65" defer></script>
+  <script src="qr.js?v=66" defer></script>
+  <script src="app.js?v=66" defer></script>
 </body>
 </html>

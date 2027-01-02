@@ -150,6 +150,101 @@
 
   const AXIS_CENTER_Y = 330;
   const AXIS_HALF_SPAN_PX = 254;
+  const CERT_CANVAS_WIDTH = 1600;
+  const CERT_CANVAS_HEIGHT = 1130;
+
+  const CERT_PALETTES = {
+    parchment: {
+      bgTop: '#FCF8EB',
+      bgMid: '#F5EBD4',
+      bgBot: '#EBDAB8',
+      vignette: 'rgba(116, 84, 34, 0.16)',
+      gridLine: 'rgba(138, 104, 48, 0.055)',
+      watermark: 'rgba(156, 116, 43, 0.068)',
+      borderOuter: '#8B6420',
+      borderInner: '#B48A3B',
+      borderHairline: '#CBB27E',
+      accentA: '#1A365D',
+      accentB: '#8B2E24',
+      inkPrimary: '#1D1711',
+      inkSecondary: '#4A3D2E',
+      inkMuted: '#6E5E48',
+      titleColor: '#132744',
+      eyebrowColor: '#7C5819',
+      cardBg: 'rgba(255, 252, 244, 0.78)',
+      cardStroke: '#C1A46B',
+      engravingStroke: '#2D2216',
+      engravingFill: 'rgba(156, 116, 43, 0.15)',
+      engravingAccent: '#1A365D',
+      engravingWater: 'rgba(26, 54, 93, 0.2)',
+      brassLight: '#F2D78B',
+      brassMid: '#C5973C',
+      brassDark: '#7C5717',
+      brassRim: '#52370A',
+      sealInk: '#352307',
+      sealHighlight: '#FFF3C4'
+    },
+    observatory: {
+      bgTop: '#16253B',
+      bgMid: '#101C2F',
+      bgBot: '#0B1321',
+      vignette: 'rgba(3, 6, 12, 0.44)',
+      gridLine: 'rgba(214, 177, 98, 0.055)',
+      watermark: 'rgba(214, 177, 98, 0.075)',
+      borderOuter: '#C8A04B',
+      borderInner: '#E2BF72',
+      borderHairline: '#4A6282',
+      accentA: '#7CB2ED',
+      accentB: '#EC8A7C',
+      inkPrimary: '#F5EDD9',
+      inkSecondary: '#CEC2AA',
+      inkMuted: '#98A8BE',
+      titleColor: '#E9C87B',
+      eyebrowColor: '#D4B060',
+      cardBg: 'rgba(23, 39, 63, 0.82)',
+      cardStroke: '#587192',
+      engravingStroke: '#E6D6B4',
+      engravingFill: 'rgba(208, 168, 84, 0.18)',
+      engravingAccent: '#6DA2DE',
+      engravingWater: 'rgba(90, 142, 201, 0.28)',
+      brassLight: '#F5DC93',
+      brassMid: '#C99D44',
+      brassDark: '#7F5B1A',
+      brassRim: '#4A3208',
+      sealInk: '#2D1D06',
+      sealHighlight: '#FFF4CC'
+    },
+    iznik: {
+      bgTop: '#F6FBF9',
+      bgMid: '#EDF5F1',
+      bgBot: '#DFECE6',
+      vignette: 'rgba(22, 89, 82, 0.13)',
+      gridLine: 'rgba(22, 89, 82, 0.05)',
+      watermark: 'rgba(22, 89, 82, 0.058)',
+      borderOuter: '#165952',
+      borderInner: '#9E782E',
+      borderHairline: '#92B4A8',
+      accentA: '#165952',
+      accentB: '#8B2E24',
+      inkPrimary: '#102421',
+      inkSecondary: '#2D4C47',
+      inkMuted: '#4E6E68',
+      titleColor: '#0E3F3A',
+      eyebrowColor: '#8B6620',
+      cardBg: 'rgba(255, 255, 255, 0.82)',
+      cardStroke: '#8EB1A5',
+      engravingStroke: '#163631',
+      engravingFill: 'rgba(158, 120, 46, 0.15)',
+      engravingAccent: '#165952',
+      engravingWater: 'rgba(22, 89, 82, 0.2)',
+      brassLight: '#F2D78B',
+      brassMid: '#C5973C',
+      brassDark: '#7C5717',
+      brassRim: '#4E350A',
+      sealInk: '#2F1F06',
+      sealHighlight: '#FFF3C4'
+    }
+  };
 
   // questions.json ile otomatik senkronize edilir
   const FALLBACK_QUESTIONS =[
@@ -1134,6 +1229,12 @@
     },
     lastSoloElapsedMs: 0,
     soloScoreSaved: false,
+    certificate: {
+      snapshot: null,
+      customName: '',
+      style: 'parchment',
+      fontsHooked: false
+    },
     autoSimTimer: null,
     victoryTimerId: null,
     gearRotation: 0,
@@ -1424,6 +1525,7 @@
     partInspectorPhysics: document.getElementById('partInspectorPhysics'),
     partInspectorName: document.getElementById('partInspectorName'),
     partInspectorDesc: document.getElementById('partInspectorDesc'),
+    postGameCertBtn: document.getElementById('postGameCertBtn'),
     postGameReplayBtn: document.getElementById('postGameReplayBtn'),
     postGameHomeBtn: document.getElementById('postGameHomeBtn'),
 
@@ -1484,6 +1586,18 @@
     missedSummaryDetails: document.getElementById('missedSummaryDetails'),
     missedSummaryTitle: document.getElementById('missedSummaryTitle'),
     missedSummaryList: document.getElementById('missedSummaryList'),
+    victoryCertBanner: document.getElementById('victoryCertBanner'),
+    victoryCertSub: document.getElementById('victoryCertSub'),
+    victoryCertBtn: document.getElementById('victoryCertBtn'),
+    certificateModal: document.getElementById('certificateModal'),
+    closeCertXBtn: document.getElementById('closeCertXBtn'),
+    closeCertBtn: document.getElementById('closeCertBtn'),
+    certNameForm: document.getElementById('certNameForm'),
+    certRecipientInput: document.getElementById('certRecipientInput'),
+    certClearNameBtn: document.getElementById('certClearNameBtn'),
+    certificateCanvas: document.getElementById('certificateCanvas'),
+    certDownloadBtn: document.getElementById('certDownloadBtn'),
+    certDownloadStatus: document.getElementById('certDownloadStatus'),
     playAgainBtn: document.getElementById('playAgainBtn'),
     victoryHomeBtn: document.getElementById('victoryHomeBtn'),
     inspectBoardBtn: document.getElementById('inspectBoardBtn')
@@ -1995,6 +2109,7 @@
         if (dom.postGameReplayBtn) {
           dom.postGameReplayBtn.textContent = isInspectMode ? 'Oyuna Başla' : 'Tekrar Oyna';
         }
+        syncCertificateEntryPoints();
       }
       return;
     }
@@ -2148,14 +2263,20 @@
       bodyEl.scrollTop = 0;
 
       if (status === STATUS_FINISHED) {
-        statusEl.textContent = uiState.durum.winner === player ? 'KAZANDI ✦' : 'BİTTİ';
+        const isWinner = uiState.durum.winner === player;
+        statusEl.textContent = isWinner ? 'KAZANDI ✦' : 'BİTTİ';
+        const certBtnHtml = isWinner && canIssueCertificate()
+          ? `<button class="cert-gold-btn" type="button" data-split-cert="${player}">📜 Ustalık Beratı</button>`
+          : '';
         bodyEl.innerHTML = `
-          <div class="split-wait-msg"><strong>${uiState.durum.winner === player ? 'Tebrikler!' : 'Düello Bitti'}</strong>Konum: ${formatSigned(pos)}</div>
+          <div class="split-wait-msg"><strong>${isWinner ? 'Tebrikler!' : 'Düello Bitti'}</strong>Konum: ${formatSigned(pos)}</div>
           <div class="split-finish-actions">
+            ${certBtnHtml}
             <button class="primary-brass-btn" type="button" data-split-replay="${player}">Tekrar Oyna</button>
             <button class="secondary-ink-btn" type="button" data-split-inspect="${player}">⚙ Saati İncele</button>
           </div>
         `;
+        bodyEl.querySelector('[data-split-cert]')?.addEventListener('click', (e) => openCertificateModal(e.currentTarget));
         bodyEl.querySelector('[data-split-replay]')?.addEventListener('click', resetGame);
         bodyEl.querySelector('[data-split-inspect]')?.addEventListener('click', () => openInspectMode());
         return;
@@ -2516,6 +2637,7 @@
     stopSoloTimer();
     stopMechSim();
     closeVictoryModal();
+    clearCertificateState();
     setScienceTab('mech');
     resetHydroLab({ silent: true });
 
@@ -2633,7 +2755,9 @@
       saveSoloBestIfBetter(elapsedMs);
       unlockAchievement('solo_architect');
       if (uiState.solo.variant === 'fault') unlockAchievement('fault_fixer');
+      captureCertificateSnapshot();
     } else {
+      clearCertificateState();
       playMechanicalSound('wrong');
     }
 
@@ -2686,6 +2810,7 @@
         dom.soloSaveStatus.textContent = '';
       }
     }
+    syncCertificateEntryPoints();
     renderMissedSummary();
     dom.victoryModal.classList.remove('is-hidden');
     dom.victoryModal.setAttribute('aria-hidden', 'false');
@@ -2820,6 +2945,7 @@
         if (uiState.mode !== 'sim') recordFairGameComplete();
         const finalStage = uiState.buildLevel < BUILD_MAX ? BUILD_MAX : 0;
         uiState.buildLevel = BUILD_MAX;
+        captureCertificateSnapshot();
         renderBuildProgress(finalStage);
         renderClockAxis();
         renderPlayerCards();
@@ -3008,6 +3134,7 @@
       // Kazanan +5 veya -5 hedefine ulaştığında Fil Saati inşası da 6/6 tamamlanır
       const finalStage = uiState.buildLevel < BUILD_MAX ? BUILD_MAX : 0;
       uiState.buildLevel = BUILD_MAX;
+      captureCertificateSnapshot();
       renderBuildProgress(finalStage);
       renderClockAxis();
       renderPlayerCards();
@@ -3124,6 +3251,13 @@
     dom.finalAccuracyB.textContent = calcAccuracy(uiState.stats.B);
     dom.finalLocksB.textContent = `${uiState.stats.B.locks} kez`;
 
+    if (canIssueCertificate()) {
+      if (!uiState.certificate.snapshot) captureCertificateSnapshot();
+    } else {
+      clearCertificateState();
+    }
+    syncCertificateEntryPoints();
+
     renderMissedSummary();
     dom.victoryModal.classList.remove('is-hidden');
     dom.victoryModal.setAttribute('aria-hidden', 'false');
@@ -3149,6 +3283,1348 @@
           targetBtn?.focus();
         }
       }, 20);
+    }
+  }
+
+  /* ==========================================================================
+     CEZERİ USTALIK BERATI (HTML5 Canvas El Yazması & Pirinç Mühürlü PNG)
+     ========================================================================== */
+  function canIssueCertificate() {
+    if (uiState.mode === 'inspect') return false;
+    if (uiState.mode === 'solo') {
+      return uiState.solo.finished === true && uiState.solo.won === true && uiState.buildLevel >= BUILD_MAX;
+    }
+    if (uiState.durum.status !== STATUS_FINISHED || !uiState.durum.winner) return false;
+    if (uiState.mode === 'bot' && uiState.durum.winner !== 'A') return false;
+    if (uiState.mode === 'online' && uiState.online.role && uiState.online.role !== uiState.durum.winner) return false;
+    return true;
+  }
+
+  function sanitizeCertName(raw) {
+    return String(raw || '')
+      .replace(/[\r\n\t\u0000-\u001F\u007F]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 36);
+  }
+
+  function slugifyForFilename(raw) {
+    const trMap = {
+      ç: 'c', Ç: 'c', ğ: 'g', Ğ: 'g', ı: 'i', İ: 'i', I: 'i',
+      ö: 'o', Ö: 'o', ş: 's', Ş: 's', ü: 'u', Ü: 'u'
+    };
+    const ascii = sanitizeCertName(raw)
+      .replace(/[çÇğĞıİIöÖşŞüÜ]/g, (ch) => trMap[ch] || ch)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 32);
+    return ascii;
+  }
+
+  function formatTurkishDate(dateObj) {
+    const d = dateObj instanceof Date && !Number.isNaN(dateObj.getTime()) ? dateObj : new Date();
+    try {
+      return new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+    } catch (_) {
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      return `${dd}.${mm}.${d.getFullYear()}`;
+    }
+  }
+
+  function generateCertificateSerial(dateObj) {
+    const year = (dateObj instanceof Date && !Number.isNaN(dateObj.getTime())) ? dateObj.getFullYear() : 2027;
+    const num = Math.floor(1000 + Math.random() * 9000);
+    return `HYL-${year}-${num}`;
+  }
+
+  function clearCertificateState() {
+    uiState.certificate.snapshot = null;
+    uiState.certificate.customName = '';
+    if (dom.certRecipientInput) dom.certRecipientInput.value = '';
+    if (dom.certClearNameBtn) dom.certClearNameBtn.classList.add('is-hidden');
+    if (dom.certDownloadStatus) {
+      dom.certDownloadStatus.textContent = '';
+      dom.certDownloadStatus.classList.add('is-hidden');
+      dom.certDownloadStatus.classList.remove('is-error');
+    }
+    if (dom.certificateCanvas) {
+      dom.certificateCanvas.setAttribute('aria-label', 'Cezeri Ustalık Beratı önizlemesi');
+      const ctx = dom.certificateCanvas.getContext('2d');
+      if (ctx) ctx.clearRect(0, 0, dom.certificateCanvas.width, dom.certificateCanvas.height);
+    }
+    closeCertificateModal();
+    syncCertificateEntryPoints();
+  }
+
+  function captureCertificateSnapshot() {
+    if (!canIssueCertificate()) {
+      uiState.certificate.snapshot = null;
+      syncCertificateEntryPoints();
+      return null;
+    }
+    const now = new Date();
+    const isSolo = uiState.mode === 'solo';
+    const winner = isSolo ? 'SOLO' : uiState.durum.winner;
+    const winStats = isSolo
+      ? { correct: uiState.solo.correctCount, wrong: uiState.solo.wrongCount, locks: 0 }
+      : { ...(uiState.stats[winner] || { correct: 0, wrong: 0, locks: 0 }) };
+    const defaultName = isSolo
+      ? 'Fil Saati Ustası'
+      : (uiState.mode === 'bot' ? 'Oyuncu A' : `Oyuncu ${winner}`);
+
+    uiState.certificate.snapshot = {
+      mode: uiState.mode,
+      isSolo,
+      soloVariant: uiState.solo.variant,
+      elapsedMs: uiState.lastSoloElapsedMs,
+      remainingMs: uiState.solo.remainingMs,
+      durationSec: uiState.solo.durationSec,
+      faultCount: uiState.solo.faultCount,
+      winner,
+      pos: uiState.durum.pos,
+      winTarget: N,
+      buildLevel: uiState.buildLevel,
+      botLevel: uiState.bot.level,
+      stats: winStats,
+      achievementsCount: uiState.achievements.unlocked.length,
+      achievementsTotal: ACHIEVEMENTS_CATALOG.length,
+      dateText: formatTurkishDate(now),
+      serial: generateCertificateSerial(now),
+      defaultName,
+      accentTone: winner === 'B' ? 'B' : 'A'
+    };
+    syncCertificateEntryPoints();
+    return uiState.certificate.snapshot;
+  }
+
+  function syncCertificateEntryPoints() {
+    const eligible = canIssueCertificate() && Boolean(uiState.certificate.snapshot);
+    if (dom.victoryCertBanner) {
+      dom.victoryCertBanner.classList.toggle('is-hidden', !eligible);
+    }
+    if (dom.victoryCertSub && eligible && uiState.certificate.snapshot) {
+      const snap = uiState.certificate.snapshot;
+      dom.victoryCertSub.textContent = snap.isSolo
+        ? `6/6 inşayı ${formatTimeMs(snap.elapsedMs)} sürede tamamladın — adını yazıp pirinç mühürlü PNG beratını indir.`
+        : `${snap.defaultName} zaferi için pirinç mühürlü el yazması beratını adını ekleyip PNG olarak indir.`;
+    }
+    if (dom.postGameCertBtn) {
+      dom.postGameCertBtn.classList.toggle('is-hidden', !eligible);
+    }
+  }
+
+  function getCertificateFontSet() {
+    const useNormal = uiState.settings.font === 'normal';
+    return {
+      serif: useNormal
+        ? "'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+        : "'Cormorant Garamond', Georgia, 'Times New Roman', serif",
+      sans: "'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      mono: "'IBM Plex Mono', Consolas, monospace"
+    };
+  }
+
+  function drawTrackedText(ctx, text, x, y, tracking, align = 'center') {
+    const chars = Array.from(String(text || ''));
+    if (!chars.length) return;
+    const widths = chars.map((ch) => ctx.measureText(ch).width);
+    const totalWidth = widths.reduce((sum, w) => sum + w, 0) + tracking * Math.max(0, chars.length - 1);
+    let cursorX = x;
+    if (align === 'center') cursorX = x - totalWidth / 2;
+    else if (align === 'right') cursorX = x - totalWidth;
+    const prevAlign = ctx.textAlign;
+    ctx.textAlign = 'left';
+    for (let i = 0; i < chars.length; i += 1) {
+      ctx.fillText(chars[i], cursorX, y);
+      cursorX += widths[i] + tracking;
+    }
+    ctx.textAlign = prevAlign;
+  }
+
+  function fitCertFontSize(ctx, text, maxWidth, startPx, minPx, fontWeight, fontFamily) {
+    let size = startPx;
+    while (size > minPx) {
+      ctx.font = `${fontWeight} ${size}px ${fontFamily}`;
+      if (ctx.measureText(text).width <= maxWidth) return size;
+      size -= 2;
+    }
+    return minPx;
+  }
+
+  function wrapCertLines(ctx, text, maxWidth) {
+    const words = String(text || '').split(/\s+/).filter(Boolean);
+    const lines = [];
+    let current = '';
+    for (let i = 0; i < words.length; i += 1) {
+      const candidate = current ? `${current} ${words[i]}` : words[i];
+      if (ctx.measureText(candidate).width <= maxWidth || !current) {
+        current = candidate;
+      } else {
+        lines.push(current);
+        current = words[i];
+      }
+    }
+    if (current) lines.push(current);
+    return lines;
+  }
+
+  function drawBalancedCitation(ctx, text, cx, startY, maxWidth, lineHeight, fontFamily) {
+    const words = String(text || '').split(/\s+/).filter(Boolean);
+    let fontSize = 21.5;
+    let lines = [];
+    while (fontSize >= 15.5) {
+      ctx.font = `500 ${fontSize}px ${fontFamily}`;
+      lines = wrapCertLines(ctx, text, maxWidth);
+      if (lines.length <= 2) break;
+      fontSize -= 1;
+    }
+    // 2 satırda tek kelimelik yetim satır oluşmasını önlemek için dengeli bölme
+    if (lines.length === 2 && words.length >= 6) {
+      let bestPair = lines;
+      let bestDiff = Infinity;
+      for (let split = 1; split < words.length; split += 1) {
+        const l1 = words.slice(0, split).join(' ');
+        const l2 = words.slice(split).join(' ');
+        const w1 = ctx.measureText(l1).width;
+        const w2 = ctx.measureText(l2).width;
+        if (w1 <= maxWidth && w2 <= maxWidth) {
+          const diff = Math.abs(w1 - w2);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            bestPair = [l1, l2];
+          }
+        }
+      }
+      lines = bestPair;
+    }
+    const yOffset = lines.length === 1 ? lineHeight * 0.45 : 0;
+    lines.forEach((line, idx) => {
+      ctx.fillText(line, cx, startY + yOffset + idx * lineHeight);
+    });
+    return lines;
+  }
+
+  function traceRoundedRect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.closePath();
+  }
+
+  function traceNotchedRect(ctx, x, y, w, h, notch) {
+    ctx.beginPath();
+    ctx.moveTo(x + notch, y);
+    ctx.lineTo(x + w - notch, y);
+    ctx.arc(x + w, y, notch, Math.PI, Math.PI * 0.5, true);
+    ctx.lineTo(x + w, y + h - notch);
+    ctx.arc(x + w, y + h, notch, -Math.PI * 0.5, Math.PI, true);
+    ctx.lineTo(x + notch, y + h);
+    ctx.arc(x, y + h, notch, 0, -Math.PI * 0.5, true);
+    ctx.lineTo(x, y + notch);
+    ctx.arc(x, y, notch, Math.PI * 0.5, 0, true);
+    ctx.closePath();
+  }
+
+  function drawEightPointStar(ctx, cx, cy, rOuter, rInner) {
+    ctx.beginPath();
+    for (let i = 0; i < 16; i += 1) {
+      const ang = (i * Math.PI) / 8 - Math.PI / 2;
+      const rad = i % 2 === 0 ? rOuter : rInner;
+      const px = cx + Math.cos(ang) * rad;
+      const py = cy + Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+
+  function drawCertBackground(ctx, W, H, pal) {
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, pal.bgTop);
+    bgGrad.addColorStop(0.55, pal.bgMid);
+    bgGrad.addColorStop(1, pal.bgBot);
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Kenarlara hafif el yazması vinyet gölgesi
+    const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.32, W / 2, H / 2, W * 0.62);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, pal.vignette);
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    // Deterministik parşömen mikro dokusu (her çizimde aynı, titreşimsiz)
+    ctx.save();
+    ctx.fillStyle = pal.gridLine;
+    let seed = 1206;
+    for (let i = 0; i < 520; i += 1) {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      const px = (seed / 4294967296) * W;
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      const py = (seed / 4294967296) * H;
+      const sz = (i % 3 === 0) ? 1.8 : 1.1;
+      ctx.fillRect(px, py, sz, sz);
+    }
+
+    // İnce mühendislik/usturlap kılavuz çizgileri
+    ctx.strokeStyle = pal.gridLine;
+    ctx.lineWidth = 1;
+    for (let gx = 160; gx < W; gx += 160) {
+      ctx.beginPath();
+      ctx.moveTo(gx, 66);
+      ctx.lineTo(gx, H - 66);
+      ctx.stroke();
+    }
+    for (let gy = 160; gy < H; gy += 160) {
+      ctx.beginPath();
+      ctx.moveTo(66, gy);
+      ctx.lineTo(W - 66, gy);
+      ctx.stroke();
+    }
+
+    // Merkezde çok hafif Artuklu 8 köşeli yıldız & çark filigranı
+    const wx = W / 2;
+    const wy = 450;
+    ctx.strokeStyle = pal.watermark;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(wx, wy, 215, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([6, 8]);
+    ctx.beginPath();
+    ctx.arc(wx, wy, 186, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    drawEightPointStar(ctx, wx, wy, 178, 86);
+    ctx.stroke();
+    drawEightPointStar(ctx, wx, wy, 118, 56);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCertFrame(ctx, W, H, pal, accent) {
+    ctx.save();
+    // Dış ağır pirinç cetvel
+    ctx.strokeStyle = pal.borderOuter;
+    ctx.lineWidth = 3.6;
+    ctx.strokeRect(32, 32, W - 64, H - 64);
+
+    // İkinci ince cetvel
+    ctx.strokeStyle = pal.borderInner;
+    ctx.lineWidth = 1.3;
+    ctx.strokeRect(44, 44, W - 88, H - 88);
+
+    // Cetvel arasına usturlap derece çentikleri
+    ctx.strokeStyle = pal.borderHairline;
+    ctx.lineWidth = 1;
+    for (let tx = 104; tx <= W - 104; tx += 24) {
+      const major = (tx - 104) % 96 === 0;
+      const len = major ? 9 : 5;
+      ctx.beginPath();
+      ctx.moveTo(tx, 44);
+      ctx.lineTo(tx, 44 + len);
+      ctx.moveTo(tx, H - 44);
+      ctx.lineTo(tx, H - 44 - len);
+      ctx.stroke();
+    }
+    for (let ty = 104; ty <= H - 104; ty += 24) {
+      const major = (ty - 104) % 96 === 0;
+      const len = major ? 9 : 5;
+      ctx.beginPath();
+      ctx.moveTo(44, ty);
+      ctx.lineTo(44 + len, ty);
+      ctx.moveTo(W - 44, ty);
+      ctx.lineTo(W - 44 - len, ty);
+      ctx.stroke();
+    }
+
+    // Köşeleri oyulmuş iç el yazması çerçevesi
+    traceNotchedRect(ctx, 64, 64, W - 128, H - 128, 22);
+    ctx.strokeStyle = pal.borderOuter;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 4 Köşe Madalyonu
+    const corners = [
+      [64, 64],
+      [W - 64, 64],
+      [64, H - 64],
+      [W - 64, H - 64]
+    ];
+    corners.forEach(([cx, cy]) => {
+      ctx.fillStyle = pal.bgTop;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = pal.borderOuter;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      drawEightPointStar(ctx, cx, cy, 11, 5.2);
+      ctx.strokeStyle = pal.borderInner;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function drawCertTopEmblem(ctx, cx, cy, pal, accent) {
+    ctx.save();
+    // Yatay inceltilmiş cetvel kanatları
+    ctx.strokeStyle = pal.borderInner;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(220, cy);
+    ctx.lineTo(cx - 56, cy);
+    ctx.moveTo(cx + 56, cy);
+    ctx.lineTo(1380, cy);
+    ctx.stroke();
+
+    ctx.strokeStyle = pal.borderHairline;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(260, cy + 6);
+    ctx.lineTo(cx - 64, cy + 6);
+    ctx.moveTo(cx + 64, cy + 6);
+    ctx.lineTo(1340, cy + 6);
+    ctx.stroke();
+
+    // Kanat uçlarında küçük eşkenar dörtgen süsler
+    [220, cx - 56, cx + 56, 1380].forEach((dx) => {
+      ctx.fillStyle = pal.borderOuter;
+      ctx.beginPath();
+      ctx.moveTo(dx, cy - 4.5);
+      ctx.lineTo(dx + 4.5, cy);
+      ctx.lineTo(dx, cy + 4.5);
+      ctx.lineTo(dx - 4.5, cy);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    // Merkez madalyon
+    ctx.strokeStyle = pal.borderOuter;
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, 29, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = pal.bgTop;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = pal.borderOuter;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    drawEightPointStar(ctx, cx, cy, 17, 7.5);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    ctx.fillStyle = pal.borderOuter;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCertElephantSchematic(ctx, boxX, boxY, boxW, boxH, pal, accent, fontSet) {
+    ctx.save();
+    traceRoundedRect(ctx, boxX, boxY, boxW, boxH, 4);
+    ctx.fillStyle = pal.cardBg;
+    ctx.fill();
+    ctx.strokeStyle = pal.cardStroke;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // İç gravür çerçevesi
+    traceRoundedRect(ctx, boxX + 8, boxY + 8, boxW - 16, boxH - 16, 2);
+    ctx.strokeStyle = pal.borderHairline;
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+
+    const cx = boxX + boxW / 2;
+    ctx.fillStyle = pal.eyebrowColor;
+    ctx.font = `600 13px ${fontSet.mono}`;
+    drawTrackedText(ctx, 'ŞEKİL I · FİL SAATİ', cx, boxY + 30, 1.8, 'center');
+
+    // Çizim alanı merkezi (sy = boxY + 52)
+    const sy = boxY + 52;
+
+    // 1. Anka Kuşu & Hale
+    ctx.strokeStyle = pal.borderInner;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2.5, 2.5]);
+    ctx.beginPath();
+    ctx.arc(cx, sy + 18, 22, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = pal.engravingStroke;
+    ctx.fillStyle = pal.engravingFill;
+    ctx.lineWidth = 1.3;
+    // Kanatlar
+    ctx.beginPath();
+    ctx.moveTo(cx - 4, sy + 20);
+    ctx.quadraticCurveTo(cx - 20, sy + 14, cx - 22, sy + 4);
+    ctx.quadraticCurveTo(cx - 12, sy + 10, cx - 4, sy + 15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(cx + 4, sy + 20);
+    ctx.quadraticCurveTo(cx + 20, sy + 14, cx + 22, sy + 4);
+    ctx.quadraticCurveTo(cx + 12, sy + 10, cx + 4, sy + 15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Kuş gövdesi & başı
+    ctx.fillStyle = pal.engravingAccent;
+    ctx.beginPath();
+    ctx.ellipse(cx, sy + 19, 5.5, 7.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, sy + 10, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // 2. Kubbe & Saat Penceresi
+    ctx.beginPath();
+    ctx.moveTo(cx - 44, sy + 60);
+    ctx.bezierCurveTo(cx - 42, sy + 36, cx - 22, sy + 28, cx, sy + 28);
+    ctx.bezierCurveTo(cx + 22, sy + 28, cx + 42, sy + 36, cx + 44, sy + 60);
+    ctx.closePath();
+    ctx.fillStyle = pal.engravingFill;
+    ctx.fill();
+    ctx.strokeStyle = pal.engravingStroke;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Kubbe kaburgaları
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(cx, sy + 28);
+    ctx.lineTo(cx, sy + 60);
+    ctx.moveTo(cx, sy + 28);
+    ctx.quadraticCurveTo(cx - 18, sy + 38, cx - 20, sy + 60);
+    ctx.moveTo(cx, sy + 28);
+    ctx.quadraticCurveTo(cx + 18, sy + 38, cx + 20, sy + 60);
+    ctx.stroke();
+
+    // Kubbe kornişi
+    ctx.fillStyle = pal.brassMid;
+    ctx.fillRect(cx - 48, sy + 60, 96, 6);
+    ctx.strokeRect(cx - 48, sy + 60, 96, 6);
+
+    // Yarım daire saat delikleri
+    ctx.beginPath();
+    ctx.arc(cx, sy + 78, 22, Math.PI, 0);
+    ctx.closePath();
+    ctx.fillStyle = pal.engravingAccent;
+    ctx.fill();
+    ctx.stroke();
+
+    // 3. Pirinç Kule Sütunları & Gövde
+    ctx.fillStyle = pal.engravingFill;
+    ctx.fillRect(cx - 32, sy + 78, 64, 96);
+    ctx.strokeStyle = pal.borderHairline;
+    ctx.strokeRect(cx - 32, sy + 78, 64, 96);
+
+    ctx.fillStyle = pal.brassMid;
+    ctx.strokeStyle = pal.engravingStroke;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(cx - 40, sy + 66, 8, 110);
+    ctx.strokeRect(cx - 40, sy + 66, 8, 110);
+    ctx.fillRect(cx + 32, sy + 66, 8, 110);
+    ctx.strokeRect(cx + 32, sy + 66, 8, 110);
+
+    // Orta kat kirişi & alt platform
+    ctx.fillRect(cx - 44, sy + 114, 88, 5);
+    ctx.strokeRect(cx - 44, sy + 114, 88, 5);
+    ctx.fillRect(cx - 48, sy + 174, 96, 7);
+    ctx.strokeRect(cx - 48, sy + 174, 96, 7);
+
+    // 4. Dişli Çark & İki Başlı Ejderha Kolları
+    ctx.save();
+    ctx.translate(cx, sy + 96);
+    ctx.strokeStyle = pal.brassDark;
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([3, 2]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 10, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = pal.brassLight;
+    ctx.beginPath();
+    ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Ejderha kolları
+    ctx.strokeStyle = pal.accentB;
+    ctx.lineWidth = 2.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-7, 2);
+    ctx.quadraticCurveTo(-22, 10, -28, -5);
+    ctx.moveTo(7, 2);
+    ctx.quadraticCurveTo(22, 10, 28, -5);
+    ctx.stroke();
+    ctx.fillStyle = pal.brassMid;
+    ctx.beginPath();
+    ctx.arc(-28, -6, 3, 0, Math.PI * 2);
+    ctx.arc(28, -6, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 5. Kâtip Figürü & Dakika Kadranı
+    ctx.strokeStyle = pal.borderOuter;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 2]);
+    ctx.beginPath();
+    ctx.arc(cx, sy + 162, 24, Math.PI, 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = pal.engravingAccent;
+    ctx.strokeStyle = pal.engravingStroke;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(cx - 11, sy + 162);
+    ctx.quadraticCurveTo(cx - 10, sy + 138, cx, sy + 138);
+    ctx.quadraticCurveTo(cx + 10, sy + 138, cx + 11, sy + 162);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Kâtip başı & sarığı
+    ctx.fillStyle = pal.bgTop;
+    ctx.beginPath();
+    ctx.arc(cx, sy + 132, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Kalem çubuğu
+    ctx.strokeStyle = pal.brassDark;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(cx + 6, sy + 148);
+    ctx.lineTo(cx + 24, sy + 140);
+    ctx.stroke();
+
+    // 6. Hint Fili Gövdesi, Su Haznesi, Tarcehar Kâsesi & Mahout
+    ctx.strokeStyle = pal.engravingStroke;
+    ctx.lineWidth = 1.4;
+    // Bacaklar
+    ctx.fillStyle = pal.engravingFill;
+    [
+      [cx - 42, sy + 216, 14, 30],
+      [cx - 22, sy + 220, 12, 26],
+      [cx + 14, sy + 220, 12, 26],
+      [cx + 30, sy + 216, 14, 30]
+    ].forEach(([lx, ly, lw, lh]) => {
+      ctx.fillRect(lx, ly, lw, lh);
+      ctx.strokeRect(lx, ly, lw, lh);
+    });
+
+    // Fil gövdesi
+    ctx.beginPath();
+    ctx.moveTo(cx - 52, sy + 206);
+    ctx.bezierCurveTo(cx - 50, sy + 180, cx - 22, sy + 176, cx + 6, sy + 176);
+    ctx.bezierCurveTo(cx + 36, sy + 176, cx + 54, sy + 188, cx + 54, sy + 208);
+    ctx.bezierCurveTo(cx + 54, sy + 226, cx + 38, sy + 230, cx + 2, sy + 230);
+    ctx.bezierCurveTo(cx - 34, sy + 230, cx - 50, sy + 222, cx - 52, sy + 206);
+    ctx.closePath();
+    ctx.fillStyle = pal.engravingFill;
+    ctx.fill();
+    ctx.stroke();
+
+    // Fil hortumu
+    ctx.beginPath();
+    ctx.moveTo(cx - 46, sy + 194);
+    ctx.bezierCurveTo(cx - 64, sy + 192, cx - 72, sy + 206, cx - 74, sy + 222);
+    ctx.bezierCurveTo(cx - 75, sy + 232, cx - 84, sy + 234, cx - 82, sy + 226);
+    ctx.stroke();
+
+    // Fil kulağı, gözü ve fildişi
+    ctx.beginPath();
+    ctx.moveTo(cx - 42, sy + 194);
+    ctx.quadraticCurveTo(cx - 32, sy + 194, cx - 34, sy + 210);
+    ctx.quadraticCurveTo(cx - 44, sy + 214, cx - 44, sy + 202);
+    ctx.closePath();
+    ctx.fillStyle = pal.cardBg;
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = pal.engravingStroke;
+    ctx.beginPath();
+    ctx.arc(cx - 52, sy + 198, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(cx - 55, sy + 210);
+    ctx.quadraticCurveTo(cx - 68, sy + 214, cx - 75, sy + 206);
+    ctx.quadraticCurveTo(cx - 66, sy + 207, cx - 55, sy + 205);
+    ctx.closePath();
+    ctx.fillStyle = pal.bgTop;
+    ctx.fill();
+    ctx.stroke();
+
+    // Kuyruk
+    ctx.beginPath();
+    ctx.moveTo(cx + 54, sy + 204);
+    ctx.quadraticCurveTo(cx + 64, sy + 214, cx + 60, sy + 232);
+    ctx.stroke();
+
+    // Su haznesi kesit penceresi & Delikli Tarcehar Kâsesi
+    traceRoundedRect(ctx, cx - 26, sy + 186, 52, 34, 2);
+    ctx.fillStyle = pal.bgTop;
+    ctx.fill();
+    ctx.strokeStyle = pal.brassDark;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.fillStyle = pal.engravingWater;
+    ctx.fillRect(cx - 24, sy + 200, 48, 18);
+
+    // Tarcehar bakır kâsesi
+    ctx.fillStyle = pal.brassMid;
+    ctx.strokeStyle = pal.engravingStroke;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx - 10, sy + 198);
+    ctx.lineTo(cx + 10, sy + 198);
+    ctx.quadraticCurveTo(cx + 8, sy + 209, cx, sy + 209);
+    ctx.quadraticCurveTo(cx - 8, sy + 209, cx - 10, sy + 198);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Mahout (Fil Bakıcısı)
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.moveTo(cx - 56, sy + 189);
+    ctx.quadraticCurveTo(cx - 50, sy + 175, cx - 44, sy + 189);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = pal.bgTop;
+    ctx.beginPath();
+    ctx.arc(cx - 50, sy + 173, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = pal.brassDark;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - 54, sy + 180);
+    ctx.lineTo(cx - 65, sy + 172);
+    ctx.stroke();
+
+    // Pirinç kaide tabanı
+    ctx.fillStyle = pal.brassMid;
+    ctx.strokeStyle = pal.engravingStroke;
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(cx - 76, sy + 246, 152, 7);
+    ctx.strokeRect(cx - 76, sy + 246, 152, 7);
+
+    // Alt gravür etiketi
+    ctx.fillStyle = pal.inkMuted;
+    ctx.font = `500 12px ${fontSet.mono}`;
+    drawTrackedText(ctx, '6 / 6 PARÇA · HİYEL ÇİZİMİ', cx, boxY + boxH - 18, 1.5, 'center');
+    ctx.restore();
+  }
+
+  function drawCurvedArcText(ctx, text, cx, cy, radius, centerAngle, charStepRad, bottomArc = false) {
+    const chars = Array.from(String(text || ''));
+    if (!chars.length) return;
+    const totalSpan = (chars.length - 1) * charStepRad;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < chars.length; i += 1) {
+      const offset = -totalSpan / 2 + i * charStepRad;
+      const angle = bottomArc ? centerAngle - offset : centerAngle + offset;
+      ctx.save();
+      ctx.translate(cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius);
+      ctx.rotate(bottomArc ? angle - Math.PI / 2 : angle + Math.PI / 2);
+      ctx.fillText(chars[i], 0, 0);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawCertBrassSeal(ctx, cx, cy, pal, accent, sealBadgeText, fontSet) {
+    ctx.save();
+
+    // Alt kurdele kuyrukları (lapis lacivert veya aşıboyası kırmızı + altın ince şerit)
+    [-1, 1].forEach((dir) => {
+      ctx.save();
+      ctx.translate(cx + dir * 24, cy + 72);
+      ctx.rotate(dir * -0.18);
+      ctx.beginPath();
+      ctx.moveTo(-21, 0);
+      ctx.lineTo(21, 0);
+      ctx.lineTo(21, 108);
+      ctx.lineTo(0, 88);
+      ctx.lineTo(-21, 108);
+      ctx.closePath();
+      ctx.fillStyle = accent;
+      ctx.fill();
+      ctx.strokeStyle = pal.brassMid;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Kurdele iç altın cetvel şeridi
+      ctx.strokeStyle = pal.brassLight;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-14, 6);
+      ctx.lineTo(-14, 96);
+      ctx.moveTo(14, 6);
+      ctx.lineTo(14, 96);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Pirinç mühür dış tırtıklı kabartma gövdesi (28 dişli)
+    const teeth = 28;
+    const rOut = 104;
+    const rIn = 96;
+    ctx.save();
+    ctx.shadowColor = 'rgba(20, 14, 6, 0.28)';
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 6;
+
+    ctx.beginPath();
+    for (let i = 0; i < teeth * 2; i += 1) {
+      const ang = (i * Math.PI) / teeth - Math.PI / 2;
+      const rad = i % 2 === 0 ? rOut : rIn;
+      const px = cx + Math.cos(ang) * rad;
+      const py = cy + Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+
+    const metalGrad = ctx.createRadialGradient(cx - 32, cy - 36, 12, cx, cy, rOut + 10);
+    metalGrad.addColorStop(0, pal.sealHighlight);
+    metalGrad.addColorStop(0.28, pal.brassLight);
+    metalGrad.addColorStop(0.68, pal.brassMid);
+    metalGrad.addColorStop(1, pal.brassDark);
+    ctx.fillStyle = metalGrad;
+    ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = pal.brassRim;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Kabartma halkaları
+    ctx.strokeStyle = pal.sealInk;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 88, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = pal.sealHighlight;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 85, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // İç çember çerçevesi
+    ctx.strokeStyle = pal.sealInk;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 57, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = pal.sealHighlight;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 54, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Dairesel mühür yazısı (Üst yay + Alt yay)
+    ctx.fillStyle = pal.sealInk;
+    ctx.font = `700 12.5px ${fontSet.mono}`;
+    drawCurvedArcText(ctx, 'CEZERİ USTALIK MÜHRÜ', cx, cy, 71.5, -Math.PI / 2, 0.138, false);
+    drawCurvedArcText(ctx, 'KİTÂB-ÜL HİYEL · 1206', cx, cy, 71.5, Math.PI / 2, 0.132, true);
+
+    // Sol ve sağ ayırıcı yıldızlar
+    ctx.font = `700 12px ${fontSet.sans}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('✦', cx - 71.5, cy);
+    ctx.fillText('✦', cx + 71.5, cy);
+
+    // Merkez çark & başarı damgası
+    ctx.strokeStyle = pal.sealInk;
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, 45, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = pal.sealInk;
+    ctx.font = `700 14px ${fontSet.sans}`;
+    ctx.fillText('✦', cx, cy - 26);
+
+    ctx.font = `700 31px ${fontSet.mono}`;
+    ctx.fillText(sealBadgeText, cx, cy + 3);
+
+    ctx.font = `700 11px ${fontSet.mono}`;
+    drawTrackedText(ctx, 'ONAYLI', cx, cy + 29, 2.2, 'center');
+
+    // Mühür altı açıklama
+    ctx.fillStyle = pal.eyebrowColor;
+    ctx.font = `600 13px ${fontSet.mono}`;
+    drawTrackedText(ctx, 'PİRİNÇ USTALIK MÜHRÜ', cx, cy + 202, 1.8, 'center');
+    ctx.restore();
+  }
+
+  function buildCertificateCitation(snap) {
+    if (snap.isSolo) {
+      const elapsedStr = formatTimeMs(snap.elapsedMs);
+      if (snap.soloVariant === 'fault') {
+        return `Solo Arıza Modunda bozulan çarkları onarıp Fil Saatini ${elapsedStr} sürede 6/6 parça ile tamamlayarak "Baş Usta Mekanikçi" unvanına hak kazanmıştır.`;
+      }
+      return `Solo (Süreli) inşa görevinde Fil Saatini ${elapsedStr} sürede 6/6 parça ile tamamlayarak "Fil Saati Mimarı" unvanına hak kazanmıştır.`;
+    }
+    const posStr = formatSigned(snap.pos);
+    if (snap.mode === 'bot') {
+      const botLabel = BOT_CONFIG[snap.botLevel]?.label || "Cezeri'nin Çırağı";
+      return `${botLabel} karşısında ±${snap.winTarget} düellosunu ${posStr} konumunda kazanarak Fil Saatini tamamlamış ve "Fil Saati Baş Ustası" unvanına hak kazanmıştır.`;
+    }
+    if (snap.mode === 'online') {
+      return `Çevrimiçi Düello (±${snap.winTarget}) mücadelesinde ${posStr} hedefine ulaşarak Fil Saatini tamamlamış ve "Hiyel Düello Şampiyonu" unvanına hak kazanmıştır.`;
+    }
+    if (snap.mode === 'split') {
+      return `2 Bölmeli Düello (±${snap.winTarget}) mücadelesinde ${posStr} hedefine ulaşarak Fil Saatini tamamlamış ve "Hiyel Düello Şampiyonu" unvanına hak kazanmıştır.`;
+    }
+    return `2 Kişilik Düello (±${snap.winTarget}) mücadelesinde ${posStr} hedefine ulaşarak Fil Saatini tamamlamış ve "Hiyel Düello Şampiyonu" unvanına hak kazanmıştır.`;
+  }
+
+  function buildCertificateLedgerCells(snap) {
+    const acc = calcAccuracy(snap.stats);
+    const recText = `${snap.stats.correct} / ${snap.stats.wrong} (${acc})`;
+    if (snap.isSolo) {
+      const modeText = snap.soloVariant === 'fault' ? 'Solo · Arıza Modu' : 'Solo (Süreli)';
+      const buildText = snap.soloVariant === 'fault'
+        ? `${snap.buildLevel} / ${BUILD_MAX} · Arıza: ${snap.faultCount}`
+        : `${snap.buildLevel} / ${BUILD_MAX} Parça`;
+      return [
+        { label: 'OYUN MODU', value: modeText },
+        { label: 'TAMAMLAMA SÜRESİ', value: `${formatTimeMs(snap.elapsedMs)} / ${formatTimeMs(snap.durationSec * 1000)}` },
+        { label: 'DOĞRU / YANLIŞ', value: recText },
+        { label: 'İNŞA SEVİYESİ', value: buildText }
+      ];
+    }
+    const modeLabel = snap.mode === 'bot'
+      ? `Bot (${BOT_CONFIG[snap.botLevel]?.label || 'Kalfa'})`
+      : snap.mode === 'online'
+        ? `Çevrimiçi (±${snap.winTarget})`
+        : snap.mode === 'split'
+          ? `2 Bölmeli (±${snap.winTarget})`
+          : `2 Kişilik Düello (±${snap.winTarget})`;
+    const goalTag = snap.winner === 'A' ? 'Kuş Hedefi' : 'Fil Hedefi';
+    return [
+      { label: 'OYUN MODU', value: modeLabel },
+      { label: 'FİNAL KONUM', value: `${formatSigned(snap.pos)} (${goalTag})` },
+      { label: 'DOĞRU / YANLIŞ', value: recText },
+      { label: 'İNŞA SEVİYESİ', value: `${snap.buildLevel} / ${BUILD_MAX} Parça` }
+    ];
+  }
+
+  function drawCertLedger(ctx, x, y, w, h, pal, accent, snap, fontSet) {
+    ctx.save();
+    // Başlık bandı
+    ctx.fillStyle = pal.eyebrowColor;
+    ctx.font = `600 13.5px ${fontSet.mono}`;
+    drawTrackedText(ctx, 'BAŞARI VE İNŞA KAYIT CETVELİ', x + w / 2, y + 18, 2.2, 'center');
+
+    // 2×2 Çizgili Tablo Kutusu
+    const gridY = y + 34;
+    const gridH = 212;
+    const halfW = w / 2;
+    const halfH = gridH / 2;
+
+    traceRoundedRect(ctx, x, gridY, w, gridH, 4);
+    ctx.fillStyle = pal.cardBg;
+    ctx.fill();
+    ctx.strokeStyle = pal.cardStroke;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // İç cetvel ayırıcıları
+    ctx.strokeStyle = pal.borderHairline;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + halfW, gridY + 12);
+    ctx.lineTo(x + halfW, gridY + gridH - 12);
+    ctx.moveTo(x + 14, gridY + halfH);
+    ctx.lineTo(x + w - 14, gridY + halfH);
+    ctx.stroke();
+
+    const cells = buildCertificateLedgerCells(snap);
+    cells.forEach((cell, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const cellCx = x + col * halfW + halfW / 2;
+      const cellTop = gridY + row * halfH;
+
+      ctx.fillStyle = pal.inkMuted;
+      ctx.font = `600 12.5px ${fontSet.mono}`;
+      drawTrackedText(ctx, cell.label, cellCx, cellTop + 36, 1.5, 'center');
+
+      const valSize = fitCertFontSize(ctx, cell.value, halfW - 36, 23, 15, '700', fontSet.sans);
+      ctx.font = `700 ${valSize}px ${fontSet.sans}`;
+      ctx.fillStyle = idx === 1 ? accent : pal.inkPrimary;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(cell.value, cellCx, cellTop + 74);
+    });
+
+    // Alt kültür & rozet şeridi
+    const ribbonY = gridY + gridH + 16;
+    const ribbonH = 44;
+    traceRoundedRect(ctx, x, ribbonY, w, ribbonH, 3);
+    ctx.fillStyle = pal.cardBg;
+    ctx.fill();
+    ctx.strokeStyle = pal.borderHairline;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    ctx.fillStyle = pal.inkSecondary;
+    ctx.font = `600 14px ${fontSet.mono}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const badgeInfo = `5 Medeniyet · 1 Mekanizma   ✦   Cezeri'nin Mührü: ${snap.achievementsCount}/${snap.achievementsTotal} Rozet`;
+    ctx.fillText(badgeInfo, x + w / 2, ribbonY + ribbonH / 2);
+
+    // El-Cezeri vecizesi
+    ctx.fillStyle = pal.inkMuted;
+    ctx.font = `italic 500 17.5px ${fontSet.serif}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(
+      '“Uygulamaya dönüşmeyen her teknik bilim, doğru ile yanlış arasında kalır.” — El-Cezeri',
+      x + w / 2,
+      y + h - 8
+    );
+    ctx.restore();
+  }
+
+  function drawCertFooter(ctx, W, pal, snap, fontSet) {
+    ctx.save();
+    ctx.strokeStyle = pal.borderHairline;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(108, 974);
+    ctx.lineTo(W - 108, 974);
+    ctx.stroke();
+
+    ctx.textBaseline = 'alphabetic';
+
+    // Sol: Tarih
+    ctx.fillStyle = pal.inkMuted;
+    ctx.font = `600 12px ${fontSet.mono}`;
+    drawTrackedText(ctx, 'TARİH', 112, 1002, 1.8, 'left');
+    ctx.fillStyle = pal.inkPrimary;
+    ctx.font = `600 16px ${fontSet.sans}`;
+    ctx.textAlign = 'left';
+    ctx.fillText(snap.dateText, 112, 1026);
+
+    // Merkez: Belge No & Fuar Hatırası
+    ctx.fillStyle = pal.eyebrowColor;
+    ctx.font = `600 13px ${fontSet.mono}`;
+    drawTrackedText(ctx, `BELGE NO: ${snap.serial}`, W / 2, 1002, 1.8, 'center');
+    ctx.fillStyle = pal.inkSecondary;
+    ctx.font = `500 14.5px ${fontSet.sans}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Cezeri Fil Saati Bilgi Düellosu · TÜBİTAK Bilim Fuarı Hatırası', W / 2, 1026);
+
+    // Sağ: Kaynak
+    ctx.fillStyle = pal.inkMuted;
+    ctx.font = `600 12px ${fontSet.mono}`;
+    drawTrackedText(ctx, 'KAYNAK ESER', W - 112, 1002, 1.8, 'right');
+    ctx.fillStyle = pal.inkPrimary;
+    ctx.font = `600 16px ${fontSet.sans}`;
+    ctx.textAlign = 'right';
+    ctx.fillText('Kitâb-ül Hiyel · Artuklu (1206)', W - 112, 1026);
+    ctx.restore();
+  }
+
+  function renderCertificateCanvas() {
+    const canvas = dom.certificateCanvas;
+    const snap = uiState.certificate.snapshot;
+    if (!canvas || !snap) return false;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return false;
+
+    const W = CERT_CANVAS_WIDTH;
+    const H = CERT_CANVAS_HEIGHT;
+    if (canvas.width !== W) canvas.width = W;
+    if (canvas.height !== H) canvas.height = H;
+
+    const pal = CERT_PALETTES[uiState.certificate.style] || CERT_PALETTES.parchment;
+    const accent = snap.accentTone === 'B' ? pal.accentB : pal.accentA;
+    const fontSet = getCertificateFontSet();
+    const displayName = sanitizeCertName(uiState.certificate.customName) || snap.defaultName;
+
+    ctx.clearRect(0, 0, W, H);
+    drawCertBackground(ctx, W, H, pal);
+    drawCertFrame(ctx, W, H, pal, accent);
+    drawCertTopEmblem(ctx, W / 2, 126, pal, accent);
+
+    // Üst Başlık
+    ctx.save();
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = pal.eyebrowColor;
+    ctx.font = `600 16.5px ${fontSet.mono}`;
+    drawTrackedText(ctx, 'EL-CEZERİ · KİTÂB-ÜL HİYEL · 1206 · DİYARBAKIR', W / 2, 182, 3.2, 'center');
+
+    ctx.fillStyle = pal.titleColor;
+    ctx.font = `700 66px ${fontSet.serif}`;
+    drawTrackedText(ctx, 'USTALIK BERATI', W / 2, 246, 5.5, 'center');
+
+    ctx.fillStyle = pal.inkSecondary;
+    ctx.font = `600 17px ${fontSet.sans}`;
+    drawTrackedText(ctx, 'FİL SAATİ BİLGİ DÜELLOSU VE MEKANİK İNŞA BELGESİ', W / 2, 279, 2.8, 'center');
+
+    // Başlık altı ayırıcı ince cetvel
+    ctx.strokeStyle = pal.borderHairline;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(280, 300);
+    ctx.lineTo(W - 280, 300);
+    ctx.stroke();
+
+    // Alıcı İsim Şeridi
+    ctx.fillStyle = pal.inkSecondary;
+    ctx.font = `italic 500 22px ${fontSet.serif}`;
+    ctx.textAlign = 'center';
+    ctx.fillText("İşbu berat, El-Cezeri'nin Fil Saati mekanizmasını üstün başarıyla tamamlayan", W / 2, 344);
+
+    const nameSize = fitCertFontSize(ctx, displayName, 1140, 68, 34, '700', fontSet.serif);
+    ctx.font = `700 ${nameSize}px ${fontSet.serif}`;
+    ctx.fillStyle = accent;
+    ctx.textAlign = 'center';
+    ctx.fillText(displayName, W / 2, 422);
+
+    // İsim altı süslü pirinç alt çizgi
+    ctx.strokeStyle = pal.borderInner;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(370, 448);
+    ctx.lineTo(W / 2 - 22, 448);
+    ctx.moveTo(W / 2 + 22, 448);
+    ctx.lineTo(W - 370, 448);
+    ctx.stroke();
+
+    ctx.fillStyle = pal.borderOuter;
+    ctx.beginPath();
+    ctx.moveTo(W / 2, 441);
+    ctx.lineTo(W / 2 + 7, 448);
+    ctx.lineTo(W / 2, 455);
+    ctx.lineTo(W / 2 - 7, 448);
+    ctx.closePath();
+    ctx.fill();
+
+    // Başarı Açıklaması (dengeli 2 satır, sıfır kelime kesintisi)
+    ctx.fillStyle = pal.inkPrimary;
+    ctx.textAlign = 'center';
+    drawBalancedCitation(ctx, buildCertificateCitation(snap), W / 2, 492, 1180, 32, fontSet.sans);
+
+    // Alt 3 sütun bölümü üst ayırıcı
+    ctx.strokeStyle = pal.borderHairline;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(108, 560);
+    ctx.lineTo(W - 108, 560);
+    ctx.stroke();
+    ctx.restore();
+
+    // Sol: Fil Saati Gravürü | Orta: Başarı Kayıt Cetveli | Sağ: Pirinç Mühür
+    const sealText = snap.isSolo ? `${snap.buildLevel}/${BUILD_MAX}` : formatSigned(snap.pos);
+    drawCertElephantSchematic(ctx, 108, 588, 304, 360, pal, accent, fontSet);
+    drawCertLedger(ctx, 446, 588, 688, 360, pal, accent, snap, fontSet);
+    drawCertBrassSeal(ctx, 1329, 738, pal, accent, sealText, fontSet);
+    drawCertFooter(ctx, W, pal, snap, fontSet);
+
+    // Erişilebilirlik açıklaması
+    canvas.setAttribute(
+      'aria-label',
+      `${displayName} için Cezeri Ustalık Beratı: ${buildCertificateCitation(snap)}`
+    );
+    return true;
+  }
+
+  function setCertificateStyle(styleKey) {
+    const valid = ['parchment', 'observatory', 'iznik'].includes(styleKey) ? styleKey : 'parchment';
+    uiState.certificate.style = valid;
+    document.querySelectorAll('[data-cert-style]').forEach((btn) => {
+      const selected = btn.dataset.certStyle === valid;
+      btn.classList.toggle('is-selected', selected);
+      btn.setAttribute('aria-checked', selected ? 'true' : 'false');
+    });
+    if (uiState.certificate.snapshot) renderCertificateCanvas();
+  }
+
+  function updateCertClearBtnVisibility() {
+    if (!dom.certClearNameBtn || !dom.certRecipientInput) return;
+    dom.certClearNameBtn.classList.toggle('is-hidden', dom.certRecipientInput.value.length === 0);
+  }
+
+  function openCertificateModal(triggerEl = null) {
+    if (!dom.certificateModal || !canIssueCertificate()) return;
+    if (!uiState.certificate.snapshot) captureCertificateSnapshot();
+    if (!uiState.certificate.snapshot) return;
+
+    const explicitTrigger = (triggerEl && typeof triggerEl.focus === 'function') ? triggerEl : null;
+    if (!dom.certificateModal.classList.contains('is-open')) captureModalTrigger(explicitTrigger);
+    stopHydroAnim();
+
+    // Solo modda oyuncu liderlik alanına adını yazdıysa otomatik aktar
+    if (!uiState.certificate.customName && uiState.mode === 'solo' && dom.soloPlayerNameInput?.value) {
+      uiState.certificate.customName = sanitizeCertName(dom.soloPlayerNameInput.value);
+    }
+
+    if (dom.certRecipientInput) {
+      dom.certRecipientInput.value = uiState.certificate.customName;
+      dom.certRecipientInput.placeholder = 'Örn: Zeynep Kaya veya 8/A Ekibi';
+    }
+    updateCertClearBtnVisibility();
+
+    if (dom.certDownloadStatus) {
+      dom.certDownloadStatus.textContent = '';
+      dom.certDownloadStatus.classList.add('is-hidden');
+      dom.certDownloadStatus.classList.remove('is-error');
+    }
+
+    setCertificateStyle(uiState.certificate.style);
+    renderCertificateCanvas();
+
+    if (!uiState.certificate.fontsHooked && document.fonts && document.fonts.ready) {
+      uiState.certificate.fontsHooked = true;
+      document.fonts.ready.then(() => {
+        if (dom.certificateModal?.classList.contains('is-open') && uiState.certificate.snapshot) {
+          renderCertificateCanvas();
+        }
+      }).catch(() => {});
+    }
+
+    const panel = dom.certificateModal.querySelector('.settings-panel');
+    if (panel) panel.scrollTop = 0;
+    dom.certificateModal.classList.add('is-open');
+    dom.certificateModal.setAttribute('aria-hidden', 'false');
+    window.setTimeout(() => {
+      if (dom.certificateModal.classList.contains('is-open')) {
+        dom.certDownloadBtn?.focus();
+      }
+    }, 30);
+  }
+
+  function closeCertificateModal() {
+    if (!dom.certificateModal) return;
+    const wasOpen = dom.certificateModal.classList.contains('is-open');
+    dom.certificateModal.classList.remove('is-open');
+    dom.certificateModal.setAttribute('aria-hidden', 'true');
+    syncHydroAnimLifecycle();
+    if (wasOpen) {
+      restoreModalFocus();
+      if (dom.certificateModal.contains(document.activeElement)) {
+        const fallback = (!dom.victoryModal.classList.contains('is-hidden') && !dom.victoryCertBanner?.classList.contains('is-hidden') && dom.victoryCertBtn)
+          || (!dom.victoryModal.classList.contains('is-hidden') && dom.playAgainBtn)
+          || (!dom.postGameCard?.classList.contains('is-hidden') && !dom.postGameCertBtn?.classList.contains('is-hidden') && dom.postGameCertBtn)
+          || null;
+        if (fallback && typeof fallback.focus === 'function') {
+          try { fallback.focus({ preventScroll: true }); } catch (_) { fallback.focus(); }
+        } else if (document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
+      }
+    }
+  }
+
+  function downloadCertificatePng() {
+    const canvas = dom.certificateCanvas;
+    if (!canvas || !uiState.certificate.snapshot) return;
+    const ok = renderCertificateCanvas();
+    if (!ok) {
+      if (dom.certDownloadStatus) {
+        dom.certDownloadStatus.textContent = '✕ Berat oluşturulamadı, tarayıcınız Canvas çizimini desteklemiyor.';
+        dom.certDownloadStatus.classList.remove('is-hidden');
+        dom.certDownloadStatus.classList.add('is-error');
+      }
+      return;
+    }
+
+    const slug = slugifyForFilename(uiState.certificate.customName);
+    const filename = slug ? `cezeri-ustalik-berati-${slug}.png` : 'cezeri-ustalik-berati.png';
+
+    const triggerLinkDownload = (href, revokeAfter = false) => {
+      const link = document.createElement('a');
+      link.href = href;
+      link.download = filename;
+      link.rel = 'noopener';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      if (revokeAfter) {
+        window.setTimeout(() => {
+          try { URL.revokeObjectURL(href); } catch (_) {}
+        }, 2500);
+      }
+      playMechanicalSound('correct');
+      flashButtonLabel(dom.certDownloadBtn, 'İndirildi ✓', '⬇ PNG Olarak İndir', 1600);
+      if (dom.certDownloadStatus) {
+        dom.certDownloadStatus.textContent = `✓ "${filename}" PNG olarak indirildi!`;
+        dom.certDownloadStatus.classList.remove('is-hidden', 'is-error');
+      }
+    };
+
+    try {
+      if (typeof canvas.toBlob === 'function') {
+        canvas.toBlob((blob) => {
+          if (blob) {
+            const url = URL.createObjectURL(blob);
+            triggerLinkDownload(url, true);
+          } else {
+            triggerLinkDownload(canvas.toDataURL('image/png'), false);
+          }
+        }, 'image/png');
+      } else {
+        triggerLinkDownload(canvas.toDataURL('image/png'), false);
+      }
+    } catch (_) {
+      if (dom.certDownloadStatus) {
+        dom.certDownloadStatus.textContent = '✕ PNG dosyası indirilemedi. Lütfen tekrar deneyin.';
+        dom.certDownloadStatus.classList.remove('is-hidden');
+        dom.certDownloadStatus.classList.add('is-error');
+      }
+      playMechanicalSound('wrong');
     }
   }
 
@@ -3417,6 +4893,7 @@
     if (isFreshMatch) {
       resetJokers();
       stopMechSim();
+      clearCertificateState();
       setScienceTab('mech');
       resetHydroLab({ silent: true });
     } else {
@@ -3430,6 +4907,12 @@
       if (ordered.length) uiState.questions = ordered;
     }
     if (uiState.durum.questionIndex >= uiState.questions.length) uiState.durum.questionIndex = 0;
+
+    if (uiState.durum.status === STATUS_FINISHED && prevStatus !== STATUS_FINISHED) {
+      captureCertificateSnapshot();
+    } else if (uiState.durum.status !== STATUS_FINISHED && uiState.certificate.snapshot) {
+      clearCertificateState();
+    }
 
     renderBuildProgress(uiState.buildLevel > prevBuild ? uiState.buildLevel : 0);
     renderClockAxis();
@@ -3721,8 +5204,10 @@
 
   let lastModalTrigger = null;
 
-  function captureModalTrigger() {
-    const el = document.activeElement;
+  function captureModalTrigger(preferredEl = null) {
+    const el = (preferredEl && typeof preferredEl.focus === 'function')
+      ? preferredEl
+      : document.activeElement;
     if (el && el !== document.body && typeof el.focus === 'function') {
       lastModalTrigger = el;
     }
@@ -3896,6 +5381,7 @@
     closeHowToModal();
     closePhoneQrModal();
     closeAchievementsModal();
+    closeCertificateModal();
     closeVictoryModal();
     stopMechSim();
     uiState.currentRoute = route;
@@ -3959,6 +5445,7 @@
     setScienceTab('mech');
     resetHydroLab({ silent: true });
     closeVictoryModal();
+    clearCertificateState();
     if (uiState.online.status !== 'idle') disconnectOnline(true);
     syncClockSvgMount(false);
     document.body.classList.remove('is-split-active');
@@ -4118,6 +5605,7 @@
     stopBotTurn();
     stopMechSim();
     closeVictoryModal();
+    clearCertificateState();
     setScienceTab('mech');
     resetHydroLab({ silent: true });
     uiState.durum = createInitialDurum();
@@ -4183,6 +5671,7 @@
     stopBotTurn();
     stopSoloTimer();
     closeVictoryModal();
+    clearCertificateState();
     uiState.buildLevel = BUILD_MAX;
     uiState.durum = createInitialDurum();
     setMode('inspect', opts);
@@ -4860,6 +6349,7 @@
     if (dom.howToModal?.classList.contains('is-open')) return false;
     if (dom.phoneQrModal?.classList.contains('is-open')) return false;
     if (dom.achievementsModal?.classList.contains('is-open')) return false;
+    if (dom.certificateModal?.classList.contains('is-open')) return false;
     if (!dom.victoryModal?.classList.contains('is-hidden')) return false;
     return uiState.scienceTab === 'math';
   }
@@ -5444,7 +6934,8 @@
         && !dom.settingsModal.classList.contains('is-open')
         && !(dom.howToModal && dom.howToModal.classList.contains('is-open'))
         && !(dom.phoneQrModal && dom.phoneQrModal.classList.contains('is-open'))
-        && !(dom.achievementsModal && dom.achievementsModal.classList.contains('is-open'));
+        && !(dom.achievementsModal && dom.achievementsModal.classList.contains('is-open'))
+        && !(dom.certificateModal && dom.certificateModal.classList.contains('is-open'));
       if (onHomeView) {
         resetKioskIdle();
         return;
@@ -5470,6 +6961,7 @@
         closeHowToModal();
         closePhoneQrModal();
         closeAchievementsModal();
+        closeCertificateModal();
         showStartScreen('home');
       }
     }, 1000);
@@ -5477,7 +6969,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=65', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=66', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -5721,6 +7213,8 @@
         return;
       }
       uiState.soloScoreSaved = true;
+      const savedCertName = sanitizeCertName(dom.soloPlayerNameInput?.value);
+      if (savedCertName) uiState.certificate.customName = savedCertName;
       dom.soloLeaderboardForm?.classList.add('is-hidden');
       if (dom.soloSaveStatus) {
         dom.soloSaveStatus.textContent = result.rank > 0
@@ -5823,7 +7317,43 @@
     dom.simResolveBlockBtn.addEventListener('click', () => processPlayerAction(null, true));
     dom.simAutoPlayBtn.addEventListener('click', toggleAutoSim);
 
-    // Bitiş modalı
+    // Bitiş modalı & Ustalık Beratı
+    dom.victoryCertBtn?.addEventListener('click', () => openCertificateModal(dom.victoryCertBtn));
+    dom.postGameCertBtn?.addEventListener('click', () => openCertificateModal(dom.postGameCertBtn));
+    dom.closeCertBtn?.addEventListener('click', closeCertificateModal);
+    dom.closeCertXBtn?.addEventListener('click', closeCertificateModal);
+    dom.certificateModal?.addEventListener('click', (e) => { if (e.target === dom.certificateModal) closeCertificateModal(); });
+    dom.certDownloadBtn?.addEventListener('click', downloadCertificatePng);
+    dom.certNameForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      downloadCertificatePng();
+    });
+    dom.certRecipientInput?.addEventListener('input', () => {
+      uiState.certificate.customName = sanitizeCertName(dom.certRecipientInput.value);
+      updateCertClearBtnVisibility();
+      if (dom.certDownloadStatus && !dom.certDownloadStatus.classList.contains('is-hidden')) {
+        dom.certDownloadStatus.textContent = '';
+        dom.certDownloadStatus.classList.add('is-hidden');
+        dom.certDownloadStatus.classList.remove('is-error');
+      }
+      renderCertificateCanvas();
+    });
+    dom.certClearNameBtn?.addEventListener('click', () => {
+      if (dom.certRecipientInput) {
+        dom.certRecipientInput.value = '';
+        dom.certRecipientInput.focus();
+      }
+      uiState.certificate.customName = '';
+      updateCertClearBtnVisibility();
+      renderCertificateCanvas();
+    });
+    document.querySelectorAll('[data-cert-style]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playMechanicalSound('gear');
+        setCertificateStyle(btn.dataset.certStyle);
+      });
+    });
+
     dom.playAgainBtn.addEventListener('click', resetGame);
     dom.inspectBoardBtn.addEventListener('click', () => {
       if (uiState.mode === 'split') openInspectMode();
@@ -5834,6 +7364,15 @@
     // Klavye (capture aşamasında Escape ve modal Tab odak tuzağı yakalanır)
     window.addEventListener('keydown', (e) => {
       const isEsc = e.key === 'Escape' || e.key === 'Esc' || e.code === 'Escape';
+      if (dom.certificateModal && dom.certificateModal.classList.contains('is-open')) {
+        if (isEsc) {
+          e.preventDefault();
+          closeCertificateModal();
+        } else {
+          trapFocusInModal(e, dom.certificateModal);
+        }
+        return;
+      }
       if (dom.achievementsModal && dom.achievementsModal.classList.contains('is-open')) {
         if (isEsc) {
           e.preventDefault();
