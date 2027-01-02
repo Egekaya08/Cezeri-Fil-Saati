@@ -3408,6 +3408,8 @@
     if (isFreshMatch) {
       resetJokers();
       stopMechSim();
+      setScienceTab('mech');
+      resetHydroLab({ silent: true });
     } else {
       uiState.jokers.armedShield = false;
       uiState.jokers.eliminatedIndices = [];
@@ -3426,9 +3428,11 @@
     renderActiveStage();
 
     if (uiState.durum.status === STATUS_FINISHED) {
-      playMechanicalSound('win');
-      clearVictoryTimer();
-      uiState.victoryTimerId = window.setTimeout(openDuelVictoryModal, 280);
+      if (prevStatus !== STATUS_FINISHED) {
+        playMechanicalSound('win');
+        clearVictoryTimer();
+        uiState.victoryTimerId = window.setTimeout(openDuelVictoryModal, 280);
+      }
     } else {
       clearDeltaChips();
       closeVictoryModal();
@@ -5461,7 +5465,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=63', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=64', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
