@@ -1749,6 +1749,12 @@ body {
   animation: urgentPulse 0.9s infinite ease-in-out;
 }
 
+.solo-timer-box.is-penalty-flash {
+  background: var(--cinnabar-soft);
+  border-color: var(--cinnabar);
+  box-shadow: 0 0 0 2px rgba(139, 46, 36, 0.3);
+}
+
 .solo-timer-box.is-paused {
   background: var(--ochre-soft);
   border-color: var(--brass);
@@ -5796,5 +5802,38 @@ body[data-theme="observatory"] input:focus-visible {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* TÜBİTAK Fuar / Jüri Yazdırma Düzeni */
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #141414 !important;
+  }
+
+  .settings-backdrop,
+  .modal-backdrop,
+  .achievement-toast,
+  .kiosk-toast,
+  .utility-actions,
+  .back-menu-btn,
+  .victory-actions,
+  .mech-sim-controls,
+  .hydro-reset-btn,
+  .hydro-play-btn,
+  .hydro-presets-row,
+  .part-quick-pills {
+    display: none !important;
+  }
+
+  .manuscript-page {
+    max-width: 100%;
+    padding: 0;
+  }
+
+  .folio-frame {
+    box-shadow: none;
+    border-color: #6B4D18;
   }
 }

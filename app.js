@@ -2405,12 +2405,13 @@
         solo.lastFaultVisible = showFault;
       }
       if (showFault) {
-        const secLeft = Math.max(1, Math.ceil(solo.faultRemainingMs / 1000));
+        const faultActive = uiState.buildLevel > 0;
+        const secLeft = faultActive ? Math.max(1, Math.ceil(solo.faultRemainingMs / 1000)) : 0;
         if (force || solo.lastFaultSec !== secLeft) {
-          dom.soloFaultBadge.textContent = `⚠ Arıza: ${secLeft} sn`;
+          dom.soloFaultBadge.textContent = faultActive ? `⚠ Arıza: ${secLeft} sn` : '⚠ Arıza: 1. parçada aktif';
           solo.lastFaultSec = secLeft;
         }
-        const faultUrgent = secLeft <= 5;
+        const faultUrgent = faultActive && secLeft <= 5;
         if (force || solo.lastFaultUrgent !== faultUrgent) {
           dom.soloFaultBadge.classList.toggle('is-urgent', faultUrgent);
           solo.lastFaultUrgent = faultUrgent;
@@ -2443,10 +2444,10 @@
     uiState.solo.remainingMs -= deltaMs;
 
     if (uiState.solo.variant === 'fault' && uiState.solo.remainingMs > 0) {
-      uiState.solo.faultRemainingMs -= deltaMs;
-      if (uiState.solo.faultRemainingMs <= 0) {
-        uiState.solo.faultRemainingMs = 15000;
-        if (uiState.buildLevel > 0) {
+      if (uiState.buildLevel > 0) {
+        uiState.solo.faultRemainingMs -= deltaMs;
+        if (uiState.solo.faultRemainingMs <= 0) {
+          uiState.solo.faultRemainingMs = 15000;
           uiState.solo.faultCount += 1;
           uiState.buildLevel = Math.max(0, uiState.buildLevel - 1);
           renderBuildProgress(0);
@@ -2457,6 +2458,8 @@
             dom.soloNoteBanner.textContent = `⚠ Mekanik Arıza (#${uiState.solo.faultCount})! 1 parça gevşedi (${uiState.buildLevel}/${BUILD_MAX}) — hızlıca onar!`;
           }
         }
+      } else {
+        uiState.solo.faultRemainingMs = 15000;
       }
     }
 
@@ -2576,7 +2579,7 @@
       } else {
         playMechanicalSound('wrong');
         uiState.solo.remainingMs = Math.max(0, uiState.solo.remainingMs - 5000);
-        triggerTempClass(dom.soloTimerBox, 'is-urgent', 500);
+        triggerTempClass(dom.soloTimerBox, 'is-penalty-flash', 500);
         if (uiState.settings.eduHints && dom.soloNoteBanner) {
           dom.soloNoteBanner.className = 'solo-note-banner is-bad';
           dom.soloNoteBanner.textContent = `Cezeri'nin Notu (Doğru: ${q.options[dogruId]}): ${q.explanation}`;
@@ -5399,7 +5402,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=58', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=59', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
