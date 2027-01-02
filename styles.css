@@ -1030,6 +1030,9 @@ body {
 }
 
 .question-speak-btn {
+  --speak-pulse-a: var(--lapis-soft);
+  --speak-pulse-b: var(--brass-hairline);
+  --speak-inset: rgba(250, 244, 230, 0.28);
   flex: 0 0 auto;
   width: 36px;
   height: 36px;
@@ -1048,7 +1051,7 @@ body {
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
 }
 
-.question-speak-btn:hover:not(:disabled) {
+.question-speak-btn:hover:not(:disabled):not(.is-speaking):not(.is-unsupported) {
   background: var(--parchment-deep);
   border-color: var(--lapis);
   color: var(--lapis-dark);
@@ -1058,15 +1061,21 @@ body {
   transform: translateY(1px) scale(0.96);
 }
 
-.question-speak-btn.is-speaking {
+.question-speak-btn.is-speaking,
+.question-speak-btn.is-speaking:hover:not(:disabled) {
   background: var(--lapis);
   border-color: var(--lapis-dark);
   color: #FAF4E6;
-  box-shadow: 0 0 0 2px var(--lapis-soft), inset 0 0 0 1px rgba(250, 244, 230, 0.28);
+  box-shadow: 0 0 0 2px var(--speak-pulse-a), inset 0 0 0 1px var(--speak-inset);
   animation: speakBrassPulse 1.6s ease-in-out infinite;
 }
 
-.question-speak-btn.is-unsupported {
+.question-speak-btn.is-speaking:hover:not(:disabled) {
+  background: var(--lapis-dark);
+}
+
+.question-speak-btn.is-unsupported,
+.question-speak-btn.is-unsupported:hover:not(:disabled) {
   border-color: var(--cinnabar-border);
   background: var(--cinnabar-soft);
   color: var(--cinnabar-dark);
@@ -1074,10 +1083,10 @@ body {
 
 @keyframes speakBrassPulse {
   0%, 100% {
-    box-shadow: 0 0 0 2px var(--lapis-soft), inset 0 0 0 1px rgba(250, 244, 230, 0.28);
+    box-shadow: 0 0 0 2px var(--speak-pulse-a), inset 0 0 0 1px var(--speak-inset);
   }
   50% {
-    box-shadow: 0 0 0 4px var(--brass-hairline), inset 0 0 0 1px rgba(250, 244, 230, 0.45);
+    box-shadow: 0 0 0 4px var(--speak-pulse-b), inset 0 0 0 1px var(--speak-inset);
   }
 }
 
@@ -2352,8 +2361,9 @@ body {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
+  padding-inline-end: 2px;
   flex-shrink: 0;
 }
 
@@ -2372,8 +2382,8 @@ body {
 
 .split-speak-btn {
   flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   display: inline-flex;
   align-items: center;
@@ -2382,23 +2392,32 @@ body {
   border: 1px solid var(--brass);
   background: var(--parchment-page);
   color: var(--brass-dark);
-  font-size: 0.84rem;
+  font-size: 0.92rem;
   line-height: 1;
   cursor: pointer;
+  box-shadow: inset 0 0 0 1px var(--parchment-card);
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+}
+
+.split-speak-btn:hover:not(:disabled):not(.is-speaking):not(.is-unsupported) {
+  background: var(--parchment-deep);
+  border-color: var(--lapis);
+  color: var(--lapis-dark);
 }
 
 .split-speak-btn:active:not(:disabled) {
   transform: scale(0.94);
 }
 
-.split-speak-btn.is-speaking {
+.split-speak-btn.is-speaking,
+.split-speak-btn.is-speaking:hover:not(:disabled) {
   background: var(--lapis);
   border-color: var(--lapis-dark);
   color: #FAF4E6;
 }
 
-.split-speak-btn.is-unsupported {
+.split-speak-btn.is-unsupported,
+.split-speak-btn.is-unsupported:hover:not(:disabled) {
   border-color: var(--cinnabar-border);
   background: var(--cinnabar-soft);
   color: var(--cinnabar-dark);
@@ -4781,26 +4800,48 @@ body[data-theme="observatory"] .pill-streak {
 
 body[data-theme="observatory"] .question-speak-btn,
 body[data-theme="observatory"] .split-speak-btn {
+  --speak-pulse-a: rgba(223, 186, 105, 0.28);
+  --speak-pulse-b: rgba(223, 186, 105, 0.52);
+  --speak-inset: rgba(16, 26, 40, 0.25);
   background: var(--parchment-page);
   border-color: var(--brass);
   color: var(--brass-bright);
   box-shadow: inset 0 0 0 2px var(--parchment-card);
 }
 
-body[data-theme="observatory"] .question-speak-btn:hover:not(:disabled),
-body[data-theme="observatory"] .split-speak-btn:hover:not(:disabled) {
+body[data-theme="observatory"] .question-speak-btn:hover:not(:disabled):not(.is-speaking):not(.is-unsupported),
+body[data-theme="observatory"] .split-speak-btn:hover:not(:disabled):not(.is-speaking):not(.is-unsupported) {
   background: #243857;
   border-color: var(--brass-bright);
   color: var(--ink-primary);
 }
 
 body[data-theme="observatory"] .question-speak-btn.is-speaking,
+body[data-theme="observatory"] .question-speak-btn.is-speaking:hover:not(:disabled),
 body[data-theme="observatory"] .split-speak-btn.is-speaking,
-body[data-theme="observatory"] #mechSimSpeakBtn.is-speaking {
+body[data-theme="observatory"] .split-speak-btn.is-speaking:hover:not(:disabled),
+body[data-theme="observatory"] #mechSimSpeakBtn.is-speaking,
+body[data-theme="observatory"] #mechSimSpeakBtn.is-speaking:hover:not(:disabled) {
   background: var(--brass);
   border-color: var(--brass-bright);
   color: #101A28;
   box-shadow: 0 0 0 2px rgba(223, 186, 105, 0.28);
+}
+
+body[data-theme="observatory"] .question-speak-btn.is-speaking:hover:not(:disabled),
+body[data-theme="observatory"] .split-speak-btn.is-speaking:hover:not(:disabled),
+body[data-theme="observatory"] #mechSimSpeakBtn.is-speaking:hover:not(:disabled) {
+  background: var(--brass-bright);
+}
+
+body[data-theme="observatory"] .question-speak-btn.is-unsupported,
+body[data-theme="observatory"] .question-speak-btn.is-unsupported:hover:not(:disabled),
+body[data-theme="observatory"] .split-speak-btn.is-unsupported,
+body[data-theme="observatory"] .split-speak-btn.is-unsupported:hover:not(:disabled) {
+  background: var(--cinnabar-soft);
+  border-color: var(--cinnabar-border);
+  color: var(--cinnabar-dark);
+  box-shadow: none;
 }
 
 /* Cezeri'nin Mührü: Rozetler Penceresi */

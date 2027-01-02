@@ -1252,8 +1252,11 @@
     speechSource: null, // 'mech' | 'question' | 'split' | null
     speechToken: 0,
     speechQuestionKey: '',
+    speechStartedAt: 0,
+    speechWatchdogId: null,
     activeUtterance: null,
     speakUnsupportedTimer: null,
+    speakUnsupportedSavedNote: null,
     displayedQuestion: null,
     preferredTrVoice: null,
     achievements: {
@@ -5878,7 +5881,10 @@
     if (uiState.mode === 'solo') { startSoloRun(); return; }
     if (uiState.mode === 'online' && uiState.online.status === 'connected') {
       if (uiState.online.role === 'A') { resetMatchStateOnly(); broadcastOnlineSync(); }
-      else sendOnlineMessage({ type: 'REQUEST_RESET' });
+      else {
+        stopSpeechNarration();
+        sendOnlineMessage({ type: 'REQUEST_RESET' });
+      }
       return;
     }
     resetMatchStateOnly();
@@ -6211,24 +6217,50 @@
     }
   }
 
+  function isSpeechSynthesisSupported() {
+    try {
+      return typeof window !== 'undefined'
+        && Boolean(window.speechSynthesis)
+        && typeof window.speechSynthesis.speak === 'function'
+        && typeof window.SpeechSynthesisUtterance === 'function';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function clearSpeechWatchdog() {
+    if (uiState.speechWatchdogId) {
+      window.clearInterval(uiState.speechWatchdogId);
+      uiState.speechWatchdogId = null;
+    }
+  }
+
   function clearSpeakUnsupportedFlash() {
     if (uiState.speakUnsupportedTimer) {
       window.clearTimeout(uiState.speakUnsupportedTimer);
       uiState.speakUnsupportedTimer = null;
     }
+    if (uiState.speakUnsupportedSavedNote !== null
+      && dom.inlineStatusNote
+      && dom.inlineStatusNote.textContent === 'Tarayıcınız sesli okumayı desteklemiyor') {
+      dom.inlineStatusNote.textContent = uiState.speakUnsupportedSavedNote;
+    }
+    uiState.speakUnsupportedSavedNote = null;
     dom.questionSpeakBtn?.classList.remove('is-unsupported');
     getActiveSplitSpeakBtn()?.classList.remove('is-unsupported');
   }
 
   function stopSpeechNarration() {
+    clearSpeechWatchdog();
     clearSpeakUnsupportedFlash();
     uiState.speechToken += 1;
     uiState.speechActive = false;
     uiState.speechSource = null;
     uiState.speechQuestionKey = '';
+    uiState.speechStartedAt = 0;
     uiState.activeUtterance = null;
     try {
-      if ('speechSynthesis' in window && typeof window.speechSynthesis.cancel === 'function') {
+      if (typeof window !== 'undefined' && window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
         window.speechSynthesis.cancel();
       }
     } catch (_) {}
@@ -6237,9 +6269,10 @@
 
   function refreshPreferredTrVoice() {
     try {
-      if (!('speechSynthesis' in window) || typeof window.speechSynthesis.getVoices !== 'function') return null;
+      if (typeof window === 'undefined' || !window.speechSynthesis || typeof window.speechSynthesis.getVoices !== 'function') return null;
       const voices = window.speechSynthesis.getVoices() || [];
-      const exact = voices.find((v) => v && /^tr[-_]TR$/i.test(v.lang));
+      const exactLocal = voices.find((v) => v && v.localService && /^tr[-_]TR$/i.test(v.lang));
+      const exact = exactLocal || voices.find((v) => v && /^tr[-_]TR$/i.test(v.lang));
       const anyTr = exact || voices.find((v) => v && /^tr\b/i.test(v.lang));
       if (anyTr) uiState.preferredTrVoice = anyTr;
       return uiState.preferredTrVoice;
@@ -6258,32 +6291,49 @@
         let s = line
           .replace(/[⚙⚡✓✕⛨✦❖🔒🔓⚠📜⏱]/gu, ' ')
           .replace(/\(\?\)/g, '')
+          .replace(/\(\s*[△▲○●□■]\s*\)/g, '')
           .replace(/△/g, ', beyaz üçgen, ')
           .replace(/▲/g, ', siyah üçgen, ')
           .replace(/○/g, ', beyaz daire, ')
           .replace(/●/g, ', siyah daire, ')
           .replace(/□/g, ', beyaz kare, ')
           .replace(/■/g, ', siyah kare, ')
+          .replace(/\b0(\d{2,})\b/g, (_, rest) => `0, ${rest.split('').join(', ')}`)
           .replace(/\b3gen\b/gi, 'üçgen')
           .replace(/\b4gen\b/gi, 'dörtgen')
           .replace(/\b5gen\b/gi, 'beşgen')
           .replace(/\b6gen\b/gi, 'altıgen')
+          .replace(/²/g, ' karesi')
+          .replace(/³/g, ' küpü')
           .replace(/(\d)\s*×\s*(\d)/g, '$1 çarpı $2')
           .replace(/×/g, ' çarpı ')
+          .replace(/\s*÷\s*/g, ' bölü ')
+          .replace(/\s*⇒\s*/g, ', dolayısıyla ')
+          .replace(/\s*≡\s*/g, ' denktir ')
+          .replace(/\s*≥\s*/g, ' büyük eşittir ')
+          .replace(/\s*≤\s*/g, ' küçük eşittir ')
+          .replace(/\s*>\s*/g, ' büyüktür ')
+          .replace(/\s*<\s*/g, ' küçüktür ')
           .replace(/−\s*(\d)/g, ' eksi $1')
           .replace(/−/g, ' eksi ')
           .replace(/\+\s*(\d)/g, ' artı $1')
-          .replace(/\s+\+\s+/g, ' artı ')
+          .replace(/\s*\+\s*/g, ' artı ')
           .replace(/\s*=\s*/g, ' eşittir ')
           .replace(/°/g, ' derece')
+          .replace(/\s*&\s*/g, ' ve ')
           .replace(/\s*→\s*/g, ', ')
           .replace(/\s*\|\s*/g, ', ')
-          .replace(/\s+[–—]\s+/g, ', ')
+          .replace(/\s+[-–—]\s+/g, ', ')
+          .replace(/([A-Za-zÇĞİÖŞÜçğıöşüÂÎÛâîû])–([A-Za-zÇĞİÖŞÜçğıöşüÂÎÛâîû])/g, '$1, $2')
+          .replace(/([A-Za-zÇĞİÖŞÜçğıöşüÂÎÛâîû])\s*\/\s*([A-Za-zÇĞİÖŞÜçğıöşüÂÎÛâîû])/g, '$1, $2')
           .replace(/(^|[\s,(])\?(?=[\s.,;)]|$)/g, '$1soru işareti')
+          .replace(/(["'(])\s*,\s*/g, '$1')
+          .replace(/\s*,\s*(["')\.?!:;])/g, '$1')
+          .replace(/\(\s+/g, '(')
+          .replace(/\s+\)/g, ')')
           .replace(/,\s*,+/g, ', ')
           .replace(/^,\s*/, '')
           .replace(/,\s*$/, '')
-          .replace(/,\s*([.?!:;])/g, '$1')
           .replace(/\s+,/g, ',')
           .replace(/\s{2,}/g, ' ')
           .trim();
@@ -6313,7 +6363,7 @@
 
   function getCurrentQuestionSpeechKey(q) {
     if (!q) return '';
-    return `${uiState.mode}:${uiState.durum.questionIndex}:${q.id || ''}`;
+    return `${uiState.mode}:${uiState.turnNumber}:${uiState.durum.activePlayer}:${uiState.forcingLock ? 1 : 0}:${uiState.durum.questionIndex}:${q.id || ''}`;
   }
 
   function flashQuestionSpeechUnsupported(btn) {
@@ -6322,30 +6372,38 @@
       window.clearTimeout(uiState.speakUnsupportedTimer);
       uiState.speakUnsupportedTimer = null;
     }
+    const msg = 'Tarayıcınız sesli okumayı desteklemiyor';
     const iconEl = btn.querySelector('span') || btn;
     btn.classList.add('is-unsupported');
-    btn.title = 'Tarayıcınız sesli okumayı desteklemiyor';
-    btn.setAttribute('aria-label', 'Tarayıcınız sesli okumayı desteklemiyor');
+    btn.title = msg;
+    btn.setAttribute('aria-label', msg);
     iconEl.textContent = '🔇';
-    const prevNote = dom.inlineStatusNote?.textContent || '';
     const canFlashNote = btn === dom.questionSpeakBtn
       && dom.inlineStatusNote
       && !dom.questionContentWrap.classList.contains('is-hidden');
-    if (canFlashNote) dom.inlineStatusNote.textContent = 'Tarayıcınız sesli okumayı desteklemiyor';
+    if (canFlashNote) {
+      if (uiState.speakUnsupportedSavedNote === null && dom.inlineStatusNote.textContent !== msg) {
+        uiState.speakUnsupportedSavedNote = dom.inlineStatusNote.textContent || '';
+      }
+      dom.inlineStatusNote.textContent = msg;
+    }
     uiState.speakUnsupportedTimer = window.setTimeout(() => {
       uiState.speakUnsupportedTimer = null;
       btn.classList.remove('is-unsupported');
-      updateSpeakButtonUI();
-      if (canFlashNote && dom.inlineStatusNote && dom.inlineStatusNote.textContent === 'Tarayıcınız sesli okumayı desteklemiyor') {
-        dom.inlineStatusNote.textContent = prevNote;
+      if (uiState.speakUnsupportedSavedNote !== null
+        && dom.inlineStatusNote
+        && dom.inlineStatusNote.textContent === msg) {
+        dom.inlineStatusNote.textContent = uiState.speakUnsupportedSavedNote;
       }
+      uiState.speakUnsupportedSavedNote = null;
+      updateSpeakButtonUI();
     }, 1800);
   }
 
   function speakTurkishText(text, source, opts = {}) {
     const cleanText = String(text || '').trim();
     if (!cleanText) return false;
-    if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') {
+    if (!isSpeechSynthesisSupported()) {
       if (source === 'mech') {
         flashButtonLabel(dom.mechSimSpeakBtn, 'Ses Desteklenmiyor', '🔊 Sesli Anlat', 1400);
       } else {
@@ -6353,13 +6411,16 @@
       }
       return false;
     }
+    clearSpeechWatchdog();
+    clearSpeakUnsupportedFlash();
     const token = ++uiState.speechToken;
     try {
-      if (typeof window.speechSynthesis.cancel === 'function') {
-        window.speechSynthesis.cancel();
+      const synth = window.speechSynthesis;
+      if (typeof synth.cancel === 'function') {
+        synth.cancel();
       }
-      if (window.speechSynthesis.paused && typeof window.speechSynthesis.resume === 'function') {
-        window.speechSynthesis.resume();
+      if (synth.paused && typeof synth.resume === 'function') {
+        synth.resume();
       }
       const utter = new window.SpeechSynthesisUtterance(cleanText);
       utter.lang = 'tr-TR';
@@ -6369,13 +6430,22 @@
       const trVoice = uiState.preferredTrVoice || refreshPreferredTrVoice();
       if (trVoice) utter.voice = trVoice;
 
+      let utteranceStarted = false;
+      let quietTicks = 0;
       const finish = () => {
         if (uiState.speechToken !== token) return;
+        clearSpeechWatchdog();
         uiState.speechActive = false;
         uiState.speechSource = null;
         uiState.speechQuestionKey = '';
+        uiState.speechStartedAt = 0;
         uiState.activeUtterance = null;
         updateSpeakButtonUI();
+      };
+      utter.onstart = () => {
+        if (uiState.speechToken !== token) return;
+        utteranceStarted = true;
+        quietTicks = 0;
       };
       utter.onend = finish;
       utter.onerror = finish;
@@ -6383,15 +6453,37 @@
       uiState.speechActive = true;
       uiState.speechSource = source;
       uiState.speechQuestionKey = opts.questionKey || '';
+      uiState.speechStartedAt = Date.now();
       uiState.activeUtterance = utter;
       updateSpeakButtonUI();
-      window.speechSynthesis.speak(utter);
+      synth.speak(utter);
+
+      // Bazı Chromium/Android tarayıcılarında uzun okumalarda onend atlanırsa düğmeyi kilitten kurtar
+      uiState.speechWatchdogId = window.setInterval(() => {
+        if (uiState.speechToken !== token || !uiState.speechActive) {
+          clearSpeechWatchdog();
+          return;
+        }
+        const elapsed = Date.now() - uiState.speechStartedAt;
+        if (elapsed > 120000) {
+          finish();
+          return;
+        }
+        if (utteranceStarted && !synth.speaking && !synth.pending) {
+          quietTicks += 1;
+          if (quietTicks >= 2) finish();
+        } else {
+          quietTicks = 0;
+        }
+      }, 700);
       return true;
     } catch (_) {
       if (uiState.speechToken === token) {
+        clearSpeechWatchdog();
         uiState.speechActive = false;
         uiState.speechSource = null;
         uiState.speechQuestionKey = '';
+        uiState.speechStartedAt = 0;
         uiState.activeUtterance = null;
         updateSpeakButtonUI();
       }
@@ -6408,8 +6500,8 @@
     if (!info) return;
     // Otomatik simülatör açıksa sesli anlatımın bölünmemesi için duraklat
     pauseMechSimAuto();
-    const text = `Adım ${uiState.mechSim.step + 1}. ${info.physics}. ${info.title}. ${info.desc}`;
-    speakTurkishText(text, 'mech', { rate: 0.98 });
+    const raw = `Adım ${uiState.mechSim.step + 1}. ${info.physics}. ${info.title}. ${info.desc}`;
+    speakTurkishText(formatTextForTurkishSpeech(raw), 'mech', { rate: 0.98 });
   }
 
   function toggleQuestionSpeech(source = 'question', triggerBtn = null) {
@@ -6421,7 +6513,7 @@
     if (cleanSource === 'question' && dom.questionContentWrap?.classList.contains('is-hidden')) return;
     if (cleanSource === 'split' && uiState.mode !== 'split') return;
     if (uiState.mode === 'inspect') return;
-    if (uiState.mode === 'solo' && (!uiState.solo.running || uiState.solo.finished)) return;
+    if (uiState.mode === 'solo' && (!uiState.solo.running || uiState.solo.finished || uiState.solo.paused)) return;
     if (uiState.mode !== 'solo' && uiState.durum.status !== STATUS_PLAYING) return;
 
     const q = cleanSource === 'split'
@@ -7309,6 +7401,14 @@
         resetKioskIdle();
         return;
       }
+      // Ziyaretçi soruyu sesli dinlerken Fuar geri sayımı yarıda kesmesin (üst sınır: 90 sn)
+      const speechInProgress = uiState.speechActive
+        && uiState.speechStartedAt > 0
+        && (Date.now() - uiState.speechStartedAt) < 90000
+        && typeof window !== 'undefined'
+        && Boolean(window.speechSynthesis)
+        && (window.speechSynthesis.speaking || window.speechSynthesis.pending);
+      if (speechInProgress) return;
       uiState.kiosk.idleSec += 1;
       const remaining = KIOSK_TIMEOUT_SEC - uiState.kiosk.idleSec;
       if (remaining <= 10 && remaining > 0 && dom.kioskToast) {
@@ -7338,7 +7438,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=68', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=69', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -7810,7 +7910,7 @@
       }
       if (document.activeElement === dom.onlineRoomInput || document.activeElement === dom.soloPlayerNameInput) return;
       const active = document.activeElement;
-      if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')) return;
+      if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable)) return;
       // Odaktaki başka bir butonda (Ana Menü, Sıfırla vb.) Enter/Boşluk o butonun kendi işlevini çalıştırsın
       const isActivationKey = e.key === 'Enter' || e.key === ' ';
       if (isActivationKey && active && active.tagName === 'BUTTON'
