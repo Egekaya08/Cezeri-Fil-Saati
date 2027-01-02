@@ -2669,13 +2669,22 @@
     dom.soloFinalRemaining.textContent = formatTimeMs(uiState.solo.remainingMs);
     dom.soloFinalRecord.textContent = `${uiState.solo.correctCount} / ${uiState.solo.wrongCount}`;
     dom.soloFinalBest.textContent = loadSoloBestText();
+    const lbNow = won ? loadLeaderboard() : [];
+    const safeElapsedMs = Math.max(1000, Number(elapsedMs) || 1000);
+    const qualifiesTop5 = won && (lbNow.length < 5 || safeElapsedMs < lbNow[4].elapsedMs);
     if (dom.soloLeaderboardForm) {
-      dom.soloLeaderboardForm.classList.toggle('is-hidden', !won || uiState.soloScoreSaved);
+      dom.soloLeaderboardForm.classList.toggle('is-hidden', !qualifiesTop5 || uiState.soloScoreSaved);
       if (dom.soloPlayerNameInput) dom.soloPlayerNameInput.value = '';
     }
     if (dom.soloSaveStatus) {
-      dom.soloSaveStatus.classList.add('is-hidden');
-      dom.soloSaveStatus.textContent = '';
+      if (won && !qualifiesTop5 && !uiState.soloScoreSaved && lbNow[4]) {
+        dom.soloSaveStatus.textContent = `İlk 5 için #5 süresi (${formatTimeMs(lbNow[4].elapsedMs)}) geçilmeli — tekrar dene!`;
+        dom.soloSaveStatus.classList.remove('is-hidden', 'is-error');
+      } else {
+        dom.soloSaveStatus.classList.add('is-hidden');
+        dom.soloSaveStatus.classList.remove('is-error');
+        dom.soloSaveStatus.textContent = '';
+      }
     }
     renderMissedSummary();
     dom.victoryModal.classList.remove('is-hidden');
@@ -2684,7 +2693,7 @@
     if (plate) plate.scrollTop = 0;
     window.setTimeout(() => {
       if (dom.victoryModal.classList.contains('is-hidden')) return;
-      if (won && !uiState.soloScoreSaved && dom.soloPlayerNameInput) dom.soloPlayerNameInput.focus();
+      if (qualifiesTop5 && !uiState.soloScoreSaved && dom.soloPlayerNameInput) dom.soloPlayerNameInput.focus();
       else dom.playAgainBtn?.focus();
     }, 30);
   }
@@ -5303,9 +5312,12 @@
     });
     list.sort((a, b) => a.elapsedMs - b.elapsedMs);
     const top5 = list.slice(0, 5);
-    try { window.localStorage.setItem(LEADERBOARD_STORAGE_KEY, JSON.stringify(top5)); } catch (_) {}
-    renderHomeLeaderboard();
-    return { ok: true, list: top5 };
+    const rank = top5.findIndex((e) => normalizeLeaderboardNameKey(e.name) === targetKey) + 1;
+    if (rank > 0) {
+      try { window.localStorage.setItem(LEADERBOARD_STORAGE_KEY, JSON.stringify(top5)); } catch (_) {}
+      renderHomeLeaderboard();
+    }
+    return { ok: true, list: top5, rank, cutoffMs: top5[4]?.elapsedMs || 0 };
   }
 
   function renderHomeLeaderboard() {
@@ -5465,7 +5477,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=64', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=65', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -5711,7 +5723,9 @@
       uiState.soloScoreSaved = true;
       dom.soloLeaderboardForm?.classList.add('is-hidden');
       if (dom.soloSaveStatus) {
-        dom.soloSaveStatus.textContent = '✓ Günün Ustaları listesine kaydedildi!';
+        dom.soloSaveStatus.textContent = result.rank > 0
+          ? `✓ Günün Ustaları listesine #${result.rank}. sıradan kaydedildi!`
+          : `İlk 5 için #5 süresi (${formatTimeMs(result.cutoffMs)}) geçilmeli — tekrar dene!`;
         dom.soloSaveStatus.classList.remove('is-hidden', 'is-error');
       }
       playMechanicalSound('correct');
