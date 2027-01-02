@@ -2124,6 +2124,8 @@
     dom.blockedTurnBox.classList.add('is-hidden');
     dom.onlineWaitGate.classList.add('is-hidden');
     dom.postGameCard?.classList.add('is-hidden');
+    dom.feedbackBox.classList.add('is-hidden');
+    dom.feedbackBox.classList.remove('feedback-correct', 'feedback-wrong');
     dom.questionContentWrap.classList.remove('is-hidden');
 
     // Oyun bittiyse veya doğrudan "Fil Saatini İncele" modundaysa inceleme + simülatör kartını göster
@@ -2226,6 +2228,9 @@
     const q = AktifSoru(uiState.durum, uiState.questions);
     if (!q) {
       uiState.displayedQuestion = null;
+      if (uiState.speechActive && uiState.speechSource === 'question') {
+        stopSpeechNarration();
+      }
       return;
     }
     uiState.displayedQuestion = q;
@@ -2288,8 +2293,6 @@
     dom.optionsList.replaceChildren(optFrag);
 
     renderJokerBar();
-    dom.feedbackBox.classList.add('is-hidden');
-    dom.feedbackBox.classList.remove('feedback-correct', 'feedback-wrong');
     updateSpeakButtonUI();
 
     if (uiState.mode === 'bot' && status === STATUS_PLAYING && activePlayer === 'B') {
@@ -2864,6 +2867,7 @@
   }
 
   function openSoloResultModal(won, elapsedMs) {
+    stopSpeechNarration();
     closeSettingsModal();
     dom.finalAxisBar.classList.add('is-hidden');
     dom.finalComparisonGrid.classList.add('is-hidden');
@@ -3287,6 +3291,7 @@
   }
 
   function openDuelVictoryModal() {
+    stopSpeechNarration();
     closeSettingsModal();
     dom.finalAxisBar.classList.remove('is-hidden');
     dom.finalComparisonGrid.classList.remove('is-hidden');
@@ -6513,6 +6518,7 @@
     if (cleanSource === 'question' && dom.questionContentWrap?.classList.contains('is-hidden')) return;
     if (cleanSource === 'split' && uiState.mode !== 'split') return;
     if (uiState.mode === 'inspect') return;
+    if (uiState.mode === 'online' && uiState.online.status !== 'connected') return;
     if (uiState.mode === 'solo' && (!uiState.solo.running || uiState.solo.finished || uiState.solo.paused)) return;
     if (uiState.mode !== 'solo' && uiState.durum.status !== STATUS_PLAYING) return;
 
@@ -7438,7 +7444,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=69', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=70', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
