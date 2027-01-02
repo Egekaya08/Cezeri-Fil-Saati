@@ -2690,7 +2690,15 @@
 
     if (wasForcingLock) {
       // ⚡ Kilidi Zorla Riski: Doğru → kilidi kır +1 ilerle; Yanlış → kilidi aç ama rakip yönüne −1 gerile!
-      if (answeredQuestion && answeredQuestion.id) uiState.usedQuestionIds.add(answeredQuestion.id);
+      if (!answeredQuestion) {
+        durum.blocked[oyuncu] = false;
+        durum.activePlayer = rakip;
+        renderPlayerCards();
+        renderActiveStage();
+        renderSplitArena();
+        return;
+      }
+      if (answeredQuestion.id) uiState.usedQuestionIds.add(answeredQuestion.id);
       const dogruId = answeredQuestion.dogruId !== undefined ? answeredQuestion.dogruId : answeredQuestion.correctIndex;
       const forceRight = secenekId === dogruId;
       durum.blocked[oyuncu] = false;
@@ -2724,6 +2732,8 @@
           newlyBuilt = uiState.buildLevel;
         }
         uiState.gearRotation += (oyuncu === 'A' ? 60 : -60);
+        triggerTempClass(dom.clockStage, oyuncu === 'A' ? 'is-pulsing-up' : 'is-pulsing-down', 460);
+        triggerTempClass(oyuncu === 'A' ? dom.cardB : dom.cardA, 'is-regressed', 620);
         showDeltaChip(oyuncu === 'A' ? dom.deltaFlashA : dom.deltaFlashB, '⚡ +1', 'is-advance');
         showDeltaChip(oyuncu === 'A' ? dom.deltaFlashB : dom.deltaFlashA, '−1', 'is-regress');
         uiState.inlineStatus = `⚡ ${actorLabel} kilidi kırdı (+1)!`;
@@ -2743,6 +2753,8 @@
         if (oyuncu === 'A') durum.pos = Math.max(-N, durum.pos - 1);
         else durum.pos = Math.min(N, durum.pos + 1);
         uiState.gearRotation += (oyuncu === 'A' ? -45 : 45);
+        triggerTempClass(dom.clockStage, oyuncu === 'A' ? 'is-pulsing-down' : 'is-pulsing-up', 460);
+        triggerTempClass(oyuncu === 'A' ? dom.cardA : dom.cardB, 'is-regressed', 620);
         showDeltaChip(oyuncu === 'A' ? dom.deltaFlashA : dom.deltaFlashB, '⚡ −1 Gerileme', 'is-regress');
         showDeltaChip(oyuncu === 'A' ? dom.deltaFlashB : dom.deltaFlashA, '+1', 'is-advance');
         uiState.inlineStatus = `⚡ ${actorLabel} kilidi kıramadı (−1 geriledi)!`;
@@ -2811,7 +2823,9 @@
       uiState.streaks[oyuncu] = 0;
       clearDeltaChips();
       triggerTempClass(oyuncu === 'A' ? dom.cardA : dom.cardB, 'is-block-triggered', 560);
-      uiState.inlineStatus = `Oyuncu ${oyuncu} kilidi açıldı → Sıra ${durum.activePlayer}`;
+      const unlockActor = (uiState.mode === 'bot' && oyuncu === 'B') ? "Cezeri'nin Çırağı" : `Oyuncu ${oyuncu}`;
+      const nextActor = (uiState.mode === 'bot' && durum.activePlayer === 'B') ? "Cezeri'nin Çırağı" : `Oyuncu ${durum.activePlayer}`;
+      uiState.inlineStatus = `${unlockActor} kilidi açıldı → Sıra ${nextActor}`;
       uiState.splitFeedback = { player: oyuncu, text: '🔓 Kilit Açıldı · Sıra Devredildi', good: true };
       uiState.turnNumber += 1;
       applyPendingSabotageForActivePlayer();
@@ -3066,10 +3080,17 @@
     window.setTimeout(() => dom.playAgainBtn?.focus(), 30);
   }
 
-  function closeVictoryModal() {
+  function closeVictoryModal(opts = {}) {
+    const wasVisible = !dom.victoryModal.classList.contains('is-hidden');
     clearVictoryTimer();
     dom.victoryModal.classList.add('is-hidden');
     syncHydroAnimLifecycle();
+    if (wasVisible && opts.focusPostGame && dom.postGameCard && !dom.postGameCard.classList.contains('is-hidden')) {
+      const targetBtn = (dom.mechSimStartBtn && !dom.mechSimStartBtn.classList.contains('is-hidden'))
+        ? dom.mechSimStartBtn
+        : dom.postGameReplayBtn;
+      window.setTimeout(() => targetBtn?.focus(), 20);
+    }
   }
 
   /* ==========================================================================
@@ -3081,16 +3102,23 @@
     if (typeof window.Peer !== 'undefined') return Promise.resolve(true);
     if (peerJsLoadPromise) return peerJsLoadPromise;
     peerJsLoadPromise = new Promise((resolve) => {
+      let settled = false;
       const script = document.createElement('script');
       script.src = PEERJS_CDN_URL;
       script.async = true;
       const done = (ok) => {
-        if (!ok) peerJsLoadPromise = null;
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        if (!ok) {
+          peerJsLoadPromise = null;
+          script.remove();
+        }
         resolve(ok);
       };
       const timer = window.setTimeout(() => done(false), 9000);
-      script.onload = () => { window.clearTimeout(timer); done(typeof window.Peer !== 'undefined'); };
-      script.onerror = () => { window.clearTimeout(timer); done(false); };
+      script.onload = () => done(typeof window.Peer !== 'undefined');
+      script.onerror = () => done(false);
       document.head.appendChild(script);
     });
     return peerJsLoadPromise;
@@ -5371,7 +5399,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=57', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=58', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -5719,9 +5747,9 @@
     dom.playAgainBtn.addEventListener('click', resetGame);
     dom.inspectBoardBtn.addEventListener('click', () => {
       if (uiState.mode === 'split') openInspectMode();
-      else closeVictoryModal();
+      else closeVictoryModal({ focusPostGame: true });
     });
-    dom.victoryModal.addEventListener('click', (e) => { if (e.target === dom.victoryModal) closeVictoryModal(); });
+    dom.victoryModal.addEventListener('click', (e) => { if (e.target === dom.victoryModal) closeVictoryModal({ focusPostGame: true }); });
 
     // Klavye (capture aşamasında Escape ve modal Tab odak tuzağı yakalanır)
     window.addEventListener('keydown', (e) => {
@@ -5766,7 +5794,7 @@
       if (!dom.victoryModal.classList.contains('is-hidden')) {
         if (isEsc) {
           e.preventDefault();
-          closeVictoryModal();
+          closeVictoryModal({ focusPostGame: true });
         } else {
           trapFocusInModal(e, dom.victoryModal);
         }
