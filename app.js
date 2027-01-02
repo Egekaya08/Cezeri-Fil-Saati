@@ -2660,6 +2660,7 @@
     }
     renderMissedSummary();
     dom.victoryModal.classList.remove('is-hidden');
+    dom.victoryModal.setAttribute('aria-hidden', 'false');
     const plate = dom.victoryModal.querySelector('.victory-plate');
     if (plate) plate.scrollTop = 0;
     window.setTimeout(() => {
@@ -3041,20 +3042,38 @@
 
     const { winner, pos } = uiState.durum;
     const isA = winner === 'A';
+    const isOnline = uiState.mode === 'online' && Boolean(uiState.online.role);
+    const isBot = uiState.mode === 'bot';
 
-    dom.victoryEyebrow.textContent = uiState.mode === 'bot' ? "BOT DÜELLOSU TAMAMLANDI" : 'DÜELLO TAMAMLANDI';
+    dom.victoryEyebrow.textContent = isBot
+      ? 'BOT DÜELLOSU TAMAMLANDI'
+      : isOnline
+        ? 'ÇEVRİMİÇİ DÜELLO TAMAMLANDI'
+        : 'DÜELLO TAMAMLANDI';
     dom.victoryCrest.textContent = isA ? '✦' : '❖';
     dom.victoryCrest.className = `victory-crest ${isA ? '' : 'winner-b'}`;
-    dom.victoryTitle.textContent = (uiState.mode === 'bot' && !isA)
+    dom.victoryTitle.textContent = (isBot && !isA)
       ? "Cezeri'nin Çırağı Kazandı!"
-      : `Oyuncu ${winner} Kazandı!`;
+      : isOnline
+        ? (uiState.online.role === winner ? `Tebrikler, Kazandın! (Oyuncu ${winner})` : `Rakip Kazandı! (Oyuncu ${winner})`)
+        : `Oyuncu ${winner} Kazandı!`;
     dom.victoryTitle.className = `victory-title ${isA ? '' : 'winner-b'}`;
     dom.victorySubtitle.textContent = `Son konum: ${formatSigned(pos)} · Fil Saati: ${uiState.buildLevel}/${BUILD_MAX} parça`;
 
     if (dom.finalAxisEndB) dom.finalAxisEndB.textContent = `−${N} Fil (B)`;
     if (dom.finalAxisEndA) dom.finalAxisEndA.textContent = `+${N} Kuş (A)`;
-    if (dom.finalCardTitleA) dom.finalCardTitleA.textContent = uiState.mode === 'bot' ? `Oyuncu A — Sen (+${N})` : `Oyuncu A (+${N})`;
-    if (dom.finalCardTitleB) dom.finalCardTitleB.textContent = uiState.mode === 'bot' ? `Cezeri'nin Çırağı (−${N})` : `Oyuncu B (−${N})`;
+    if (dom.finalCardTitleA) {
+      dom.finalCardTitleA.textContent = (isBot || (isOnline && uiState.online.role === 'A'))
+        ? `Oyuncu A — Sen (+${N})`
+        : `Oyuncu A (+${N})`;
+    }
+    if (dom.finalCardTitleB) {
+      dom.finalCardTitleB.textContent = isBot
+        ? `Cezeri'nin Çırağı (−${N})`
+        : (isOnline && uiState.online.role === 'B')
+          ? `Oyuncu B — Sen (−${N})`
+          : `Oyuncu B (−${N})`;
+    }
 
     dom.finalAxisMarker.style.left = `${((pos + N) / (2 * N)) * 100}%`;
     dom.finalAxisMarker.textContent = formatSigned(pos);
@@ -3078,6 +3097,7 @@
 
     renderMissedSummary();
     dom.victoryModal.classList.remove('is-hidden');
+    dom.victoryModal.setAttribute('aria-hidden', 'false');
     const plate = dom.victoryModal.querySelector('.victory-plate');
     if (plate) plate.scrollTop = 0;
     window.setTimeout(() => dom.playAgainBtn?.focus(), 30);
@@ -3087,6 +3107,7 @@
     const wasVisible = !dom.victoryModal.classList.contains('is-hidden');
     clearVictoryTimer();
     dom.victoryModal.classList.add('is-hidden');
+    dom.victoryModal.setAttribute('aria-hidden', 'true');
     syncHydroAnimLifecycle();
     if (wasVisible && opts.focusPostGame && dom.postGameCard && !dom.postGameCard.classList.contains('is-hidden')) {
       const targetBtn = (dom.mechSimStartBtn && !dom.mechSimStartBtn.classList.contains('is-hidden'))
@@ -5402,7 +5423,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=59', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=60', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;

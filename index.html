@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=59">
+  <link rel="stylesheet" href="styles.css?v=60">
 </head>
 <body>
   <noscript>
@@ -512,7 +512,7 @@
               <div class="online-box">
                 <span class="online-box-label">Odaya Katıl (Oyuncu B)</span>
                 <div class="online-join-row">
-                  <input id="onlineRoomInput" class="room-input" type="text" placeholder="CEZ-4829" maxlength="160" autocomplete="off">
+                  <input id="onlineRoomInput" class="room-input" type="text" placeholder="CEZ-4829" aria-label="Çevrimiçi oda kodu veya davet bağlantısı" maxlength="160" autocomplete="off">
                   <button id="onlineJoinBtn" class="secondary-ink-btn" type="button">Katıl</button>
                 </div>
               </div>
@@ -1018,7 +1018,7 @@
   </div>
 
   <!-- BİTİŞ EKRANI -->
-  <div id="victoryModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+  <div id="victoryModal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="victoryTitle" aria-hidden="true">
     <div class="victory-plate">
       <div class="victory-seal-top">
         <span id="victoryEyebrow" class="eyebrow-tag">OYUN TAMAMLANDI</span>
@@ -1073,10 +1073,10 @@
           <li><span>En İyi Rekor</span><strong id="soloFinalBest">00:42</strong></li>
         </ul>
         <form id="soloLeaderboardForm" class="solo-lb-form is-hidden">
-          <input id="soloPlayerNameInput" class="room-input" type="text" placeholder="Adın veya rumuzun (Günün Ustaları)" maxlength="22" autocomplete="off">
+          <input id="soloPlayerNameInput" class="room-input" type="text" placeholder="Adın veya rumuzun (Günün Ustaları)" aria-label="Günün Ustaları için ad veya rumuz" maxlength="22" autocomplete="off">
           <button id="soloSaveScoreBtn" class="primary-brass-btn" type="button">Listeye Kaydet</button>
         </form>
-        <p id="soloSaveStatus" class="solo-save-status is-hidden"></p>
+        <p id="soloSaveStatus" class="solo-save-status is-hidden" role="status" aria-live="polite"></p>
       </div>
 
       <!-- Oyun Sonu "Neleri Öğrendin / Kaçırdın?" Açılır Özeti -->
@@ -1167,8 +1167,8 @@
               <button id="settingsTestSoundBtn" class="icon-btn" type="button">♪ Test Et</button>
             </div>
             <div class="sound-volume-row">
-              <span>Seviye</span>
-              <input id="settingsVolumeSlider" class="brass-range" type="range" min="0" max="100" step="5" value="80">
+              <label for="settingsVolumeSlider">Seviye</label>
+              <input id="settingsVolumeSlider" class="brass-range" type="range" min="0" max="100" step="5" value="80" aria-label="Oyun ses seviyesi">
               <strong id="settingsVolumeValue" class="volume-pct">%80</strong>
             </div>
           </div>
@@ -1191,7 +1191,7 @@
             <div id="clearLbConfirmBox" class="clear-lb-confirm is-hidden" role="alert">
               <span id="clearLbConfirmText" class="clear-lb-text">Günün Ustaları listesini sıfırlamak istiyor musunuz?</span>
               <div class="clear-lb-actions">
-                <input id="clearLbPinInput" class="room-input clear-lb-pin is-hidden" type="password" inputmode="numeric" maxlength="6" placeholder="Fuar kodu (1206)" autocomplete="off">
+                <input id="clearLbPinInput" class="room-input clear-lb-pin is-hidden" type="password" inputmode="numeric" maxlength="6" placeholder="Fuar kodu (1206)" aria-label="Fuar yetkili onay kodu" autocomplete="off">
                 <button id="clearLbConfirmBtn" class="primary-brass-btn" type="button">Onayla</button>
                 <button id="clearLbCancelBtn" class="icon-btn" type="button">İptal</button>
               </div>
@@ -1298,7 +1298,7 @@
   <!-- FUAR / KİOSK GERİ SAYIM UYARISI -->
   <div id="kioskToast" class="kiosk-toast is-hidden" role="status" aria-live="polite"></div>
 
-  <script src="qr.js?v=59" defer></script>
-  <script src="app.js?v=59" defer></script>
+  <script src="qr.js?v=60" defer></script>
+  <script src="app.js?v=60" defer></script>
 </body>
 </html>
