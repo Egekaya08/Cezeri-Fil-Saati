@@ -1977,7 +1977,11 @@
             ? (uiState.solo.won ? 'Fil Saati Tamamlandı!' : 'Süre Doldu')
             : (uiState.mode === 'bot' && uiState.durum.winner === 'B'
               ? "Cezeri'nin Çırağı Kazandı!"
-              : `Oyuncu ${uiState.durum.winner} Kazandı!`);
+              : (uiState.mode === 'online' && uiState.online.role
+                ? (uiState.online.role === uiState.durum.winner
+                  ? `Tebrikler, Kazandın! (Oyuncu ${uiState.durum.winner})`
+                  : `Rakip Kazandı! (Oyuncu ${uiState.durum.winner})`)
+                : `Oyuncu ${uiState.durum.winner} Kazandı!`));
         dom.postGameDesc.textContent = isInspectMode
           ? 'Yarım saatlik mekanizmayı adım adım çalıştırın veya soldaki saat çizimindeki parçalara dokunarak görevlerini inceleyin.'
           : isSoloOver
@@ -5423,7 +5427,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=60', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=61', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -5870,6 +5874,8 @@
   }
 
   async function init() {
+    const fontsLink = document.getElementById('googleFontsLink');
+    if (fontsLink && fontsLink.sheet) fontsLink.media = 'all';
     loadSettings();
     loadAchievements();
     loadFairStats();
