@@ -5861,12 +5861,18 @@ body[data-theme="observatory"] .hydro-ruler-needle {
 
 .cert-panel {
   max-width: 740px;
+  padding: 16px 20px 14px;
+}
+
+.cert-panel .settings-header {
+  padding-bottom: 10px;
+  margin-bottom: 10px;
 }
 
 .cert-body {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .cert-controls-card {
@@ -5874,8 +5880,8 @@ body[data-theme="observatory"] .hydro-ruler-needle {
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 10px 14px;
-  padding: 11px 12px;
+  gap: 8px 14px;
+  padding: 10px 12px;
   background: var(--parchment-card);
   border: 1px solid var(--brass-rule);
   border-radius: var(--radius-sm);
@@ -5941,7 +5947,7 @@ body[data-theme="observatory"] .hydro-ruler-needle {
 
 .cert-canvas-frame {
   position: relative;
-  padding: 8px;
+  padding: 7px;
   background: var(--parchment-deep);
   border: 1px solid var(--brass-rule);
   border-radius: var(--radius-sm);
@@ -5950,12 +5956,15 @@ body[data-theme="observatory"] .hydro-ruler-needle {
 
 .cert-canvas {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
+  max-height: min(50dvh, 450px);
   height: auto;
+  margin: 0 auto;
   aspect-ratio: 1600 / 1130;
   border-radius: 2px;
   box-shadow: 0 4px 16px rgba(20, 15, 8, 0.18);
-  background: #F7F1E3;
+  background: var(--parchment-page);
 }
 
 .cert-download-status {
@@ -5977,8 +5986,8 @@ body[data-theme="observatory"] .hydro-ruler-needle {
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 14px;
-  padding-top: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
   border-top: 1px solid var(--brass-hairline);
 }
 
@@ -6048,6 +6057,11 @@ body[data-theme="observatory"] .cert-canvas-frame {
 
   .cert-canvas-frame {
     padding: 5px;
+  }
+
+  .cert-canvas {
+    width: 100%;
+    max-height: none;
   }
 
   .cert-footer {

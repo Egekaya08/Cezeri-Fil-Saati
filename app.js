@@ -166,6 +166,8 @@
       borderHairline: '#CBB27E',
       accentA: '#1A365D',
       accentB: '#8B2E24',
+      ribbonA: '#1A365D',
+      ribbonB: '#8B2E24',
       inkPrimary: '#1D1711',
       inkSecondary: '#4A3D2E',
       inkMuted: '#6E5E48',
@@ -196,6 +198,8 @@
       borderHairline: '#4A6282',
       accentA: '#7CB2ED',
       accentB: '#EC8A7C',
+      ribbonA: '#1E4473',
+      ribbonB: '#8A2E25',
       inkPrimary: '#F5EDD9',
       inkSecondary: '#CEC2AA',
       inkMuted: '#98A8BE',
@@ -226,6 +230,8 @@
       borderHairline: '#92B4A8',
       accentA: '#165952',
       accentB: '#8B2E24',
+      ribbonA: '#165952',
+      ribbonB: '#8B2E24',
       inkPrimary: '#102421',
       inkSecondary: '#2D4C47',
       inkMuted: '#4E6E68',
@@ -243,6 +249,38 @@
       brassRim: '#4E350A',
       sealInk: '#2F1F06',
       sealHighlight: '#FFF3C4'
+    },
+    ink: {
+      bgTop: '#FCFBF8',
+      bgMid: '#F4F3EE',
+      bgBot: '#E8E6DF',
+      vignette: 'rgba(20, 20, 20, 0.12)',
+      gridLine: 'rgba(34, 44, 58, 0.05)',
+      watermark: 'rgba(34, 44, 58, 0.06)',
+      borderOuter: '#222C3A',
+      borderInner: '#7E6334',
+      borderHairline: '#B8B1A3',
+      accentA: '#222C3A',
+      accentB: '#7A2820',
+      ribbonA: '#222C3A',
+      ribbonB: '#7A2820',
+      inkPrimary: '#141414',
+      inkSecondary: '#3A3A3A',
+      inkMuted: '#5E5E5E',
+      titleColor: '#11161E',
+      eyebrowColor: '#5C4620',
+      cardBg: 'rgba(255, 255, 255, 0.86)',
+      cardStroke: '#B5AEA0',
+      engravingStroke: '#1A1A1A',
+      engravingFill: 'rgba(126, 99, 52, 0.12)',
+      engravingAccent: '#222C3A',
+      engravingWater: 'rgba(34, 44, 58, 0.16)',
+      brassLight: '#EDD592',
+      brassMid: '#B99242',
+      brassDark: '#6E5019',
+      brassRim: '#3F2D0C',
+      sealInk: '#261B07',
+      sealHighlight: '#FFF4CC'
     }
   };
 
@@ -1232,7 +1270,10 @@
     certificate: {
       snapshot: null,
       customName: '',
+      nameTouchedByUser: false,
       style: 'parchment',
+      userPickedStyle: false,
+      exporting: false,
       fontsHooked: false
     },
     autoSimTimer: null,
@@ -3296,7 +3337,7 @@
     }
     if (uiState.durum.status !== STATUS_FINISHED || !uiState.durum.winner) return false;
     if (uiState.mode === 'bot' && uiState.durum.winner !== 'A') return false;
-    if (uiState.mode === 'online' && uiState.online.role && uiState.online.role !== uiState.durum.winner) return false;
+    if (uiState.mode === 'online' && uiState.online.role !== uiState.durum.winner) return false;
     return true;
   }
 
@@ -3342,6 +3383,10 @@
   function clearCertificateState() {
     uiState.certificate.snapshot = null;
     uiState.certificate.customName = '';
+    uiState.certificate.nameTouchedByUser = false;
+    uiState.certificate.userPickedStyle = false;
+    uiState.certificate.exporting = false;
+    uiState.certificate.style = CERT_PALETTES[uiState.settings.theme] ? uiState.settings.theme : 'parchment';
     if (dom.certRecipientInput) dom.certRecipientInput.value = '';
     if (dom.certClearNameBtn) dom.certClearNameBtn.classList.add('is-hidden');
     if (dom.certDownloadStatus) {
@@ -3448,7 +3493,7 @@
     while (size > minPx) {
       ctx.font = `${fontWeight} ${size}px ${fontFamily}`;
       if (ctx.measureText(text).width <= maxWidth) return size;
-      size -= 2;
+      size -= size > 32 ? 2 : 1;
     }
     return minPx;
   }
@@ -4072,7 +4117,7 @@
     ctx.restore();
   }
 
-  function drawCertBrassSeal(ctx, cx, cy, pal, accent, sealBadgeText, fontSet) {
+  function drawCertBrassSeal(ctx, cx, cy, pal, ribbonColor, sealBadgeText, fontSet) {
     ctx.save();
 
     // Alt kurdele kuyrukları (lapis lacivert veya aşıboyası kırmızı + altın ince şerit)
@@ -4087,7 +4132,7 @@
       ctx.lineTo(0, 88);
       ctx.lineTo(-21, 108);
       ctx.closePath();
-      ctx.fillStyle = accent;
+      ctx.fillStyle = ribbonColor;
       ctx.fill();
       ctx.strokeStyle = pal.brassMid;
       ctx.lineWidth = 1.6;
@@ -4298,12 +4343,12 @@
       ctx.font = `600 12.5px ${fontSet.mono}`;
       drawTrackedText(ctx, cell.label, cellCx, cellTop + 36, 1.5, 'center');
 
-      const valSize = fitCertFontSize(ctx, cell.value, halfW - 36, 23, 15, '700', fontSet.sans);
+      const valSize = fitCertFontSize(ctx, cell.value, halfW - 36, 23, 13, '700', fontSet.sans);
       ctx.font = `700 ${valSize}px ${fontSet.sans}`;
       ctx.fillStyle = idx === 1 ? accent : pal.inkPrimary;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
-      ctx.fillText(cell.value, cellCx, cellTop + 74);
+      ctx.fillText(cell.value, cellCx, cellTop + 74, halfW - 28);
     });
 
     // Alt kültür & rozet şeridi
@@ -4316,23 +4361,22 @@
     ctx.lineWidth = 1.1;
     ctx.stroke();
 
+    const badgeInfo = `5 Medeniyet · 1 Mekanizma   ✦   Cezeri'nin Mührü: ${snap.achievementsCount}/${snap.achievementsTotal} Rozet`;
+    const badgeSize = fitCertFontSize(ctx, badgeInfo, w - 28, 14, 10.5, '600', fontSet.mono);
     ctx.fillStyle = pal.inkSecondary;
-    ctx.font = `600 14px ${fontSet.mono}`;
+    ctx.font = `600 ${badgeSize}px ${fontSet.mono}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const badgeInfo = `5 Medeniyet · 1 Mekanizma   ✦   Cezeri'nin Mührü: ${snap.achievementsCount}/${snap.achievementsTotal} Rozet`;
-    ctx.fillText(badgeInfo, x + w / 2, ribbonY + ribbonH / 2);
+    ctx.fillText(badgeInfo, x + w / 2, ribbonY + ribbonH / 2, w - 24);
 
     // El-Cezeri vecizesi
+    const quoteText = '“Uygulamaya dönüşmeyen her teknik bilim, doğru ile yanlış arasında kalır.” — El-Cezeri';
+    const quoteSize = fitCertFontSize(ctx, quoteText, w - 16, 17.5, 12.5, 'italic 500', fontSet.serif);
     ctx.fillStyle = pal.inkMuted;
-    ctx.font = `italic 500 17.5px ${fontSet.serif}`;
+    ctx.font = `italic 500 ${quoteSize}px ${fontSet.serif}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillText(
-      '“Uygulamaya dönüşmeyen her teknik bilim, doğru ile yanlış arasında kalır.” — El-Cezeri',
-      x + w / 2,
-      y + h - 8
-    );
+    ctx.fillText(quoteText, x + w / 2, y + h - 8, w - 12);
     ctx.restore();
   }
 
@@ -4363,7 +4407,7 @@
     ctx.fillStyle = pal.inkSecondary;
     ctx.font = `500 14.5px ${fontSet.sans}`;
     ctx.textAlign = 'center';
-    ctx.fillText('Cezeri Fil Saati Bilgi Düellosu · TÜBİTAK Bilim Fuarı Hatırası', W / 2, 1026);
+    ctx.fillText('Cezeri Fil Saati Bilgi Düellosu · TÜBİTAK Bilim Fuarı Hatırası', W / 2, 1026, 640);
 
     // Sağ: Kaynak
     ctx.fillStyle = pal.inkMuted;
@@ -4390,6 +4434,7 @@
 
     const pal = CERT_PALETTES[uiState.certificate.style] || CERT_PALETTES.parchment;
     const accent = snap.accentTone === 'B' ? pal.accentB : pal.accentA;
+    const ribbonColor = snap.accentTone === 'B' ? (pal.ribbonB || pal.accentB) : (pal.ribbonA || pal.accentA);
     const fontSet = getCertificateFontSet();
     const displayName = sanitizeCertName(uiState.certificate.customName) || snap.defaultName;
 
@@ -4422,16 +4467,18 @@
     ctx.stroke();
 
     // Alıcı İsim Şeridi
+    const subtitleText = "İşbu berat, El-Cezeri'nin Fil Saati mekanizmasını üstün başarıyla tamamlayan";
+    const subSize = fitCertFontSize(ctx, subtitleText, 1180, 22, 15, 'italic 500', fontSet.serif);
     ctx.fillStyle = pal.inkSecondary;
-    ctx.font = `italic 500 22px ${fontSet.serif}`;
+    ctx.font = `italic 500 ${subSize}px ${fontSet.serif}`;
     ctx.textAlign = 'center';
-    ctx.fillText("İşbu berat, El-Cezeri'nin Fil Saati mekanizmasını üstün başarıyla tamamlayan", W / 2, 344);
+    ctx.fillText(subtitleText, W / 2, 344, 1180);
 
-    const nameSize = fitCertFontSize(ctx, displayName, 1140, 68, 34, '700', fontSet.serif);
+    const nameSize = fitCertFontSize(ctx, displayName, 1140, 68, 20, '700', fontSet.serif);
     ctx.font = `700 ${nameSize}px ${fontSet.serif}`;
     ctx.fillStyle = accent;
     ctx.textAlign = 'center';
-    ctx.fillText(displayName, W / 2, 422);
+    ctx.fillText(displayName, W / 2, 422, 1140);
 
     // İsim altı süslü pirinç alt çizgi
     ctx.strokeStyle = pal.borderInner;
@@ -4470,7 +4517,7 @@
     const sealText = snap.isSolo ? `${snap.buildLevel}/${BUILD_MAX}` : formatSigned(snap.pos);
     drawCertElephantSchematic(ctx, 108, 588, 304, 360, pal, accent, fontSet);
     drawCertLedger(ctx, 446, 588, 688, 360, pal, accent, snap, fontSet);
-    drawCertBrassSeal(ctx, 1329, 738, pal, accent, sealText, fontSet);
+    drawCertBrassSeal(ctx, 1329, 738, pal, ribbonColor, sealText, fontSet);
     drawCertFooter(ctx, W, pal, snap, fontSet);
 
     // Erişilebilirlik açıklaması
@@ -4481,20 +4528,43 @@
     return true;
   }
 
-  function setCertificateStyle(styleKey) {
-    const valid = ['parchment', 'observatory', 'iznik'].includes(styleKey) ? styleKey : 'parchment';
+  function setCertificateStyle(styleKey, opts = {}) {
+    const valid = CERT_PALETTES[styleKey] ? styleKey : 'parchment';
     uiState.certificate.style = valid;
+    if (opts.fromUser) uiState.certificate.userPickedStyle = true;
     document.querySelectorAll('[data-cert-style]').forEach((btn) => {
       const selected = btn.dataset.certStyle === valid;
       btn.classList.toggle('is-selected', selected);
       btn.setAttribute('aria-checked', selected ? 'true' : 'false');
     });
-    if (uiState.certificate.snapshot) renderCertificateCanvas();
+    if (opts.render !== false && uiState.certificate.snapshot) renderCertificateCanvas();
   }
 
   function updateCertClearBtnVisibility() {
     if (!dom.certClearNameBtn || !dom.certRecipientInput) return;
     dom.certClearNameBtn.classList.toggle('is-hidden', dom.certRecipientInput.value.length === 0);
+  }
+
+  function ensureCertFontsLoaded() {
+    if (uiState.certificate.fontsHooked || !document.fonts) return;
+    uiState.certificate.fontsHooked = true;
+    const loaders = [];
+    if (typeof document.fonts.load === 'function') {
+      [
+        '700 48px "Cormorant Garamond"',
+        'italic 500 22px "Cormorant Garamond"',
+        '600 16px "IBM Plex Sans"',
+        '600 14px "IBM Plex Mono"'
+      ].forEach((spec) => {
+        try { loaders.push(document.fonts.load(spec).catch(() => {})); } catch (_) {}
+      });
+    }
+    const pending = loaders.length ? Promise.all(loaders) : (document.fonts.ready || Promise.resolve());
+    pending.then(() => {
+      if (dom.certificateModal?.classList.contains('is-open') && uiState.certificate.snapshot) {
+        renderCertificateCanvas();
+      }
+    }).catch(() => {});
   }
 
   function openCertificateModal(triggerEl = null) {
@@ -4506,8 +4576,13 @@
     if (!dom.certificateModal.classList.contains('is-open')) captureModalTrigger(explicitTrigger);
     stopHydroAnim();
 
-    // Solo modda oyuncu liderlik alanına adını yazdıysa otomatik aktar
-    if (!uiState.certificate.customName && uiState.mode === 'solo' && dom.soloPlayerNameInput?.value) {
+    // Kullanıcı henüz berat stilini elle seçmediyse aktif uygulama temasıyla eşitle
+    if (!uiState.certificate.userPickedStyle) {
+      uiState.certificate.style = CERT_PALETTES[uiState.settings.theme] ? uiState.settings.theme : 'parchment';
+    }
+
+    // Solo modda oyuncu henüz berat adını elle düzenlemediyse/temizlemediyse liderlik alanından aktar
+    if (!uiState.certificate.nameTouchedByUser && !uiState.certificate.customName && uiState.mode === 'solo' && dom.soloPlayerNameInput?.value) {
       uiState.certificate.customName = sanitizeCertName(dom.soloPlayerNameInput.value);
     }
 
@@ -4523,17 +4598,9 @@
       dom.certDownloadStatus.classList.remove('is-error');
     }
 
-    setCertificateStyle(uiState.certificate.style);
+    setCertificateStyle(uiState.certificate.style, { render: false });
     renderCertificateCanvas();
-
-    if (!uiState.certificate.fontsHooked && document.fonts && document.fonts.ready) {
-      uiState.certificate.fontsHooked = true;
-      document.fonts.ready.then(() => {
-        if (dom.certificateModal?.classList.contains('is-open') && uiState.certificate.snapshot) {
-          renderCertificateCanvas();
-        }
-      }).catch(() => {});
-    }
+    ensureCertFontsLoaded();
 
     const panel = dom.certificateModal.querySelector('.settings-panel');
     if (panel) panel.scrollTop = 0;
@@ -4541,7 +4608,11 @@
     dom.certificateModal.setAttribute('aria-hidden', 'false');
     window.setTimeout(() => {
       if (dom.certificateModal.classList.contains('is-open')) {
-        dom.certDownloadBtn?.focus();
+        const focusTarget = dom.closeCertXBtn || dom.certDownloadBtn;
+        if (focusTarget) {
+          try { focusTarget.focus({ preventScroll: true }); } catch (_) { focusTarget.focus(); }
+        }
+        if (panel) panel.scrollTop = 0;
       }
     }, 30);
   }
@@ -4570,9 +4641,11 @@
 
   function downloadCertificatePng() {
     const canvas = dom.certificateCanvas;
-    if (!canvas || !uiState.certificate.snapshot) return;
+    if (!canvas || !uiState.certificate.snapshot || uiState.certificate.exporting) return;
+    uiState.certificate.exporting = true;
     const ok = renderCertificateCanvas();
     if (!ok) {
+      uiState.certificate.exporting = false;
       if (dom.certDownloadStatus) {
         dom.certDownloadStatus.textContent = '✕ Berat oluşturulamadı, tarayıcınız Canvas çizimini desteklemiyor.';
         dom.certDownloadStatus.classList.remove('is-hidden');
@@ -4584,41 +4657,60 @@
     const slug = slugifyForFilename(uiState.certificate.customName);
     const filename = slug ? `cezeri-ustalik-berati-${slug}.png` : 'cezeri-ustalik-berati.png';
 
+    const finishExport = () => {
+      uiState.certificate.exporting = false;
+    };
+
     const triggerLinkDownload = (href, revokeAfter = false) => {
-      const link = document.createElement('a');
-      link.href = href;
-      link.download = filename;
-      link.rel = 'noopener';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      if (revokeAfter) {
-        window.setTimeout(() => {
-          try { URL.revokeObjectURL(href); } catch (_) {}
-        }, 2500);
-      }
-      playMechanicalSound('correct');
-      flashButtonLabel(dom.certDownloadBtn, 'İndirildi ✓', '⬇ PNG Olarak İndir', 1600);
-      if (dom.certDownloadStatus) {
-        dom.certDownloadStatus.textContent = `✓ "${filename}" PNG olarak indirildi!`;
-        dom.certDownloadStatus.classList.remove('is-hidden', 'is-error');
+      try {
+        const link = document.createElement('a');
+        link.href = href;
+        link.download = filename;
+        link.rel = 'noopener';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        if (revokeAfter) {
+          window.setTimeout(() => {
+            try { URL.revokeObjectURL(href); } catch (_) {}
+          }, 60000);
+        }
+        playMechanicalSound('correct');
+        flashButtonLabel(dom.certDownloadBtn, 'İndirildi ✓', '⬇ PNG Olarak İndir', 1600);
+        if (dom.certDownloadStatus) {
+          dom.certDownloadStatus.textContent = `✓ "${filename}" PNG olarak indirildi!`;
+          dom.certDownloadStatus.classList.remove('is-hidden', 'is-error');
+        }
+      } finally {
+        finishExport();
       }
     };
 
     try {
       if (typeof canvas.toBlob === 'function') {
         canvas.toBlob((blob) => {
-          if (blob) {
-            const url = URL.createObjectURL(blob);
-            triggerLinkDownload(url, true);
-          } else {
-            triggerLinkDownload(canvas.toDataURL('image/png'), false);
+          try {
+            if (blob) {
+              const url = URL.createObjectURL(blob);
+              triggerLinkDownload(url, true);
+            } else {
+              triggerLinkDownload(canvas.toDataURL('image/png'), false);
+            }
+          } catch (_) {
+            finishExport();
+            if (dom.certDownloadStatus) {
+              dom.certDownloadStatus.textContent = '✕ PNG dosyası indirilemedi. Lütfen tekrar deneyin.';
+              dom.certDownloadStatus.classList.remove('is-hidden');
+              dom.certDownloadStatus.classList.add('is-error');
+            }
+            playMechanicalSound('wrong');
           }
         }, 'image/png');
       } else {
         triggerLinkDownload(canvas.toDataURL('image/png'), false);
       }
     } catch (_) {
+      finishExport();
       if (dom.certDownloadStatus) {
         dom.certDownloadStatus.textContent = '✕ PNG dosyası indirilemedi. Lütfen tekrar deneyin.';
         dom.certDownloadStatus.classList.remove('is-hidden');
@@ -4789,6 +4881,7 @@
     }
     uiState.online.role = null;
     uiState.online.roomCode = '';
+    clearCertificateState();
     if (uiState.winTarget !== uiState.settings.winTarget) {
       setWinTarget(uiState.settings.winTarget, { persist: false });
     }
@@ -4945,8 +5038,14 @@
       return;
     }
     if (uiState.online.role === 'A' && uiState.online.peer && !uiState.online.peer.destroyed) {
-      resetMatchStateOnly();
-      setOnlineUI('waiting', `Bekleniyor · ${uiState.online.roomCode}`, 'Rakip ayrıldı. Aynı kodla yeniden bağlanabilir.');
+      const matchFinished = uiState.durum.status === STATUS_FINISHED;
+      if (!matchFinished) {
+        resetMatchStateOnly();
+      }
+      const waitHint = matchFinished
+        ? 'Rakip ayrıldı. Beratınızı indirebilir veya aynı kodla yeni rakip bekleyebilirsiniz.'
+        : 'Rakip ayrıldı. Aynı kodla yeniden bağlanabilir.';
+      setOnlineUI('waiting', `Bekleniyor · ${uiState.online.roomCode}`, waitHint);
     } else {
       setOnlineUI('error', 'Rakip Ayrıldı', 'Bağlantı kesildi. Yeniden oda kurabilir veya kodla katılabilirsiniz.');
     }
@@ -6969,7 +7068,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=66', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=67', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -7214,7 +7313,9 @@
       }
       uiState.soloScoreSaved = true;
       const savedCertName = sanitizeCertName(dom.soloPlayerNameInput?.value);
-      if (savedCertName) uiState.certificate.customName = savedCertName;
+      if (savedCertName && !uiState.certificate.nameTouchedByUser) {
+        uiState.certificate.customName = savedCertName;
+      }
       dom.soloLeaderboardForm?.classList.add('is-hidden');
       if (dom.soloSaveStatus) {
         dom.soloSaveStatus.textContent = result.rank > 0
@@ -7235,7 +7336,7 @@
     });
 
     // Fuar / Kiosk kullanıcı etkileşimi dinleyicileri
-    ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach((ev) => {
+    ['pointerdown', 'keydown', 'input', 'touchstart', 'wheel'].forEach((ev) => {
       window.addEventListener(ev, () => {
         if (uiState.settings.kioskMode) resetKioskIdle();
       }, { passive: true });
@@ -7329,6 +7430,7 @@
       downloadCertificatePng();
     });
     dom.certRecipientInput?.addEventListener('input', () => {
+      uiState.certificate.nameTouchedByUser = true;
       uiState.certificate.customName = sanitizeCertName(dom.certRecipientInput.value);
       updateCertClearBtnVisibility();
       if (dom.certDownloadStatus && !dom.certDownloadStatus.classList.contains('is-hidden')) {
@@ -7339,6 +7441,7 @@
       renderCertificateCanvas();
     });
     dom.certClearNameBtn?.addEventListener('click', () => {
+      uiState.certificate.nameTouchedByUser = true;
       if (dom.certRecipientInput) {
         dom.certRecipientInput.value = '';
         dom.certRecipientInput.focus();
@@ -7347,10 +7450,25 @@
       updateCertClearBtnVisibility();
       renderCertificateCanvas();
     });
-    document.querySelectorAll('[data-cert-style]').forEach((btn) => {
+    const certStyleBtns = Array.from(document.querySelectorAll('[data-cert-style]'));
+    certStyleBtns.forEach((btn, idx) => {
       btn.addEventListener('click', () => {
         playMechanicalSound('gear');
-        setCertificateStyle(btn.dataset.certStyle);
+        setCertificateStyle(btn.dataset.certStyle, { fromUser: true });
+      });
+      btn.addEventListener('keydown', (e) => {
+        let nextIdx = -1;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextIdx = (idx + 1) % certStyleBtns.length;
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') nextIdx = (idx - 1 + certStyleBtns.length) % certStyleBtns.length;
+        else if (e.key === 'Home') nextIdx = 0;
+        else if (e.key === 'End') nextIdx = certStyleBtns.length - 1;
+        if (nextIdx >= 0) {
+          e.preventDefault();
+          const target = certStyleBtns[nextIdx];
+          target.focus();
+          playMechanicalSound('gear');
+          setCertificateStyle(target.dataset.certStyle, { fromUser: true });
+        }
       });
     });
 
