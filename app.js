@@ -1175,6 +1175,7 @@
       roomCode: '',
       status: 'idle',
       epoch: 0,
+      pendingAction: false,
       connectTimer: null,
       heartbeatTimer: null,
       lastPongAt: 0,
@@ -2218,7 +2219,9 @@
     if (uiState.mode === 'online') {
       if (uiState.online.status !== 'connected' || uiState.durum.activePlayer !== uiState.online.role) return;
       if (uiState.online.role === 'B') {
-        // Çift tıklama yarışını engellemek için misafir butonlarını ve jokerleri yanıt dönene dek kilitle
+        if (uiState.online.pendingAction) return;
+        uiState.online.pendingAction = true;
+        // Çift tıklama ve klavye yarışını engellemek için misafir butonlarını ve jokerleri yanıt dönene dek kilitle
         const useShield = uiState.jokers.armedShield === true;
         const useSabotage = uiState.sabotageTarget === 'A';
         uiState.jokers.armedShield = false;
@@ -2244,6 +2247,11 @@
     if (uiState.mode === 'online') {
       if (uiState.online.status !== 'connected' || uiState.durum.activePlayer !== uiState.online.role) return;
       if (uiState.online.role === 'B') {
+        if (uiState.online.pendingAction) return;
+        uiState.online.pendingAction = true;
+        dom.resolveBlockBtn.disabled = true;
+        dom.resolveBlockBtn.textContent = 'Gönderiliyor...';
+        if (dom.forceLockBtn) dom.forceLockBtn.disabled = true;
         sendOnlineMessage({ type: 'PLAYER_ACTION', secenekId: null });
         return;
       }
@@ -2329,6 +2337,13 @@
     if (uiState.mode === 'online') {
       if (uiState.online.status !== 'connected' || durum.activePlayer !== uiState.online.role) return;
       if (uiState.online.role === 'B') {
+        if (uiState.online.pendingAction) return;
+        uiState.online.pendingAction = true;
+        dom.resolveBlockBtn.disabled = true;
+        if (dom.forceLockBtn) {
+          dom.forceLockBtn.disabled = true;
+          dom.forceLockBtn.textContent = 'Gönderiliyor...';
+        }
         sendOnlineMessage({ type: 'FORCE_LOCK' });
         return;
       }
@@ -3274,6 +3289,7 @@
 
   function disconnectOnline(silent = false) {
     uiState.online.epoch += 1;
+    uiState.online.pendingAction = false;
     stopOnlineHeartbeat();
     const prevConn = uiState.online.conn;
     const prevPeer = uiState.online.peer;
@@ -3337,6 +3353,8 @@
 
   function applyOnlineSync(msg) {
     if (!isValidSyncMessage(msg)) return;
+    uiState.online.pendingAction = false;
+    if (dom.forceLockBtn) dom.forceLockBtn.textContent = '⚡ Kilidi Zorla (Zor Soru)';
     if ((msg.winTarget === 3 || msg.winTarget === 5) && msg.winTarget !== N) {
       setWinTarget(msg.winTarget, { persist: false });
     }
@@ -3420,6 +3438,8 @@
   function handleOnlinePeerDisconnected(conn) {
     // Bilerek kapatılan veya yerine yenisi açılan eski bağlantılar arayüzü bozmasın
     if (uiState.online.conn !== conn) return;
+    uiState.online.pendingAction = false;
+    if (dom.forceLockBtn) dom.forceLockBtn.textContent = '⚡ Kilidi Zorla (Zor Soru)';
     stopOnlineHeartbeat();
     uiState.online.conn = null;
     try { conn.close(); } catch (_) {}
@@ -5441,7 +5461,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=62', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=63', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
