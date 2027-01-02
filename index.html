@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link id="googleFontsLink" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="styles.css?v=67">
+  <link rel="stylesheet" href="styles.css?v=68">
 </head>
 <body>
   <noscript>
@@ -659,7 +659,20 @@
 
               <div id="soloNoteBanner" class="solo-note-banner is-hidden" aria-live="polite"></div>
 
-              <h3 id="questionText" class="question-text">Sorular yükleniyor...</h3>
+              <div class="question-heading-row">
+                <h3 id="questionText" class="question-text">Sorular yükleniyor...</h3>
+                <button
+                  id="questionSpeakBtn"
+                  class="question-speak-btn"
+                  type="button"
+                  title="Soruyu sesli oku (S)"
+                  aria-label="Soruyu sesli oku"
+                  aria-pressed="false"
+                  aria-keyshortcuts="s"
+                >
+                  <span class="question-speak-icon" aria-hidden="true">🔊</span>
+                </button>
+              </div>
 
               <div id="optionsList" class="options-grid" role="group" aria-label="Cevap seçenekleri"></div>
 
@@ -702,7 +715,7 @@
                     <button id="mechSimPrevBtn" class="icon-btn" type="button">◀ Önceki</button>
                     <button id="mechSimAutoBtn" class="primary-brass-btn" type="button">▶ Otomatik</button>
                     <button id="mechSimNextBtn" class="icon-btn" type="button">Sonraki ▶</button>
-                    <button id="mechSimSpeakBtn" class="icon-btn" type="button" title="Bu adımı Türkçe sesli anlat">🔊 Sesli Anlat</button>
+                    <button id="mechSimSpeakBtn" class="icon-btn" type="button" title="Bu adımı Türkçe sesli anlat" aria-pressed="false">🔊 Sesli Anlat</button>
                   </div>
                 </div>
 
@@ -1355,7 +1368,7 @@
   <!-- FUAR / KİOSK GERİ SAYIM UYARISI -->
   <div id="kioskToast" class="kiosk-toast is-hidden" role="status" aria-live="polite"></div>
 
-  <script src="qr.js?v=67" defer></script>
-  <script src="app.js?v=67" defer></script>
+  <script src="qr.js?v=68" defer></script>
+  <script src="app.js?v=68" defer></script>
 </body>
 </html>

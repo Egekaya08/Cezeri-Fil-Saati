@@ -1008,14 +1008,77 @@ body {
   color: var(--brass-dark);
 }
 
-.question-text {
+.question-heading-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
   margin: 0 0 12px;
+}
+
+.question-text {
+  margin: 0;
+  flex: 1 1 0;
+  min-width: 0;
   font-family: var(--font-serif);
   font-size: clamp(1.1rem, 1.4vw, 1.36rem);
   font-weight: 600;
   line-height: 1.36;
   color: var(--ink-primary);
   white-space: pre-line;
+  overflow-wrap: break-word;
+}
+
+.question-speak-btn {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--brass);
+  background: var(--parchment-page);
+  color: var(--brass-dark);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 2px var(--parchment-card);
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+}
+
+.question-speak-btn:hover:not(:disabled) {
+  background: var(--parchment-deep);
+  border-color: var(--lapis);
+  color: var(--lapis-dark);
+}
+
+.question-speak-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.96);
+}
+
+.question-speak-btn.is-speaking {
+  background: var(--lapis);
+  border-color: var(--lapis-dark);
+  color: #FAF4E6;
+  box-shadow: 0 0 0 2px var(--lapis-soft), inset 0 0 0 1px rgba(250, 244, 230, 0.28);
+  animation: speakBrassPulse 1.6s ease-in-out infinite;
+}
+
+.question-speak-btn.is-unsupported {
+  border-color: var(--cinnabar-border);
+  background: var(--cinnabar-soft);
+  color: var(--cinnabar-dark);
+}
+
+@keyframes speakBrassPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 2px var(--lapis-soft), inset 0 0 0 1px rgba(250, 244, 230, 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 4px var(--brass-hairline), inset 0 0 0 1px rgba(250, 244, 230, 0.45);
+  }
 }
 
 .options-grid {
@@ -1189,10 +1252,21 @@ body {
     margin-bottom: 8px;
   }
 
-  .question-text {
+  .question-heading-row {
     margin: 0 0 8px;
+    gap: 8px;
+  }
+
+  .question-text {
+    margin: 0;
     font-size: clamp(1.04rem, 1.3vw, 1.24rem);
     line-height: 1.32;
+  }
+
+  .question-speak-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 0.94rem;
   }
 
   .options-grid {
@@ -2274,15 +2348,60 @@ body {
   overscroll-behavior: contain;
 }
 
+.split-question-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  flex-shrink: 0;
+}
+
 .split-question {
   margin: 0;
+  flex: 1 1 0;
+  min-width: 0;
   font-family: var(--font-serif);
   font-size: 0.9rem;
   font-weight: 600;
   line-height: 1.26;
   color: var(--ink-primary);
   white-space: pre-line;
-  flex-shrink: 0;
+  overflow-wrap: break-word;
+}
+
+.split-speak-btn {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--brass);
+  background: var(--parchment-page);
+  color: var(--brass-dark);
+  font-size: 0.84rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+}
+
+.split-speak-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.split-speak-btn.is-speaking {
+  background: var(--lapis);
+  border-color: var(--lapis-dark);
+  color: #FAF4E6;
+}
+
+.split-speak-btn.is-unsupported {
+  border-color: var(--cinnabar-border);
+  background: var(--cinnabar-soft);
+  color: var(--cinnabar-dark);
 }
 
 .split-options {
@@ -4653,11 +4772,35 @@ body[data-theme="observatory"] .pill-streak {
   color: var(--ink-primary);
 }
 
-/* Sesli Anlat Aktif Durumu */
+/* Sesli Anlat / Soru Sesli Okuma Aktif & Gece Rasathanesi Uyumu */
 #mechSimSpeakBtn.is-speaking {
   background: var(--lapis);
   border-color: var(--lapis-dark);
   color: #FAF4E6;
+}
+
+body[data-theme="observatory"] .question-speak-btn,
+body[data-theme="observatory"] .split-speak-btn {
+  background: var(--parchment-page);
+  border-color: var(--brass);
+  color: var(--brass-bright);
+  box-shadow: inset 0 0 0 2px var(--parchment-card);
+}
+
+body[data-theme="observatory"] .question-speak-btn:hover:not(:disabled),
+body[data-theme="observatory"] .split-speak-btn:hover:not(:disabled) {
+  background: #243857;
+  border-color: var(--brass-bright);
+  color: var(--ink-primary);
+}
+
+body[data-theme="observatory"] .question-speak-btn.is-speaking,
+body[data-theme="observatory"] .split-speak-btn.is-speaking,
+body[data-theme="observatory"] #mechSimSpeakBtn.is-speaking {
+  background: var(--brass);
+  border-color: var(--brass-bright);
+  color: #101A28;
+  box-shadow: 0 0 0 2px rgba(223, 186, 105, 0.28);
 }
 
 /* Cezeri'nin Mührü: Rozetler Penceresi */
@@ -6121,6 +6264,8 @@ body[data-theme="observatory"] input:focus-visible {
   .back-menu-btn,
   .victory-actions,
   .mech-sim-controls,
+  .question-speak-btn,
+  .split-speak-btn,
   .hydro-reset-btn,
   .hydro-play-btn,
   .hydro-presets-row,

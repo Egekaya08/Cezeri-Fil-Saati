@@ -1249,6 +1249,12 @@
       lastClockText: ''
     },
     speechActive: false,
+    speechSource: null, // 'mech' | 'question' | 'split' | null
+    speechToken: 0,
+    speechQuestionKey: '',
+    activeUtterance: null,
+    speakUnsupportedTimer: null,
+    displayedQuestion: null,
     preferredTrVoice: null,
     achievements: {
       unlocked: [],
@@ -1515,6 +1521,7 @@
     jokerSabotageBtn: document.getElementById('jokerSabotageBtn'),
     soloNoteBanner: document.getElementById('soloNoteBanner'),
     questionText: document.getElementById('questionText'),
+    questionSpeakBtn: document.getElementById('questionSpeakBtn'),
     optionsList: document.getElementById('optionsList'),
     feedbackBox: document.getElementById('feedbackBox'),
     feedbackTitle: document.getElementById('feedbackTitle'),
@@ -2124,6 +2131,10 @@
     dom.clockStage?.classList.toggle('is-inspectable', canInspectParts);
 
     if (isInspectMode || isSoloOver || isDuelOver) {
+      uiState.displayedQuestion = null;
+      if (uiState.speechActive && (uiState.speechSource === 'question' || uiState.speechSource === 'split')) {
+        stopSpeechNarration();
+      }
       dom.questionContentWrap.classList.add('is-hidden');
       if (dom.postGameCard) {
         dom.postGameCard.classList.remove('is-hidden');
@@ -2156,6 +2167,10 @@
     }
 
     if (uiState.mode === 'online' && uiState.online.status !== 'connected') {
+      uiState.displayedQuestion = null;
+      if (uiState.speechActive && (uiState.speechSource === 'question' || uiState.speechSource === 'split')) {
+        stopSpeechNarration();
+      }
       dom.onlineWaitGate.classList.remove('is-hidden');
       dom.questionContentWrap.classList.add('is-hidden');
       if (uiState.online.status === 'waiting') {
@@ -2178,6 +2193,10 @@
 
     const { status, activePlayer, blocked, questionIndex } = uiState.durum;
     if (uiState.mode !== 'solo' && status === STATUS_PLAYING && blocked[activePlayer] && !uiState.forcingLock) {
+      uiState.displayedQuestion = null;
+      if (uiState.speechActive && (uiState.speechSource === 'question' || uiState.speechSource === 'split')) {
+        stopSpeechNarration();
+      }
       const nextPlayer = Rakip(activePlayer);
       const isBotTurn = uiState.mode === 'bot' && activePlayer === 'B';
       const isMyTurn = !isBotTurn && (uiState.mode !== 'online' || uiState.online.role === activePlayer);
@@ -2202,7 +2221,15 @@
     }
 
     const q = AktifSoru(uiState.durum, uiState.questions);
-    if (!q) return;
+    if (!q) {
+      uiState.displayedQuestion = null;
+      return;
+    }
+    uiState.displayedQuestion = q;
+    const activeSpeechKey = getCurrentQuestionSpeechKey(q);
+    if (uiState.speechActive && uiState.speechSource === 'question' && uiState.speechQuestionKey !== activeSpeechKey) {
+      stopSpeechNarration();
+    }
 
     dom.questionNumberTag.textContent = `Soru #${questionIndex + 1}`;
     const diffName = q.difficulty === 'Zor' ? 'Üstat' : q.difficulty === 'Orta' ? 'Kalfa' : 'Çırak';
@@ -2260,6 +2287,7 @@
     renderJokerBar();
     dom.feedbackBox.classList.add('is-hidden');
     dom.feedbackBox.classList.remove('feedback-correct', 'feedback-wrong');
+    updateSpeakButtonUI();
 
     if (uiState.mode === 'bot' && status === STATUS_PLAYING && activePlayer === 'B') {
       scheduleBotTurn();
@@ -2291,6 +2319,12 @@
     dom.splitBuildText.textContent = `${uiState.buildLevel}/${BUILD_MAX} Parça`;
 
     const q = AktifSoru(uiState.durum, uiState.questions);
+    const activeSplitSpeechKey = q ? getCurrentQuestionSpeechKey(q) : '';
+    const splitQuestionVisible = status === STATUS_PLAYING && (!blocked[activePlayer] || uiState.forcingLock) && Boolean(q);
+    if (uiState.speechActive && uiState.speechSource === 'split'
+      && (!splitQuestionVisible || uiState.speechQuestionKey !== activeSplitSpeechKey)) {
+      stopSpeechNarration();
+    }
 
     ['A', 'B'].forEach((player) => {
       const halfEl = player === 'A' ? dom.splitHalfA : dom.splitHalfB;
@@ -2354,7 +2388,17 @@
           : 'Sıra Sende';
       if (!q) return;
 
-      bodyEl.innerHTML = `<p class="split-question">#${questionIndex + 1} · ${escapeHtml(q.question)}</p><div class="split-options"></div>`;
+      bodyEl.innerHTML = `
+        <div class="split-question-row">
+          <p class="split-question">#${questionIndex + 1} · ${escapeHtml(q.question)}</p>
+          <button class="split-speak-btn" type="button" title="Soruyu sesli oku" aria-label="Soruyu sesli oku" aria-pressed="false">
+            <span aria-hidden="true">🔊</span>
+          </button>
+        </div>
+        <div class="split-options"></div>
+      `;
+      const speakBtn = bodyEl.querySelector('.split-speak-btn');
+      speakBtn?.addEventListener('click', () => toggleQuestionSpeech('split', speakBtn));
       const optWrap = bodyEl.querySelector('.split-options');
       const splitFrag = document.createDocumentFragment();
       q.options.forEach((optText, idx) => {
@@ -2367,6 +2411,7 @@
       });
       optWrap.appendChild(splitFrag);
     });
+    updateSpeakButtonUI();
   }
 
   /* ==========================================================================
@@ -2382,6 +2427,7 @@
       if (uiState.online.status !== 'connected' || uiState.durum.activePlayer !== uiState.online.role) return;
       if (uiState.online.role === 'B') {
         if (uiState.online.pendingAction) return;
+        stopSpeechNarration();
         uiState.online.pendingAction = true;
         // Çift tıklama ve klavye yarışını engellemek için misafir butonlarını ve jokerleri yanıt dönene dek kilitle
         const useShield = uiState.jokers.armedShield === true;
@@ -2410,6 +2456,7 @@
       if (uiState.online.status !== 'connected' || uiState.durum.activePlayer !== uiState.online.role) return;
       if (uiState.online.role === 'B') {
         if (uiState.online.pendingAction) return;
+        stopSpeechNarration();
         uiState.online.pendingAction = true;
         dom.resolveBlockBtn.disabled = true;
         dom.resolveBlockBtn.textContent = 'Gönderiliyor...';
@@ -2483,6 +2530,7 @@
   function activateForceLockLocally() {
     const durum = uiState.durum;
     if (durum.status !== STATUS_PLAYING || !durum.blocked[durum.activePlayer] || uiState.forcingLock) return;
+    stopSpeechNarration();
     uiState.forcingLock = true;
     uiState.jokers.armedShield = false;
     uiState.jokers.eliminatedIndices = [];
@@ -2500,6 +2548,7 @@
       if (uiState.online.status !== 'connected' || durum.activePlayer !== uiState.online.role) return;
       if (uiState.online.role === 'B') {
         if (uiState.online.pendingAction) return;
+        stopSpeechNarration();
         uiState.online.pendingAction = true;
         dom.resolveBlockBtn.disabled = true;
         if (dom.forceLockBtn) {
@@ -2718,6 +2767,7 @@
     if (!uiState.solo.running || uiState.solo.finished || uiState.solo.paused) return;
     const q = AktifSoru(uiState.durum, uiState.questions);
     if (!q) return;
+    stopSpeechNarration();
 
     const dogruId = q.dogruId !== undefined ? q.dogruId : q.correctIndex;
     const shieldUsed = uiState.jokers.armedShield === true;
@@ -2784,6 +2834,7 @@
 
   function finishSoloRun(won) {
     stopSoloTimer();
+    stopSpeechNarration();
     uiState.solo.running = false;
     uiState.solo.finished = true;
     uiState.solo.won = won;
@@ -2874,6 +2925,7 @@
       if (instantAdvance) continueToNextTurn();
       else return;
     }
+    stopSpeechNarration();
 
     const oyuncu = durum.activePlayer;
     const rakip = Rakip(oyuncu);
@@ -3207,6 +3259,7 @@
 
   function continueToNextTurn() {
     if (!uiState.awaitingContinue || uiState.durum.status !== STATUS_PLAYING) return;
+    stopSpeechNarration();
     uiState.awaitingContinue = false;
     uiState.turnNumber += 1;
     applyPendingSabotageForActivePlayer();
@@ -4575,6 +4628,7 @@
     const explicitTrigger = (triggerEl && typeof triggerEl.focus === 'function') ? triggerEl : null;
     if (!dom.certificateModal.classList.contains('is-open')) captureModalTrigger(explicitTrigger);
     stopHydroAnim();
+    stopSpeechNarration();
 
     // Kullanıcı henüz berat stilini elle seçmediyse aktif uygulama temasıyla eşitle
     if (!uiState.certificate.userPickedStyle) {
@@ -4865,6 +4919,7 @@
   }
 
   function disconnectOnline(silent = false) {
+    stopSpeechNarration();
     uiState.online.epoch += 1;
     uiState.online.pendingAction = false;
     stopOnlineHeartbeat();
@@ -5379,6 +5434,7 @@
     if (!dom.howToModal) return;
     if (!dom.howToModal.classList.contains('is-open')) captureModalTrigger();
     stopHydroAnim();
+    stopSpeechNarration();
     const panel = dom.howToModal.querySelector('.settings-panel');
     if (panel) panel.scrollTop = 0;
     dom.howToModal.classList.add('is-open');
@@ -5410,6 +5466,7 @@
     if (!dom.phoneQrModal) return;
     if (!dom.phoneQrModal.classList.contains('is-open')) captureModalTrigger();
     stopHydroAnim();
+    stopSpeechNarration();
     const url = getPhoneShareUrl();
     if (dom.phoneQrUrlText) dom.phoneQrUrlText.textContent = url;
     if (dom.phoneQrSvg && window.CezeriQR) window.CezeriQR.renderQRToSvg(dom.phoneQrSvg, url);
@@ -5541,6 +5598,7 @@
     stopBotTurn();
     stopSoloTimer();
     stopMechSim();
+    uiState.displayedQuestion = null;
     setScienceTab('mech');
     resetHydroLab({ silent: true });
     closeVictoryModal();
@@ -5989,6 +6047,9 @@
 
     bag.hint = false;
     uiState.jokers.eliminatedIndices = toEliminate;
+    if (uiState.speechActive && uiState.speechSource === 'question') {
+      stopSpeechNarration();
+    }
     playMechanicalSound('gear');
 
     dom.optionsList.querySelectorAll('.option-btn').forEach((btn, idx) => {
@@ -6118,14 +6179,54 @@
     syncHydroAnimLifecycle();
   }
 
+  function getActiveSplitSpeakBtn() {
+    return dom.mobileSplitArena?.querySelector('.split-speak-btn') || null;
+  }
+
   function updateSpeakButtonUI() {
-    if (!dom.mechSimSpeakBtn) return;
-    dom.mechSimSpeakBtn.classList.toggle('is-speaking', uiState.speechActive);
-    dom.mechSimSpeakBtn.textContent = uiState.speechActive ? '⏹ Durdur' : '🔊 Sesli Anlat';
+    if (dom.mechSimSpeakBtn) {
+      const mechActive = uiState.speechActive && uiState.speechSource === 'mech';
+      dom.mechSimSpeakBtn.classList.toggle('is-speaking', mechActive);
+      dom.mechSimSpeakBtn.setAttribute('aria-pressed', mechActive ? 'true' : 'false');
+      dom.mechSimSpeakBtn.textContent = mechActive ? '⏹ Durdur' : '🔊 Sesli Anlat';
+    }
+    if (dom.questionSpeakBtn && !dom.questionSpeakBtn.classList.contains('is-unsupported')) {
+      const qActive = uiState.speechActive && uiState.speechSource === 'question';
+      dom.questionSpeakBtn.classList.toggle('is-speaking', qActive);
+      dom.questionSpeakBtn.setAttribute('aria-pressed', qActive ? 'true' : 'false');
+      dom.questionSpeakBtn.setAttribute('aria-label', qActive ? 'Sesli okumayı durdur' : 'Soruyu sesli oku');
+      dom.questionSpeakBtn.title = qActive ? 'Sesli okumayı durdur (S)' : 'Soruyu sesli oku (S)';
+      const iconEl = dom.questionSpeakBtn.querySelector('.question-speak-icon');
+      if (iconEl) iconEl.textContent = qActive ? '⏹' : '🔊';
+    }
+    const splitBtn = getActiveSplitSpeakBtn();
+    if (splitBtn && !splitBtn.classList.contains('is-unsupported')) {
+      const splitActive = uiState.speechActive && uiState.speechSource === 'split';
+      splitBtn.classList.toggle('is-speaking', splitActive);
+      splitBtn.setAttribute('aria-pressed', splitActive ? 'true' : 'false');
+      splitBtn.setAttribute('aria-label', splitActive ? 'Sesli okumayı durdur' : 'Soruyu sesli oku');
+      splitBtn.title = splitActive ? 'Sesli okumayı durdur' : 'Soruyu sesli oku';
+      const iconEl = splitBtn.querySelector('span');
+      if (iconEl) iconEl.textContent = splitActive ? '⏹' : '🔊';
+    }
+  }
+
+  function clearSpeakUnsupportedFlash() {
+    if (uiState.speakUnsupportedTimer) {
+      window.clearTimeout(uiState.speakUnsupportedTimer);
+      uiState.speakUnsupportedTimer = null;
+    }
+    dom.questionSpeakBtn?.classList.remove('is-unsupported');
+    getActiveSplitSpeakBtn()?.classList.remove('is-unsupported');
   }
 
   function stopSpeechNarration() {
+    clearSpeakUnsupportedFlash();
+    uiState.speechToken += 1;
     uiState.speechActive = false;
+    uiState.speechSource = null;
+    uiState.speechQuestionKey = '';
+    uiState.activeUtterance = null;
     try {
       if ('speechSynthesis' in window && typeof window.speechSynthesis.cancel === 'function') {
         window.speechSynthesis.cancel();
@@ -6147,37 +6248,205 @@
     }
   }
 
-  function toggleMechStepSpeech() {
-    if (uiState.speechActive) {
-      stopSpeechNarration();
-      return;
+  function formatTextForTurkishSpeech(rawText) {
+    const lines = String(rawText || '')
+      .replace(/\r\n/g, '\n')
+      .split('\n')
+      .map((line) => line.replace(/^\s*•\s*/, '').trim())
+      .filter(Boolean)
+      .map((line) => {
+        let s = line
+          .replace(/[⚙⚡✓✕⛨✦❖🔒🔓⚠📜⏱]/gu, ' ')
+          .replace(/\(\?\)/g, '')
+          .replace(/△/g, ', beyaz üçgen, ')
+          .replace(/▲/g, ', siyah üçgen, ')
+          .replace(/○/g, ', beyaz daire, ')
+          .replace(/●/g, ', siyah daire, ')
+          .replace(/□/g, ', beyaz kare, ')
+          .replace(/■/g, ', siyah kare, ')
+          .replace(/\b3gen\b/gi, 'üçgen')
+          .replace(/\b4gen\b/gi, 'dörtgen')
+          .replace(/\b5gen\b/gi, 'beşgen')
+          .replace(/\b6gen\b/gi, 'altıgen')
+          .replace(/(\d)\s*×\s*(\d)/g, '$1 çarpı $2')
+          .replace(/×/g, ' çarpı ')
+          .replace(/−\s*(\d)/g, ' eksi $1')
+          .replace(/−/g, ' eksi ')
+          .replace(/\+\s*(\d)/g, ' artı $1')
+          .replace(/\s+\+\s+/g, ' artı ')
+          .replace(/\s*=\s*/g, ' eşittir ')
+          .replace(/°/g, ' derece')
+          .replace(/\s*→\s*/g, ', ')
+          .replace(/\s*\|\s*/g, ', ')
+          .replace(/\s+[–—]\s+/g, ', ')
+          .replace(/(^|[\s,(])\?(?=[\s.,;)]|$)/g, '$1soru işareti')
+          .replace(/,\s*,+/g, ', ')
+          .replace(/^,\s*/, '')
+          .replace(/,\s*$/, '')
+          .replace(/,\s*([.?!:;])/g, '$1')
+          .replace(/\s+,/g, ',')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
+        if (s && !/[.?!:;]$/.test(s)) s += '.';
+        return s;
+      });
+    return lines.join(' ');
+  }
+
+  function buildQuestionSpeechText(q, eliminatedIndices = []) {
+    if (!q) return '';
+    const parts = [formatTextForTurkishSpeech(q.question)];
+    const opts = Array.isArray(q.options) ? q.options : [];
+    const eliminated = new Set(Array.isArray(eliminatedIndices) ? eliminatedIndices : []);
+    const spokenOptions = [];
+    opts.forEach((optText, idx) => {
+      if (eliminated.has(idx)) return;
+      const letter = LETTERS[idx] || String(idx + 1);
+      const formatted = formatTextForTurkishSpeech(optText);
+      if (formatted) spokenOptions.push(`${letter} şıkkı: ${formatted}`);
+    });
+    if (spokenOptions.length > 0) {
+      parts.push(`Seçenekler. ${spokenOptions.join(' ')}`);
     }
+    return parts.filter(Boolean).join(' ');
+  }
+
+  function getCurrentQuestionSpeechKey(q) {
+    if (!q) return '';
+    return `${uiState.mode}:${uiState.durum.questionIndex}:${q.id || ''}`;
+  }
+
+  function flashQuestionSpeechUnsupported(btn) {
+    if (!btn) return;
+    if (uiState.speakUnsupportedTimer) {
+      window.clearTimeout(uiState.speakUnsupportedTimer);
+      uiState.speakUnsupportedTimer = null;
+    }
+    const iconEl = btn.querySelector('span') || btn;
+    btn.classList.add('is-unsupported');
+    btn.title = 'Tarayıcınız sesli okumayı desteklemiyor';
+    btn.setAttribute('aria-label', 'Tarayıcınız sesli okumayı desteklemiyor');
+    iconEl.textContent = '🔇';
+    const prevNote = dom.inlineStatusNote?.textContent || '';
+    const canFlashNote = btn === dom.questionSpeakBtn
+      && dom.inlineStatusNote
+      && !dom.questionContentWrap.classList.contains('is-hidden');
+    if (canFlashNote) dom.inlineStatusNote.textContent = 'Tarayıcınız sesli okumayı desteklemiyor';
+    uiState.speakUnsupportedTimer = window.setTimeout(() => {
+      uiState.speakUnsupportedTimer = null;
+      btn.classList.remove('is-unsupported');
+      updateSpeakButtonUI();
+      if (canFlashNote && dom.inlineStatusNote && dom.inlineStatusNote.textContent === 'Tarayıcınız sesli okumayı desteklemiyor') {
+        dom.inlineStatusNote.textContent = prevNote;
+      }
+    }, 1800);
+  }
+
+  function speakTurkishText(text, source, opts = {}) {
+    const cleanText = String(text || '').trim();
+    if (!cleanText) return false;
     if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') {
-      flashButtonLabel(dom.mechSimSpeakBtn, 'Ses Desteklenmiyor', '🔊 Sesli Anlat', 1400);
+      if (source === 'mech') {
+        flashButtonLabel(dom.mechSimSpeakBtn, 'Ses Desteklenmiyor', '🔊 Sesli Anlat', 1400);
+      } else {
+        flashQuestionSpeechUnsupported(opts.triggerBtn || dom.questionSpeakBtn);
+      }
+      return false;
+    }
+    const token = ++uiState.speechToken;
+    try {
+      if (typeof window.speechSynthesis.cancel === 'function') {
+        window.speechSynthesis.cancel();
+      }
+      if (window.speechSynthesis.paused && typeof window.speechSynthesis.resume === 'function') {
+        window.speechSynthesis.resume();
+      }
+      const utter = new window.SpeechSynthesisUtterance(cleanText);
+      utter.lang = 'tr-TR';
+      utter.rate = opts.rate || 0.96;
+      const rawVol = uiState.settings.soundEnabled ? uiState.settings.volume : Math.max(0.7, uiState.settings.volume);
+      utter.volume = Math.max(0.15, Math.min(1, Number.isFinite(rawVol) ? rawVol : 0.8));
+      const trVoice = uiState.preferredTrVoice || refreshPreferredTrVoice();
+      if (trVoice) utter.voice = trVoice;
+
+      const finish = () => {
+        if (uiState.speechToken !== token) return;
+        uiState.speechActive = false;
+        uiState.speechSource = null;
+        uiState.speechQuestionKey = '';
+        uiState.activeUtterance = null;
+        updateSpeakButtonUI();
+      };
+      utter.onend = finish;
+      utter.onerror = finish;
+
+      uiState.speechActive = true;
+      uiState.speechSource = source;
+      uiState.speechQuestionKey = opts.questionKey || '';
+      uiState.activeUtterance = utter;
+      updateSpeakButtonUI();
+      window.speechSynthesis.speak(utter);
+      return true;
+    } catch (_) {
+      if (uiState.speechToken === token) {
+        uiState.speechActive = false;
+        uiState.speechSource = null;
+        uiState.speechQuestionKey = '';
+        uiState.activeUtterance = null;
+        updateSpeakButtonUI();
+      }
+      return false;
+    }
+  }
+
+  function toggleMechStepSpeech() {
+    if (uiState.speechActive && uiState.speechSource === 'mech') {
+      stopSpeechNarration();
       return;
     }
     const info = MECH_SIM_STEPS[uiState.mechSim.step] || MECH_SIM_STEPS[0];
     if (!info) return;
     // Otomatik simülatör açıksa sesli anlatımın bölünmemesi için duraklat
     pauseMechSimAuto();
-    try {
-      window.speechSynthesis.cancel();
-      const text = `Adım ${uiState.mechSim.step + 1}. ${info.physics}. ${info.title}. ${info.desc}`;
-      const utter = new window.SpeechSynthesisUtterance(text);
-      utter.lang = 'tr-TR';
-      utter.rate = 0.98;
-      utter.volume = Math.max(0.15, uiState.settings.volume);
-      const trVoice = uiState.preferredTrVoice || refreshPreferredTrVoice();
-      if (trVoice) utter.voice = trVoice;
-      utter.onend = () => { uiState.speechActive = false; updateSpeakButtonUI(); };
-      utter.onerror = () => { uiState.speechActive = false; updateSpeakButtonUI(); };
-      uiState.speechActive = true;
-      updateSpeakButtonUI();
-      window.speechSynthesis.speak(utter);
-    } catch (_) {
-      uiState.speechActive = false;
-      updateSpeakButtonUI();
+    const text = `Adım ${uiState.mechSim.step + 1}. ${info.physics}. ${info.title}. ${info.desc}`;
+    speakTurkishText(text, 'mech', { rate: 0.98 });
+  }
+
+  function toggleQuestionSpeech(source = 'question', triggerBtn = null) {
+    const cleanSource = source === 'split' ? 'split' : 'question';
+    if (uiState.speechActive && uiState.speechSource === cleanSource) {
+      stopSpeechNarration();
+      return;
     }
+    if (cleanSource === 'question' && dom.questionContentWrap?.classList.contains('is-hidden')) return;
+    if (cleanSource === 'split' && uiState.mode !== 'split') return;
+    if (uiState.mode === 'inspect') return;
+    if (uiState.mode === 'solo' && (!uiState.solo.running || uiState.solo.finished)) return;
+    if (uiState.mode !== 'solo' && uiState.durum.status !== STATUS_PLAYING) return;
+
+    const q = cleanSource === 'split'
+      ? AktifSoru(uiState.durum, uiState.questions)
+      : (uiState.displayedQuestion || AktifSoru(uiState.durum, uiState.questions));
+    if (!q) return;
+
+    let speechText = '';
+    if (cleanSource === 'question' && uiState.awaitingContinue) {
+      const qText = formatTextForTurkishSpeech(q.question);
+      const fbVisible = dom.feedbackBox && !dom.feedbackBox.classList.contains('is-hidden');
+      const fbTitle = fbVisible ? formatTextForTurkishSpeech(dom.feedbackTitle?.textContent || '') : '';
+      const fbExp = fbVisible ? formatTextForTurkishSpeech(dom.feedbackExplanation?.textContent || '') : '';
+      speechText = [qText, fbTitle, fbExp ? `Cezeri'nin Notu: ${fbExp}` : ''].filter(Boolean).join(' ');
+    } else {
+      const eliminated = cleanSource === 'question' ? uiState.jokers.eliminatedIndices : [];
+      speechText = buildQuestionSpeechText(q, eliminated);
+    }
+    if (!speechText) return;
+
+    speakTurkishText(speechText, cleanSource, {
+      rate: 0.95,
+      questionKey: getCurrentQuestionSpeechKey(q),
+      triggerBtn: triggerBtn || (cleanSource === 'split' ? getActiveSplitSpeakBtn() : dom.questionSpeakBtn)
+    });
   }
 
   function stopMechSim() {
@@ -6783,6 +7052,7 @@
     if (!dom.achievementsModal) return;
     if (!dom.achievementsModal.classList.contains('is-open')) captureModalTrigger();
     stopHydroAnim();
+    stopSpeechNarration();
     renderAchievementsUI();
     const panel = dom.achievementsModal.querySelector('.settings-panel');
     if (panel) panel.scrollTop = 0;
@@ -7068,7 +7338,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=67', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=68', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -7249,6 +7519,7 @@
     dom.mechSimNextBtn?.addEventListener('click', () => applyMechSimStep(uiState.mechSim.step + 1));
     dom.mechSimAutoBtn?.addEventListener('click', toggleMechSimAuto);
     dom.mechSimSpeakBtn?.addEventListener('click', toggleMechStepSpeech);
+    dom.questionSpeakBtn?.addEventListener('click', () => toggleQuestionSpeech('question', dom.questionSpeakBtn));
     const scienceTabBtns = Array.from(document.querySelectorAll('[data-science-tab]'));
     scienceTabBtns.forEach((btn, idx) => {
       btn.addEventListener('click', () => {
@@ -7546,6 +7817,18 @@
         && active !== dom.nextTurnBtn && active !== dom.resolveBlockBtn
         && !active.classList.contains('option-btn')) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isEsc && uiState.speechActive) {
+        e.preventDefault();
+        stopSpeechNarration();
+        return;
+      }
+      if ((e.key === 's' || e.key === 'S') && !e.repeat
+        && uiState.mode !== 'inspect' && uiState.mode !== 'split'
+        && dom.questionContentWrap && !dom.questionContentWrap.classList.contains('is-hidden')) {
+        e.preventDefault();
+        toggleQuestionSpeech('question', dom.questionSpeakBtn);
+        return;
+      }
       // Hem #/incele hem oyun sonu "Saati İncele" simülatöründe Sağ/Sol ok tuşuyla adım geçişi (sekme düğmesi odaklı değilken)
       if (uiState.mechSim.active && uiState.scienceTab === 'mech' && !active?.matches?.('[data-science-tab]')) {
         if (e.key === 'ArrowRight') {
