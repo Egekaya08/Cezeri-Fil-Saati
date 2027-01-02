@@ -2668,6 +2668,7 @@
     const plate = dom.victoryModal.querySelector('.victory-plate');
     if (plate) plate.scrollTop = 0;
     window.setTimeout(() => {
+      if (dom.victoryModal.classList.contains('is-hidden')) return;
       if (won && !uiState.soloScoreSaved && dom.soloPlayerNameInput) dom.soloPlayerNameInput.focus();
       else dom.playAgainBtn?.focus();
     }, 30);
@@ -3104,7 +3105,9 @@
     dom.victoryModal.setAttribute('aria-hidden', 'false');
     const plate = dom.victoryModal.querySelector('.victory-plate');
     if (plate) plate.scrollTop = 0;
-    window.setTimeout(() => dom.playAgainBtn?.focus(), 30);
+    window.setTimeout(() => {
+      if (!dom.victoryModal.classList.contains('is-hidden')) dom.playAgainBtn?.focus();
+    }, 30);
   }
 
   function closeVictoryModal(opts = {}) {
@@ -3117,7 +3120,11 @@
       const targetBtn = (dom.mechSimStartBtn && !dom.mechSimStartBtn.classList.contains('is-hidden'))
         ? dom.mechSimStartBtn
         : dom.postGameReplayBtn;
-      window.setTimeout(() => targetBtn?.focus(), 20);
+      window.setTimeout(() => {
+        if (dom.victoryModal.classList.contains('is-hidden') && !dom.postGameCard.classList.contains('is-hidden')) {
+          targetBtn?.focus();
+        }
+      }, 20);
     }
   }
 
@@ -3730,7 +3737,9 @@
     if (panel) panel.scrollTop = 0;
     dom.settingsModal.classList.add('is-open');
     dom.settingsModal.setAttribute('aria-hidden', 'false');
-    window.setTimeout(() => dom.closeSettingsXBtn.focus(), 30);
+    window.setTimeout(() => {
+      if (dom.settingsModal.classList.contains('is-open')) dom.closeSettingsXBtn.focus();
+    }, 30);
   }
 
   function closeSettingsModal() {
@@ -3757,7 +3766,9 @@
     if (panel) panel.scrollTop = 0;
     dom.howToModal.classList.add('is-open');
     dom.howToModal.setAttribute('aria-hidden', 'false');
-    window.setTimeout(() => dom.closeHowToXBtn?.focus(), 30);
+    window.setTimeout(() => {
+      if (dom.howToModal.classList.contains('is-open')) dom.closeHowToXBtn?.focus();
+    }, 30);
   }
 
   function closeHowToModal() {
@@ -3789,7 +3800,9 @@
     if (panel) panel.scrollTop = 0;
     dom.phoneQrModal.classList.add('is-open');
     dom.phoneQrModal.setAttribute('aria-hidden', 'false');
-    window.setTimeout(() => dom.closePhoneQrXBtn?.focus(), 30);
+    window.setTimeout(() => {
+      if (dom.phoneQrModal.classList.contains('is-open')) dom.closePhoneQrXBtn?.focus();
+    }, 30);
   }
 
   function closePhoneQrModal() {
@@ -4519,20 +4532,13 @@
       return;
     }
     if (!('speechSynthesis' in window) || typeof window.SpeechSynthesisUtterance !== 'function') {
-      if (dom.mechSimSpeakBtn) {
-        dom.mechSimSpeakBtn.textContent = 'Ses Desteklenmiyor';
-        window.setTimeout(updateSpeakButtonUI, 1400);
-      }
+      flashButtonLabel(dom.mechSimSpeakBtn, 'Ses Desteklenmiyor', '🔊 Sesli Anlat', 1400);
       return;
     }
     const info = MECH_SIM_STEPS[uiState.mechSim.step] || MECH_SIM_STEPS[0];
     if (!info) return;
     // Otomatik simülatör açıksa sesli anlatımın bölünmemesi için duraklat
-    if (uiState.mechSim.timerId) {
-      window.clearInterval(uiState.mechSim.timerId);
-      uiState.mechSim.timerId = null;
-      if (dom.mechSimAutoBtn) dom.mechSimAutoBtn.textContent = '▶ Otomatik';
-    }
+    pauseMechSimAuto();
     try {
       window.speechSynthesis.cancel();
       const text = `Adım ${uiState.mechSim.step + 1}. ${info.physics}. ${info.title}. ${info.desc}`;
@@ -5160,7 +5166,9 @@
     if (panel) panel.scrollTop = 0;
     dom.achievementsModal.classList.add('is-open');
     dom.achievementsModal.setAttribute('aria-hidden', 'false');
-    window.setTimeout(() => dom.closeAchievementsXBtn?.focus(), 30);
+    window.setTimeout(() => {
+      if (dom.achievementsModal.classList.contains('is-open')) dom.closeAchievementsXBtn?.focus();
+    }, 30);
   }
 
   function closeAchievementsModal() {
@@ -5332,7 +5340,13 @@
     }
     dom.clearLbConfirmBox.classList.remove('is-hidden');
     dom.clearLbConfirmBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    if (needsPin) window.setTimeout(() => dom.clearLbPinInput?.focus(), 20);
+    if (needsPin) {
+      window.setTimeout(() => {
+        if (dom.settingsModal.classList.contains('is-open') && !dom.clearLbConfirmBox.classList.contains('is-hidden')) {
+          dom.clearLbPinInput?.focus();
+        }
+      }, 20);
+    }
   }
 
   function closeClearLeaderboardConfirm() {
@@ -5427,7 +5441,7 @@
 
   async function loadQuestions() {
     try {
-      const response = await fetch('./questions.json?v=61', { cache: 'no-store' });
+      const response = await fetch('./questions.json?v=62', { cache: 'no-store' });
       if (!response.ok) throw new Error('HTTP');
       const data = await response.json();
       return Array.isArray(data) && data.length > 0 ? data : FALLBACK_QUESTIONS;
@@ -5875,7 +5889,10 @@
 
   async function init() {
     const fontsLink = document.getElementById('googleFontsLink');
-    if (fontsLink && fontsLink.sheet) fontsLink.media = 'all';
+    if (fontsLink) {
+      if (fontsLink.sheet) fontsLink.media = 'all';
+      else fontsLink.addEventListener('load', () => { fontsLink.media = 'all'; }, { once: true });
+    }
     loadSettings();
     loadAchievements();
     loadFairStats();
